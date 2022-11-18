@@ -1,0 +1,24 @@
+package com.boe.epd.scp.application.criteria;
+
+import io.swagger.annotations.ApiModelProperty;
+import lombok.Data;
+
+import java.util.List;
+
+/**
+ * @author JessieLzx
+ * @since  2022/2/17
+ */
+@Data
+public class DoorplateTemplateListCriteria {
+
+    @ApiModelProperty(value = "模板名称", required = false, example = "模板1")
+    private String name;
+
+    @ApiModelProperty(value = "尺寸", required = false, example = "74")
+    private String screenType;
+
+    @ApiModelProperty(value = "角色权限 - 前端不传", required = false)
+    private List<String> userIds;
+
+}

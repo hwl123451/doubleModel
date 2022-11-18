@@ -1,0 +1,15 @@
+/scp-device-broker/scp-device-broker.iml
+/scp-device-broker/target/
+/scp-image-engine/scp-image-engine.iml
+/.idea/
+/scp-scheduler/scp-scheduler.iml
+/scp-service/scp-service.iml
+/scp-service/target/
+/LOG_HOME_IS_UNDEFINED/
+
+*.iml
+/logs/scp-service.log
+/scp-repository/target/
+/scp-scheduler/target/
+/scp-image-engine/target/
+/logs/

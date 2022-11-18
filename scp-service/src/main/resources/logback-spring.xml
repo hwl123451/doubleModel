@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="http://www.padual.com/java/logback.xsd"
+        debug="false" scan="true" scanPeriod="30 second">
+
+    <springProperty scope="context" name="LOG_HOME" source="log.path"/>
+
+    <include resource="org/springframework/boot/logging/logback/base.xml"/>
+
+    <appender name="service" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_HOME}/service.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_HOME}/%d{yyyy-MM,aux}/service.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <maxHistory>180</maxHistory>
+            <timeBasedFileNamingAndTriggeringPolicy  class="ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP">
+                <maxFileSize>100MB</maxFileSize>
+            </timeBasedFileNamingAndTriggeringPolicy >
+        </rollingPolicy>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} %M %L -%msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <appender name="device-broker" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_HOME}/device-broker.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_HOME}/%d{yyyy-MM,aux}/device-broker.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <maxHistory>30</maxHistory>
+            <timeBasedFileNamingAndTriggeringPolicy  class="ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP">
+                <maxFileSize>100MB</maxFileSize>
+            </timeBasedFileNamingAndTriggeringPolicy >
+        </rollingPolicy>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} %M %L -%msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <appender name="scheduler" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_HOME}/scheduler.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_HOME}/%d{yyyy-MM,aux}/scheduler.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <maxHistory>180</maxHistory>
+            <timeBasedFileNamingAndTriggeringPolicy  class="ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP">
+                <maxFileSize>100MB</maxFileSize>
+            </timeBasedFileNamingAndTriggeringPolicy >
+        </rollingPolicy>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} %M %L -%msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <appender name="image-engine" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_HOME}/image-engine.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_HOME}/%d{yyyy-MM,aux}/image-engine.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <maxHistory>180</maxHistory>
+            <timeBasedFileNamingAndTriggeringPolicy  class="ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP">
+                <maxFileSize>100MB</maxFileSize>
+            </timeBasedFileNamingAndTriggeringPolicy >
+        </rollingPolicy>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} %M %L -%msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <logger name="com.boe.epd.scp.device.broker" level="info" additivity="false">
+        <appender-ref ref="device-broker"/>
+    </logger>
+    <logger name="com.boe.epd.scp.application.service.WifiDeviceBrokerApplication" level="info" additivity="false">
+        <appender-ref ref="device-broker"/>
+    </logger>
+    <logger name="com.boe.epd.scp.interfaces.rest.WifiDeviceBrokerController" level="info" additivity="false">
+        <appender-ref ref="device-broker"/>
+    </logger>
+    <logger name="com.boe.epd.scp.scheduler" level="info" additivity="false">
+        <appender-ref ref="scheduler"/>
+    </logger>
+    <logger name="com.boe.epd.scp.image.engine" level="info" additivity="false">
+        <appender-ref ref="image-engine"/>
+    </logger>
+    <logger name="com.boe.epd.scp" level="info">
+        <appender-ref ref="service"/>
+    </logger>
+
+    <springProfile name="local,dev">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
+    </springProfile>
+    <springProfile name="test,prod,pre">
+        <root level="INFO">
+            <appender-ref ref="service"/>
+        </root>
+    </springProfile>
+
+</configuration>

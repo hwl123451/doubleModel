@@ -1,0 +1,45 @@
+#10.10.239.145
+server:
+  port: 8621
+  undertow:
+    io-threads: 4
+    worker-threads: 32
+
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/s04_ser2?serverTimezone=Asia/Shanghai&useUnicode=true@characterEncoding=UTF-8&autoReconnect=true&useSSL=FALSE&zeroDateTimeBehavior=convertToNull&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:Boe888888}
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:Boe888888}
+
+log:
+  path: ${APP_LOGS_PATH:/data/app}/logs
+
+mqtt:
+  server-uri: tcp://${MQTT_HOST:localhost}:${MQTT_PORT:1883}
+  username: ${MQTT_USER:}
+  password: ${MQTT_PASSWORD:}
+application:
+  image-bin-url: http://${PICTURE_HOST:10.10.239.145}:${PICTURE_PORT:80}/file/bin/
+  bin-path: ${WEB_APP_PATH:/data/webApp}/file/bin
+  template-path: ${WEB_APP_PATH:/data/webApp}/file/{0}
+  template-bg-path: ${WEB_APP_PATH:/data/webApp}/file/{0}/templates
+  template-share-bg-path: ${WEB_APP_PATH:/data/webApp}/file/share/bg
+  template-user-bg-path: ${WEB_APP_PATH:/data/webApp}/file/{0}/bg
+  template-logo-path: ${WEB_APP_PATH:/data/webApp}/file/{0}/templates/beans
+  network-success-dir: ${WEB_APP_PATH:/data/webApp}/file/bin/
+  ttf-zh-path: ${WEB_APP_PATH:/data/webApp}/file/fonts/zh
+  platform-logo-path: ${WEB_APP_PATH:/data/webApp}/file/platform
+  bin-source-keep: false
+  local-addr: ${LOCAL_ADDR:10.10.239.145}/${LOCAL_ADDR_MASK:255.255.255.0}
+  upgrade-path: ${WEB_APP_PATH:/data/webApp}/file/upgrade
+  document-path: ${WEB_APP_PATH:/data/webApp}/file/document
+  document-url: http://${PICTURE_HOST:10.10.239.115}:${PICTURE_PORT:80}/file/document/
+  job:
+    daily-refresh-doorplate-cron: 0 0 5  * * ?
+    cards-status-check-cron: 0 0/15 * * * ?
+    cards-refresh-timeout-check-cron: 0 0/15 * * * ?

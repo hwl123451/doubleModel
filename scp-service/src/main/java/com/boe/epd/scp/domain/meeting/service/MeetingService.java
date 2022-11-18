@@ -1,0 +1,264 @@
+package com.boe.epd.scp.domain.meeting.service;
+
+import com.boe.epd.scp.application.criteria.MeetingCriteria;
+import com.boe.epd.scp.application.criteria.MeetingTemplateCriteria;
+import com.boe.epd.scp.device.broker.ap.ApBroker;
+import com.boe.epd.scp.device.broker.util.MacUtils;
+import com.boe.epd.scp.device.broker.util.MessageUtils;
+import com.boe.epd.scp.domain.common.BusinessException;
+import com.boe.epd.scp.domain.meeting.beans.Meeting;
+import com.boe.epd.scp.domain.meeting.beans.MeetingCardSync;
+import com.boe.epd.scp.domain.meeting.beans.MeetingCards;
+import com.boe.epd.scp.domain.meeting.beans.MeetingTemplate;
+import com.boe.epd.scp.domain.meeting.converter.MeetingCardsConverter;
+import com.boe.epd.scp.domain.meeting.converter.MeetingConverter;
+import com.boe.epd.scp.image.engine.EpdCategory;
+import com.boe.epd.scp.image.engine.StandardImageGenerator;
+import com.boe.epd.scp.infrastructure.interceptor.RequestHeaderContextHolder;
+import com.boe.epd.scp.infrastructure.util.Sequence;
+import com.boe.epd.scp.infrastructure.util.TemplateUtils;
+import com.boe.epd.scp.repository.bo.meeting.MeetingTemplateBo;
+import com.boe.epd.scp.repository.entity.MeetingCardsEntity;
+import com.boe.epd.scp.repository.entity.MeetingEntity;
+import com.boe.epd.scp.repository.enums.CardRefreshStatusEnum;
+import com.boe.epd.scp.repository.mapper.MeetingMapper;
+import com.boe.epd.scp.repository.qo.MeetingCardsQo;
+import com.boe.epd.scp.repository.qo.MeetingQo;
+import com.boe.epd.scp.repository.qo.MeetingTemplateQo;
+import com.boe.epd.scp.scheduler.Constants;
+import com.boe.epd.scp.scheduler.QuartzSchedulerAdapter;
+import com.boe.epd.scp.scheduler.job.CardsRefreshTimeoutCheckJob;
+import com.github.pagehelper.PageInfo;
+import com.github.pagehelper.page.PageMethod;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.collections4.MapUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+
+import javax.annotation.PostConstruct;
+import javax.annotation.Resource;
+import java.io.File;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
+
+/**
+ * @author panhong
+ * @date 2022/1/21 16:34
+ */
+@Service
+@Slf4j
+public class MeetingService {
+
+    @Resource
+    private MeetingMapper meetingMapper;
+    @Resource
+    private ApBroker apBroker;
+    @Resource
+    private StandardImageGenerator standardImageGenerator;
+    @Value("${application.bin-path}")
+    private String binPath;
+
+    @Autowired
+    private Sequence sequence;
+    @Autowired
+    private QuartzSchedulerAdapter quartzSchedulerAdapter;
+    @Value("${application.job.cards-refresh-timeout-check-cron}")
+    private String cardsRefreshTimeoutCheckCron;
+
+    @PostConstruct
+    public void cardsStatusCheck() {
+        try {
+            quartzSchedulerAdapter.scheduleCronJob(Constants.CARDS_RFRESH_TIMEOUT_CHECK_JOB,
+                    Constants.REFRESH_JOB_GROUP, CardsRefreshTimeoutCheckJob.class,
+                    Collections.emptyMap(), cardsRefreshTimeoutCheckCron, true);
+        } catch (Exception ex) {
+            log.error("Schedule cards refresh timeout check job error", ex);
+        }
+    }
+
+    public String addMeeting(MeetingCriteria criteria) {
+        MeetingEntity entity = MeetingConverter.INSTANCE.convert2Entity(criteria);
+        entity.setId("h" + sequence.nextId());
+        entity.setUserId(RequestHeaderContextHolder.getUserId());
+        entity.setCreateTime(LocalDateTime.now());
+        meetingMapper.insertMeeting(entity);
+        return entity.getId();
+    }
+
+    public int addMeetingCards(String meetingId, List<MeetingTemplateCriteria.CardTemplateCriteria> cards) {
+        List<MeetingCardsEntity> list = new ArrayList<>();
+        var userId = RequestHeaderContextHolder.getUserId();
+        var now = LocalDateTime.now();
+        cards.forEach(c -> {
+            // 转换模板参数
+            var stringBlocks = TemplateUtils.convertParams2StringBlocks(c.getParams());
+
+            MeetingCardsEntity entity = MeetingCardsEntity.builder()
+                    .id("h" + sequence.nextId())
+                    .meetingId(meetingId)
+                    .cardId(c.getId())
+                    .cardMac(c.getMac())
+                    .cardName(c.getName())
+                    .stringBlocks(stringBlocks)
+                    .userId(userId)
+                    .createTime(now)
+                    .build();
+
+            list.add(entity);
+        });
+
+        return meetingMapper.insertMeetingCards(list);
+    }
+
+    public int removeMeeting(String meetingId) {
+        return meetingMapper.deleteMeeting(meetingId);
+    }
+
+    public int removeMeetingCards(String meetingId) {
+        return meetingMapper.deleteMeetingCards(meetingId);
+    }
+
+    public int editMeeting(MeetingCriteria criteria) {
+        MeetingEntity entity = MeetingConverter.INSTANCE.convert2Entity(criteria);
+        return meetingMapper.updateMeeting(entity);
+    }
+
+    /**
+     * 分页查询
+     *
+     * @param qo
+     * @return
+     */
+    public PageInfo<Meeting> page(MeetingQo qo, Integer pageNum, Integer pageSize) {
+        PageInfo<MeetingEntity> pageInfo = PageMethod.startPage(pageNum, pageSize, true).
+                doSelectPageInfo(() -> meetingMapper.list(qo));
+        return MeetingConverter.INSTANCE.convert2Domains(pageInfo);
+    }
+
+    public PageInfo<MeetingCards> pageCards(MeetingCardsQo qo, Integer pageNum, Integer pageSize) {
+        PageInfo<MeetingCardsEntity> pageInfo = PageMethod.startPage(pageNum, pageSize, true).
+                doSelectPageInfo(() -> meetingMapper.listCards(qo));
+        return MeetingCardsConverter.INSTANCE.convert2Domains(pageInfo);
+    }
+
+    public List<MeetingTemplate> listMeetingTemplate(MeetingTemplateQo qo) {
+        List<MeetingTemplateBo> bos = meetingMapper.listMeetingTemplate(qo);
+        return MeetingCardsConverter.INSTANCE.convert2Domains(bos);
+    }
+
+    public int editMeetingCardsByMeetingId(MeetingCardsEntity entity) {
+        entity.setUpdateTime(LocalDateTime.now());
+        return meetingMapper.updateMeetingCardsByCondition(entity);
+    }
+
+    public Meeting detailMeetingTemplate(String meetingId) {
+        MeetingEntity entity = meetingMapper.selectMeetingByPrimaryKey(meetingId);
+        return MeetingConverter.INSTANCE.convert2Domain(entity);
+    }
+
+    @Async
+    public void cardsAsyncByAp(List<MeetingCardSync> syncList) {
+        if (CollectionUtils.isEmpty(syncList)) {
+            throw new BusinessException("Sync cards must not be null");
+        }
+        cardsSyncByAp(syncList);
+    }
+
+    public void cardsSyncByAp(List<MeetingCardSync> syncList) {
+        if (CollectionUtils.isEmpty(syncList)) {
+            throw new BusinessException("Sync cards must not be null");
+        }
+        List<String> meetingCardIdList = new ArrayList<>(syncList.size());
+        Map<String, MeetingCardSync> cardMacSyncMap = new HashMap<>(syncList.size());
+        syncList.forEach(cardSync -> {
+            meetingCardIdList.add(cardSync.getMeetingCardId());
+            cardMacSyncMap.put(cardSync.getCardMac(), cardSync);
+        });
+        List<MeetingCardsEntity> meetingCardsEntities = meetingMapper.selectMeetingCardsByIds(meetingCardIdList);
+        if (CollectionUtils.isEmpty(meetingCardsEntities)) {
+            log.warn("Sync cards not found");
+            return;
+        }
+        Map<String, List<MeetingCardsEntity>> meetingIdCardsMap = new HashMap<>();
+        for (MeetingCardsEntity entity : meetingCardsEntities) {
+            if (!meetingIdCardsMap.containsKey(entity.getMeetingId())) {
+                meetingIdCardsMap.put(entity.getMeetingId(), new ArrayList<>());
+                meetingMapper.updateMeetingCardsCountByMeetingId(entity.getMeetingId());
+            }
+            meetingIdCardsMap.get(entity.getMeetingId()).add(entity);
+        }
+        meetingIdCardsMap.forEach((meetingId, meetingCardEntities) -> {
+            List<String> cardMacList = meetingCardEntities.stream().map(MeetingCardsEntity::getCardMac).collect(Collectors.toCollection(() -> new ArrayList<>(meetingCardEntities.size())));
+            Map<String, List<String>> apCardAllcation = apBroker.getApAllocation(cardMacList);
+            String side = cardMacSyncMap.get(meetingCardEntities.get(0).getCardMac()).getSide().toLowerCase();
+            String messageId = side + "-" + System.currentTimeMillis() / 1000;
+            String userId = meetingCardEntities.get(0).getUserId();
+            final MeetingCardsEntity cardEntity = MeetingCardsEntity.builder()
+                    .meetingId(meetingId)
+                    .updateTime(LocalDateTime.now())
+                    .build();
+            if (MapUtils.isEmpty(apCardAllcation)) {
+                log.warn("Cards cannot allocate ap");
+                cardEntity.setSerId("r-" + messageId);
+                cardEntity.setStatus(CardRefreshStatusEnum.NG.getStatus());
+                cardMacList.forEach(cardMac -> {
+                    cardEntity.setCardMac(cardMac);
+                    meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
+                });
+                return;
+            }
+            AtomicInteger index = new AtomicInteger();
+            apCardAllcation.forEach((apMac, cardMacs) -> {
+                try {
+                    String serId = apCardAllcation.size() == 1 ?
+                            "r-" + messageId : "r" + MessageUtils.getMsgPrefix(index.getAndIncrement()) + "-" + messageId;
+                    cardEntity.setSerId(serId);
+                    List<String> finalCardMacList = new ArrayList<>(cardMacs);
+                    cardMacs.forEach(cardMac -> {
+                        MeetingCardSync cardSync = cardMacSyncMap.get(cardMac);
+                        if (cardSync == null) {
+                            return;
+                        }
+                        String screenType = cardSync.getScreenType();
+                        Integer templateSize = screenType.contains("_") ?
+                                Integer.parseInt(screenType.split("_")[1]) : Integer.parseInt(screenType);
+                        if (!standardImageGenerator.generateFromTemplate(templateSize, cardSync.getBlocks(),
+                                userId, cardSync.getStringBlocks(),
+                                cardSync.getBackgroundPath(),
+                                binPath + File.separator + MacUtils.format(cardSync.getCardMac(), true, "") + ".bin",
+                                EpdCategory.BLUETOOTH)) {
+                            cardEntity.setCardMac(cardMac);
+                            cardEntity.setStatus(CardRefreshStatusEnum.NG.getStatus());
+                            meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
+                            finalCardMacList.remove(cardMac);
+                            log.warn("Failed to generate card image file : " + cardMac);
+                        } else {
+                            cardEntity.setStatus(CardRefreshStatusEnum.START.getStatus());
+                            cardEntity.setCardMac(cardMac);
+                            meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
+                        }
+                    });
+                    if (CollectionUtils.isEmpty(finalCardMacList)) {
+                        StringBuilder builder = new StringBuilder();
+                        cardMacs.forEach(cardMac -> builder.append(cardMac).append(" "));
+                        log.warn("Failed to generate card image files : " + builder);
+                    } else {
+                        apBroker.refreshCardPicture(apMac, finalCardMacList, side, serId);
+                    }
+                } catch (Exception ex) {
+                    StringBuilder builder = new StringBuilder();
+                    builder.append("[");
+                    cardMacs.forEach(cardMac -> builder.append(cardMac).append(","));
+                    builder.append("]");
+                    log.error("Ap[" + apMac + "] sync cards" + builder + " error", ex);
+                }
+            });
+        });
+    }
+
+}

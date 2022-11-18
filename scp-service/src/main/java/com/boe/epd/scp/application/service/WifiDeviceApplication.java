@@ -1,0 +1,147 @@
+package com.boe.epd.scp.application.service;
+
+import com.boe.epd.scp.application.assembler.WifiDeviceAssembler;
+import com.boe.epd.scp.application.criteria.WifiDeviceCriteria;
+import com.boe.epd.scp.application.criteria.WifiDeviceListCriteria;
+import com.boe.epd.scp.domain.authorization.AuthorizationDomainService;
+import com.boe.epd.scp.domain.common.BusinessException;
+import com.boe.epd.scp.domain.wifi.device.hooks.DoorplateHookManager;
+import com.boe.epd.scp.domain.wifi.device.service.DoorplateService;
+import com.boe.epd.scp.infrastructure.interceptor.RequestHeaderContextHolder;
+import com.boe.epd.scp.infrastructure.util.MacUtils;
+import com.boe.epd.scp.interfaces.rest.common.PageResponseDto;
+import com.boe.epd.scp.interfaces.rest.common.ResultCode;
+import com.boe.epd.scp.interfaces.rest.dto.WifiDeviceDto;
+import com.boe.epd.scp.repository.bo.conference.DoorplateBo;
+import com.boe.epd.scp.repository.enums.SysRoleEnum;
+import com.boe.epd.scp.repository.mapper.ConferenceRoomDoorplatesMapper;
+import com.boe.epd.scp.repository.mapper.DoorplateMapper;
+import com.boe.epd.scp.repository.mapper.DoorplateflushDoorplatesMapper;
+import com.boe.epd.scp.repository.qo.WifiDeviceListQo;
+import com.github.pagehelper.PageHelper;
+import com.github.pagehelper.PageInfo;
+import com.google.common.collect.Lists;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * @author caoxuhao
+ * @since 1.0
+ */
+@Service
+@Slf4j
+public class WifiDeviceApplication {
+
+    @Autowired
+    private DoorplateService doorplateService;
+
+    @Autowired
+    private AuthorizationDomainService authorizationDomainService;
+
+    @Autowired
+    private DoorplateHookManager doorplateHookManager;
+
+    @Autowired
+    private DoorplateMapper doorplateMapper;
+
+    @Autowired
+    private ConferenceRoomDoorplatesMapper conferenceRoomDoorplatesMapper;
+
+    @Autowired
+    private DoorplateflushDoorplatesMapper doorplateflushDoorplatesMapper;
+
+    @Transactional(rollbackFor = Exception.class)
+    public int add(WifiDeviceCriteria criteria) {
+
+        //校验mac
+        String mac = criteria.getMac();
+        if (!MacUtils.isMac(mac)) {
+            throw new BusinessException(ResultCode.DOORPLATE_MAC_ILLEGAL);
+        }
+
+        criteria.setMac(MacUtils.format(mac, false, " "));
+
+        //存储数据
+        int id = doorplateService.add(criteria);
+        return id;
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void update(WifiDeviceCriteria criteria) {
+        doorplateService.update(criteria);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void delete(int id) {
+
+        //如果门牌绑定了会议室，或者门牌有正在进行的任务。不能删。
+        Integer count = conferenceRoomDoorplatesMapper.countByDoorplateId(id);
+        if (count > 0) {
+            throw new BusinessException(ResultCode.DOORPLATE_DELETE_ERROR_ALREADY_BIND_ROOM);
+        }
+
+        count = doorplateflushDoorplatesMapper.countFlushingByDoorplateId(id);
+        if (count > 0) {
+            throw new BusinessException(ResultCode.DOORPLATE_DELETE_ERROR_ALREADY_IN_TASK);
+        }
+
+        //调用所有门牌删除前回调
+        doorplateHookManager.getHooks().forEach(hook -> hook.beforeDeleteDoorplateCallback(id));
+
+        //删除门牌
+        doorplateMapper.delete(id);
+
+        //调用所有门牌删除后回调
+        doorplateHookManager.getHooks().forEach(hook -> hook.afterDeleteDoorplateCallback(id));//调用所有门牌删除前回调
+    }
+
+
+    public PageResponseDto<WifiDeviceDto> page(WifiDeviceListCriteria criteria) {
+        Integer roleId= RequestHeaderContextHolder.getRoleId();
+        List<String> userIds = authorizationDomainService.getAuthorization();
+        if (userIds != null && userIds.size() == 0) {
+            //没有权限
+            return PageResponseDto.<WifiDeviceDto>builder()
+                    .total(0L).list(Lists.newArrayListWithCapacity(0)).current(0).build();
+        }
+        //user name filter
+        if (StringUtils.isNotEmpty(criteria.getUserName())) {
+            userIds = authorizationDomainService.getAuthUserIdsByUsername(criteria.getUserName());
+            if (CollectionUtils.isEmpty(userIds)) {
+                return PageResponseDto.<WifiDeviceDto>builder()
+                        .total(0L).list(Lists.newArrayListWithCapacity(0)).current(0).build();
+            }
+        }
+        WifiDeviceListQo qo = new WifiDeviceListQo();
+        BeanUtils.copyProperties(criteria, qo);
+        qo.setUserIds(userIds);
+        PageInfo<DoorplateBo> pageInfo;
+        if(criteria.getMac()!=null&&criteria.getMac().length()==17&&roleId==SysRoleEnum.PLATFORM_ADMIN){
+            qo.setUserIds(Collections.emptyList());
+            pageInfo = PageHelper.startPage(criteria.getPageNum(), criteria.getPageSize(), true).
+                    doSelectPageInfo(() -> doorplateMapper.selectListPlatform(qo));
+        }else {
+            pageInfo = PageHelper.startPage(criteria.getPageNum(), criteria.getPageSize(), true).
+                    doSelectPageInfo(() -> doorplateMapper.selectList(qo));
+        }
+
+        List<DoorplateBo> entities = pageInfo.getList();
+        List<WifiDeviceDto> dtos = null;
+        if (pageInfo.getTotal() > 0 && CollectionUtils.isNotEmpty(entities)) {
+            dtos = WifiDeviceAssembler.INSTANCE.convertBo2Dtos(entities);
+        }
+
+        return PageResponseDto.<WifiDeviceDto>builder()
+                .total(pageInfo.getTotal()).list(dtos).current(criteria.getPageNum()).build();
+
+    }
+
+}

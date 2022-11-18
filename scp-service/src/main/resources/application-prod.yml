@@ -1,0 +1,46 @@
+#boeiot.online
+server:
+  port: 8621
+  undertow:
+    io-threads: 4
+    worker-threads: 32
+
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:172.30.0.15}:${MYSQL_PORT:3366}/s04_ser2?serverTimezone=Asia/Shanghai&useUnicode=true@characterEncoding=UTF-8&autoReconnect=true&useSSL=FALSE&zeroDateTimeBehavior=convertToNull&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:s04-server-mysql}
+    password: ${MYSQL_PASSWORD:s04-server}
+  redis:
+    host: ${REDIS_HOST:172.30.0.15}
+    port: ${REDIS_PORT:6390}
+    password: s04redis12345
+    database: 1
+
+log:
+  path: ${APP_LOGS_PATH:X:\webApp}\logs
+
+mqtt:
+  server-uri: tcp://${MQTT_HOST:172.30.0.15}:${MQTT_PORT:1883}
+  username: ${MQTT_USER:ble_user}
+  password: ${MQTT_PASSWORD:ble_132}
+application:
+  image-bin-url: http://${PICTURE_HOST:boeiot.online}:${PICTURE_PORT:7007}/file/bin/
+  bin-path: ${WEB_APP_PATH:X:\webApp}\file\bin
+  template-path: ${WEB_APP_PATH:X:\webApp}\file\{0}
+  template-bg-path: ${WEB_APP_PATH:X:\webApp}\file\{0}\templates
+  template-share-bg-path: ${WEB_APP_PATH:X:\webApp}\file\share\bg
+  template-user-bg-path: ${WEB_APP_PATH:X:\webApp}\file\{0}\bg
+  template-logo-path: ${WEB_APP_PATH:X:\webApp}\file\{0}\templates\beans
+  network-success-dir: ${WEB_APP_PATH:X:\webApp}\file\bin\
+  ttf-zh-path: ${WEB_APP_PATH:X:\webApp}\file\fonts\zh
+  platform-logo-path: ${WEB_APP_PATH:X:\webApp}\file\platform
+  bin-source-keep: false
+  local-addr: ${LOCAL_ADDR:172.30.0.15}/${LOCAL_ADDR_MASK:255.255.240.0}
+  upgrade-path: ${WEB_APP_PATH:X:\webApp}/file/upgrade
+  document-path: ${WEB_APP_PATH:X:\webApp}/file/document
+  document-url: http://${PICTURE_HOST:boeiot.online}:${PICTURE_PORT:7007}/file/document/
+  job:
+    daily-refresh-doorplate-cron: 0 0 5  * * ?
+    cards-status-check-cron: 0 0/15 * * * ?
+    cards-refresh-timeout-check-cron: 0 0/15 * * * ?

@@ -6,6 +6,7 @@ import com.boe.epd.scp.device.broker.util.MacUtils;
 import com.boe.epd.scp.repository.entity.ApEntity;
 import com.boe.epd.scp.repository.mapper.ApMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.LocalDateTime;
 import java.util.UUID;

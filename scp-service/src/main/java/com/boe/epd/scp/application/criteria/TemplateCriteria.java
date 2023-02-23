@@ -50,4 +50,6 @@ public class TemplateCriteria {
     @ApiModelProperty(value = "用户id", required = false, example = "true")
     private String userId;
 
+    @ApiModelProperty(value = "模板支持的颜色", required = false, example = "BWR")
+    private String colorName;
 }

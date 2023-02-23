@@ -32,4 +32,7 @@ public class CardPageCriteria extends PageCriteria {
 
     @ApiModelProperty(value = "用户名称", required = false, example = "admin")
     private String userName;
+
+    @ApiModelProperty(value = "设备类型列表", required = false, example = "[CB_074,CC_074]")
+    private List<String> cardTypes;
 }

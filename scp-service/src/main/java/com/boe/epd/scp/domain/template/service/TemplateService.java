@@ -66,10 +66,6 @@ public class TemplateService {
 
     public TemplateDetailDto detail(String id) {
         TemplateBo bo = templateMapper.selectDetailById(id);
-        if (bo != null) {
-            String screenType = bo.getScreenType().split("_")[1];
-            bo.setScreenType(screenType);
-        }
         return TemplateConverter.INSTANCE.convertToDetailDto(bo);
     }
 

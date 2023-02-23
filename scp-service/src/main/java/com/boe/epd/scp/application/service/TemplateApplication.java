@@ -6,6 +6,7 @@ import com.boe.epd.scp.application.criteria.TemplatePageCriteria;
 import com.boe.epd.scp.domain.authorization.AuthorizationDomainService;
 import com.boe.epd.scp.domain.common.BusinessException;
 import com.boe.epd.scp.domain.template.service.TemplateService;
+import com.boe.epd.scp.domain.template.service.TemplateTypeService;
 import com.boe.epd.scp.domain.wifi.device.service.DoorplateService;
 import com.boe.epd.scp.image.engine.block.Block;
 import com.boe.epd.scp.image.engine.block.BlockParser;
@@ -18,12 +19,10 @@ import com.boe.epd.scp.interfaces.rest.common.PageResponseDto;
 import com.boe.epd.scp.interfaces.rest.common.ResultCode;
 import com.boe.epd.scp.interfaces.rest.dto.TemplateDetailDto;
 import com.boe.epd.scp.interfaces.rest.dto.TemplateDto;
+import com.boe.epd.scp.interfaces.rest.dto.TemplateTypeDto;
 import com.boe.epd.scp.repository.entity.ConferenceBookingEntity;
 import com.boe.epd.scp.repository.entity.TemplateEntity;
-import com.boe.epd.scp.repository.mapper.AuthorizationMapper;
-import com.boe.epd.scp.repository.mapper.ConferenceBookingMapper;
-import com.boe.epd.scp.repository.mapper.PictureLibraryMapper;
-import com.boe.epd.scp.repository.mapper.TemplateMapper;
+import com.boe.epd.scp.repository.mapper.*;
 import com.boe.epd.scp.repository.qo.PictureLibraryQo;
 import com.boe.epd.scp.repository.qo.TemplateQo;
 import com.github.pagehelper.PageInfo;
@@ -35,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.awt.*;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -68,6 +68,12 @@ public class TemplateApplication {
     private BlockParser blockParser;
     @Autowired
     private PictureLibraryMapper pictureLibraryMapper;
+    @Autowired
+    private TemplateTypeService templateTypeService;
+
+    public List<TemplateTypeDto> getTemplateType() {
+        return templateTypeService.list();
+    }
 
     @Transactional(rollbackFor = Exception.class)
     public String add(TemplateCriteria criteria) {
@@ -76,7 +82,7 @@ public class TemplateApplication {
             criteria.setScreenType(SCREEN_PREFIX + criteria.getScreenType());
         }
         String id = templateService.add(criteria);
-        fileService.copyBgToTemplate(criteria.getPath(), criteria.getUserId(),criteria.getIsShared() == 1,
+        fileService.copyBgToTemplate(criteria.getPath(), criteria.getUserId(), criteria.getIsShared() == 1,
                 criteria.getWidth(), criteria.getHeight(), id);
         return id;
     }
@@ -86,7 +92,7 @@ public class TemplateApplication {
         if (criteria.getIsUpdated()) {
             PictureLibraryQo qo = PictureLibraryQo.builder().path(criteria.getPath()).build();
             if (pictureLibraryMapper.isExist(qo) != null) {
-                criteria.setPath(fileService.copyBgToTemplate(criteria.getPath(),criteria.getUserId(), criteria.getIsShared() == 1,
+                criteria.setPath(fileService.copyBgToTemplate(criteria.getPath(), criteria.getUserId(), criteria.getIsShared() == 1,
                         criteria.getWidth(), criteria.getHeight(), criteria.getId()));
             }
         }
@@ -141,7 +147,7 @@ public class TemplateApplication {
                     } else {
                         finalUserIds.addAll(userIds);
                     }
-                }else{
+                } else {
                     finalUserIds.add(userId);
                 }
             }
@@ -154,12 +160,6 @@ public class TemplateApplication {
                 .name(criteria.getName())
                 .build();
         PageInfo<TemplateDto> pageInfo = templateService.page(qo, criteria.getPageNum(), criteria.getPageSize());
-        for (TemplateDto dto : pageInfo.getList()) {
-            if (dto.getScreenType().length() > 2) {
-                String screenType = dto.getScreenType().split("_")[1];
-                dto.setScreenType(screenType);
-            }
-        }
         return PageResponseDto.<TemplateDto>builder()
                 .total(pageInfo.getTotal()).list(pageInfo.getList()).current(criteria.getPageNum()).build();
     }
@@ -172,14 +172,7 @@ public class TemplateApplication {
                 .userIds(userIds)
                 .name(criteria.getName())
                 .build();
-        List<TemplateDto> list = templateService.list(qo);
-        for (TemplateDto dto : list) {
-            if (dto.getScreenType().length() > 2) {
-                String screenType = dto.getScreenType().split("_")[1];
-                dto.setScreenType(screenType);
-            }
-        }
-        return list;
+        return templateService.list(qo);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -206,7 +199,7 @@ public class TemplateApplication {
 
     public boolean isExceed() {
         String userId = RequestHeaderContextHolder.getUserId();
-        return templateMapper.count(userId) > MAX_CNT;
+        return templateMapper.count(userId) >= MAX_CNT;
     }
 
     public boolean share(String id) {

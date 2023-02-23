@@ -50,7 +50,7 @@ public class ImageEngine {
      * @throws ImageEngineException exception thrown by image engine
      */
     public void generateImageBinFile(BufferedImageBlock bgBlock,
-                                     List<Block> subBlocks, int size, File binFile, EpdCategory category) throws ImageEngineException {
+                                     List<Block> subBlocks, int size, File binFile, EpdCategory category,String cardType) throws ImageEngineException {
         if (bgBlock == null) {
             throw new IllegalArgumentException("Background block must not be null");
         }
@@ -75,7 +75,7 @@ public class ImageEngine {
             int mode = size == IMAGE_42 ? ImageUtils.MODE_NORMAL : size <= IMAGE_74 ? ImageUtils.MODE_74 :
                     category == EpdCategory.BLUETOOTH ? ImageUtils.MODE_NORMAL : ImageUtils.MODE_MASTER_SLAVE;
             int packLen = category == EpdCategory.BLUETOOTH ? BLE_PACK_LEN : WIFI_PACK_LEN;
-            generateBinFile(image, binFile, mode, packLen);
+            generateBinFile(image, binFile, mode, packLen,cardType);
         } catch (Exception ex) {
             log.error("Generate bin file error", ex);
             throw new ImageEngineException(ex);
@@ -123,8 +123,8 @@ public class ImageEngine {
      * @param mode    mode to convert image to bytes
      * @throws IOException io exception thrown by stream
      */
-    public void generateBinFile(BufferedImage image, File binFile, int mode, int packLen) throws IOException {
-        byte[] imageBytes = ImageUtils.getCompressImage(image, mode, packLen);
+    public void generateBinFile(BufferedImage image, File binFile, int mode, int packLen,String cardType) throws IOException {
+        byte[] imageBytes = ImageUtils.getCompressImage(image, mode, packLen,cardType);
         try (FileOutputStream stream = new FileOutputStream(binFile)) {
             stream.write(imageBytes);
         }

@@ -8,6 +8,7 @@ import com.boe.epd.scp.image.engine.StandardImageGenerator;
 import com.boe.epd.scp.repository.bo.card.IdMacBo;
 import com.boe.epd.scp.repository.entity.ConferenceCardsEntity;
 import com.boe.epd.scp.repository.entity.ConferenceCardsFlushEntity;
+import com.boe.epd.scp.repository.entity.LabelEntity;
 import com.boe.epd.scp.repository.entity.TemplateEntity;
 import com.boe.epd.scp.repository.enums.CardRefreshStatusEnum;
 import com.boe.epd.scp.repository.mapper.CardMapper;
@@ -74,7 +75,7 @@ public class RefreshCardsPictureJob extends QuartzJobBean {
             cardMacList.add(bo.getMac());
             cardIdMacMap.put(bo.getId(), bo.getMac());
         });
-        Map<String, List<String>> apCardAllcation = apBroker.getApAllocation(cardMacList);
+        Map<String, List<LabelEntity>> apCardAllcation = apBroker.getApAllocation(cardMacList);
         if (MapUtils.isEmpty(apCardAllcation)) {
             log.warn("Refresh cards picture job stopped : Cards cannot allocate ap, conference id : " + conferenceId);
             return;
@@ -98,10 +99,16 @@ public class RefreshCardsPictureJob extends QuartzJobBean {
         String side = CardUtil.refreshStatus2Side(conferenceCardsEntities.get(0).getFlushStatus());
         String messageId = side + "-" + System.currentTimeMillis() / 1000;
         AtomicInteger index = new AtomicInteger();
-        apCardAllcation.forEach((apMac, cardMacs) -> {
-            if (CollectionUtils.isEmpty(cardMacs)) {
+        apCardAllcation.forEach((apMac, labelEntities) -> {
+            if (CollectionUtils.isEmpty(labelEntities)) {
                 log.warn("Failed to generate cards image file : ap not found cards");
                 return;
+            }
+            List<String> cardMacs = new ArrayList<>(labelEntities.size());
+            Map<String, LabelEntity> labelEntityMap = new HashMap<>(labelEntities.size());
+            for (LabelEntity labelEntity : labelEntities) {
+                cardMacs.add(labelEntity.getImei());
+                labelEntityMap.put(labelEntity.getImei(), labelEntity);
             }
             try {
                 String serId = apCardAllcation.size() == 1 ?
@@ -109,10 +116,12 @@ public class RefreshCardsPictureJob extends QuartzJobBean {
                 List<String> finalCardMacList = new ArrayList<>(cardMacs);
                 //generate bin files
                 cardMacs.forEach(cardMac -> {
+                    LabelEntity labelEntity = labelEntityMap.get(cardMac);
+                    String cardType = labelEntity.getScreenType();
                     if (!standardImageGenerator.generateFromTemplate(templateSize, templateEntity.getBlocks(), templateEntity.getUserId(),
                             macConferenceCardsMap.get(cardMac).getStringBlocks(), templateEntity.getPath(),
                             binPath + File.separator + MacUtils.format(cardMac, true, "") + ".bin",
-                            EpdCategory.BLUETOOTH)) {
+                            EpdCategory.BLUETOOTH,cardType)) {
                         finalCardMacList.remove(cardMac);
                         log.warn("Failed to generate card image file : " + cardMac);
                     }

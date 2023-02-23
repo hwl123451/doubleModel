@@ -36,7 +36,7 @@ public interface CardMapper {
     int updateStatusByReportTime(String status, LocalDateTime checkpointTime, String operator);
 
     @Select("<script>" +
-            " select c.id, c.`name`, c.mac, l.battery, c.`status`, c.screen_type as screenType," +
+            " select c.id, c.`name`, c.mac, l.battery, c.`status`, c.screen_type as screenType, c.fw_type as fwType," +
             " c.version, u.username as createBy, l.ap_mac as apMac, l.cur_rssi as `signal`, l.report_time as reportTime " +
             " from card c left join user u on c.user_id = u.id left join label l on l.imei = c.mac " +
             "<where>" +
@@ -65,7 +65,7 @@ public interface CardMapper {
     List<CardAllBo> list(CardQo qo);
 
     @Select("<script>" +
-            " select c.id, c.`name`, c.mac, l.battery, c.`status`, c.screen_type as screenType," +
+            " select c.id, c.`name`, c.mac, l.battery, c.`status`, c.screen_type as screenType, c.fw_type as fwType," +
             " c.version, u.username as createBy, l.ap_mac as apMac, l.cur_rssi as `signal`, l.report_time as reportTime " +
             " from card c left join user u on c.user_id = u.id left join label l on l.imei = c.mac " +
             "<where>" +
@@ -81,6 +81,9 @@ public interface CardMapper {
             "<if test=\"screenType != null and screenType != ''\">" +
             " and c.screen_type = #{screenType,jdbcType=VARCHAR} " +
             "</if>" +
+            "<if test=\"fwTypes != null and fwTypes.size()>0\">" +
+            " and c.fw_type in #{fwTypes} " +
+            "</if>" +
             "<if test=\"mac != null and mac != ''\">" +
             " and c.mac = #{mac,jdbcType=VARCHAR} " +
             "</if>" +
@@ -92,6 +95,7 @@ public interface CardMapper {
             "</script>"
     )
     List<CardAllBo> listPlatform(CardQo qo);
+
     @Select("<script>" +
             " select c.id, c.`name`, c.mac, c.`status` " +
             " from card c " +
@@ -123,6 +127,14 @@ public interface CardMapper {
     )
     List<CardAllBo> listConference(CardQo qo);
 
+    /**
+     *  根据用户删除桌牌，外键关联的表有：conferenceroom_cards(蓝牙门牌),conference_cards(待刷新列表)
+     * @param userId 用户id
+     * @return
+     */
+    @Delete("delete from card where user_id = #{userId}")
+    int deleteCardByUser(String userId);
+
     @Select("select id, mac from card where id in (" +
             "select card_id from conference_cards where conference_id = #{conferenceId})")
     List<IdMacBo> selectIdMacsByConferenceId(Integer conferenceId);
@@ -133,6 +145,20 @@ public interface CardMapper {
 
     @Delete("delete from card where id = #{id}")
     int deleteById(String id);
+
+    @Update("<script>" +
+            "update card_location join (select location_id as lid, count(id) as qyt from location_cards " +
+            " where card_id = #{id} group by location_id)t " +
+            " on card_location.id = t.lid set card_location.qyt = if(card_location.qyt &lt; t.qyt, 0 ,card_location.qyt - t.qyt);" +
+
+            "update meeting join (select meeting_id, count(id) as cards, " +
+            "sum(case when meeting_cards.`status` like 'ok%' then 1 else 0 end) as ok_cards " +
+            "from meeting_cards where card_id = #{id} " +
+            "group by meeting_id)t on meeting.id = t.meeting_id " +
+            "set meeting.cards = if(meeting.cards &lt; t.cards, 0, meeting.cards - t.cards), " +
+            "meeting.ok_cards = if(meeting.ok_cards &lt; t.ok_cards, 0, meeting.ok_cards - t.ok_cards)"
+            + "</script>")
+    int updateCardExtra(String id);
 
     @Delete("<script>" +
             "delete from card where " +

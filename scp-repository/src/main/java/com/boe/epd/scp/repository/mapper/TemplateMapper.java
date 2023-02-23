@@ -17,8 +17,8 @@ import java.util.List;
 @Mapper
 public interface TemplateMapper {
 
-    @Insert("insert into template (id, `name`, blocks, screen_type, height, width, `path`, create_time, user_id) " +
-            "values (#{id}, #{name}, #{blocks}, #{screenType}, #{height}, #{width}, #{path}, #{createTime}, #{userId})")
+    @Insert("insert into template (id, `name`, blocks, screen_type, height, width, `path`, create_time, user_id, color_name) " +
+            "values (#{id}, #{name}, #{blocks}, #{screenType}, #{height}, #{width}, #{path}, #{createTime}, #{userId}, #{colorName})")
     int insert(TemplateEntity entity);
 
     @Update("update template set `name` = #{name}, blocks = #{blocks}, `path` = #{path} where id = #{id}")
@@ -38,7 +38,8 @@ public interface TemplateMapper {
 //            @Result(property = "isShared", column = "is_shared")
 //    })
     @Select("<script>" +
-            " select d.id, d.`name`, d.blocks, d.screen_type as screenType, d.height, d.width, d.`path`, d.user_id as userId,d.common, p.is_shared as isShared " +
+            " select d.id, d.`name`, d.blocks, d.screen_type as screenType, d.height, d.width, d.`path`, " +
+            "d.user_id as userId,d.common, d.color_name as colorName, p.is_shared as isShared " +
             "from template d left join picture_library p on d.path = p.path " +
             "<where>" +
             " <if test=\"userIds != null\">" +
@@ -80,7 +81,8 @@ public interface TemplateMapper {
     @Select("select id, blocks, `path`, height, width, user_id, screen_type from template where id = #{id}")
     TemplateEntity selectById(String id);
 
-    @Select("select d.id, d.blocks, d.`path`,d.height, d.width, d.user_id as userId, d.screen_type as screenType, p.is_shared as isShared " +
+    @Select("select d.id, d.blocks, d.`path`,d.height, d.width, d.user_id as userId, " +
+            "d.screen_type as screenType, p.is_shared as isShared, d.color_name as colorName " +
             "from template d left join picture_library p on d.path = p.path " +
             "where d.id = #{id}")
     TemplateBo selectDetailById(String id);
@@ -89,7 +91,7 @@ public interface TemplateMapper {
             "left join meeting m on t.id = m.template_id where m.id = #{meetingId}")
     TemplateEntity selectByMeetingId(String meetingId);
 
-    @Select("select id, blocks, create_time as createTime, height, name, path, screen_type as screenType, " +
+    @Select("select id, blocks, create_time as createTime, height, name, path, screen_type as screenType, color_name as colorName " +
             "user_id as userId, width, common from template  where common = true  and user_id = (select id from user where username = 'admin')")
     List<TemplateEntity> selectCommonsByAdminId();
 
@@ -97,10 +99,10 @@ public interface TemplateMapper {
     int countCommonByUserId(String userId);
 
     @Insert("<script>" +
-            "insert into template (id, blocks, create_time, height, name, path, screen_type, user_id, width, common) values " +
+            "insert into template (id, blocks, create_time, height, name, path, screen_type, user_id, width, color_name, common) values " +
             "<foreach collection=\"entities\" item=\"item\" separator=\",\">" +
             " (#{item.id}, #{item.blocks}, #{item.createTime}, #{item.height}, #{item.name}, #{item.path}, #{item.screenType}, " +
-            "#{item.userId}, #{item.width}, #{item.common}) " +
+            "#{item.userId}, #{item.width}, #{item.colorName}, #{item.common}) " +
             "</foreach>" +
             "</script>"
     )

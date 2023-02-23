@@ -8,5 +8,5 @@ public enum RefreshCardResultType {
     /**
      * OK : success, NG: fail
      */
-    OK, NG, RESPONSE
+    OK, NG, RESPONSE,TIME_OUT,DOWNLOAD_ERROR;
 }

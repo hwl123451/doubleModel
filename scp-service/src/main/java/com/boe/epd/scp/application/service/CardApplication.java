@@ -36,10 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.Date;
-import java.util.List;
+import java.util.*;
 
 /**
  * @author JessieLzx
@@ -98,7 +95,7 @@ public class CardApplication {
     public Integer remove(String id) {
         ResultCode result = ResultCode.OK;
         //如果蓝牙设备被预约会议
-        List<Integer> conferenceIds = conferenceCardsMapper.countByCardId(id);
+/*        List<Integer> conferenceIds = conferenceCardsMapper.countByCardId(id);
         //拿到会议id后 -- 先看会议是否被取消 后看会议是否结束
         if (conferenceIds != null && conferenceIds.size() != 0) {
             List<Integer> ids = conferenceBookingMapper.selectByConferenceIds(conferenceIds);
@@ -119,16 +116,19 @@ public class CardApplication {
         Integer card = conferenceRoomCardsMapper.selectByCardId(id);
         if (card > 0) {
             result = ResultCode.CARD_DELETE_BANDED;
-        }
-         conferenceRoomCardsMapper.deleteByCardId(id);
-         cardMapper.deleteById(id);
-         cardMapper.deleteCardLocationByCardId(id);
-         return result.getCode();
+        }*/
+        //conferenceCardsMapper.
+//        conferenceRoomCardsMapper.deleteByCardId(id);
+        cardMapper.updateCardExtra(id);
+        meetingMapper.deleteMeetingCardsByCardId(id);
+        cardMapper.deleteById(id);
+        cardMapper.deleteCardLocationByCardId(id);
+        return result.getCode();
     }
 
     @Transactional(rollbackFor = Exception.class)
     public PageResponseDto<CardDto> pageAll(CardPageCriteria criteria) {
-        Integer roleId=RequestHeaderContextHolder.getRoleId();
+        Integer roleId = RequestHeaderContextHolder.getRoleId();
         List<String> userIds = authorizationDomainService.getAuthorization();
         //user name filter
         if (StringUtils.isNotEmpty(criteria.getUserName())) {
@@ -147,12 +147,21 @@ public class CardApplication {
                 .status(criteria.getStatus())
                 .userIds(criteria.getUserIds())
                 .build();
+        List<String> cardTypes = criteria.getCardTypes();
+        if (cardTypes != null && cardTypes.size() > 0) {
+            List<String> fwTypes = new ArrayList<>();
+            for (String cardType : cardTypes) {
+                fwTypes.add(cardType.split("_")[0]);
+            }
+            qo.setFwTypes(fwTypes);
+        }
+
         PageInfo<CardAllBo> bos;
-        if(criteria.getMac()!=null&&criteria.getMac().length()==17&&roleId==SysRoleEnum.PLATFORM_ADMIN){
+        if (criteria.getMac() != null && criteria.getMac().length() == 17 && roleId == SysRoleEnum.PLATFORM_ADMIN) {
             qo.setUserIds(Collections.emptyList());
             bos = PageHelper.startPage(criteria.getPageNum(), criteria.getPageSize(), true).
                     doSelectPageInfo(() -> cardMapper.listPlatform(qo));
-        }else {
+        } else {
             bos = PageHelper.startPage(criteria.getPageNum(), criteria.getPageSize(), true).
                     doSelectPageInfo(() -> cardMapper.list(qo));
         }
@@ -213,16 +222,16 @@ public class CardApplication {
         //分别在线离线状态
         for (LabelDto dto : pageInfo.getList()) {
             //处理screenType字段
-            String[] screenInfo = dto.getScreenType().split("_");
-            if (screenInfo[1].equals(originalSize74)) {
-                dto.setScreenType(bleSize74);
-            }
-            if (screenInfo[1].equals(originalSize122)) {
-                dto.setScreenType(bleSize122);
-            }
-            if (screenInfo[1].equals(originalSize42)) {
-                dto.setScreenType(bleSize42);
-            }
+//            String[] screenInfo = dto.getScreenType().split("_");
+//            if (screenInfo[1].equals(originalSize74)) {
+//                dto.setScreenType(bleSize74);
+//            }
+//            if (screenInfo[1].equals(originalSize122)) {
+//                dto.setScreenType(bleSize122);
+//            }
+//            if (screenInfo[1].equals(originalSize42)) {
+//                dto.setScreenType(bleSize42);
+//            }
             dto.setStatus("online");
             //上报时间相距现在时间差 大于15分钟则为离线 小于等于15分钟为在线
            /*LocalDateTime reportTime = dto.getReportTime();
@@ -301,15 +310,9 @@ public class CardApplication {
         card.setMac(label.getImei());
         card.setName(label.getImei());
         String[] screenInfo = label.getScreenType().split("_");
-        if (screenInfo[1].equals(originalSize74)) {
-            card.setScreenType(bleSize74);
-        }
-        if (screenInfo[1].equals(originalSize122)) {
-            card.setScreenType(bleSize122);
-        }
-        if (screenInfo[1].equals(originalSize42)) {
-            card.setScreenType(bleSize42);
-        }
+        String sizeInfo = screenInfo[1];
+        int size = Integer.parseInt(sizeInfo);
+        card.setScreenType("BLE_" + size);
         card.setFwType(screenInfo[0]);
         String version = label.getVersion().substring(6);
         card.setVersion(version);

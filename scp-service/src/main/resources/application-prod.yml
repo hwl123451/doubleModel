@@ -39,7 +39,7 @@ application:
   local-addr: ${LOCAL_ADDR:172.30.0.15}/${LOCAL_ADDR_MASK:255.255.240.0}
   upgrade-path: ${WEB_APP_PATH:X:\webApp}/file/upgrade
   document-path: ${WEB_APP_PATH:X:\webApp}/file/document
-  document-url: http://${PICTURE_HOST:boeiot.online}:${PICTURE_PORT:7007}/file/document/
+  document-url: https://${PICTURE_HOST:boeiot.online}:${PICTURE_PORT:443}/file/document/
   job:
     daily-refresh-doorplate-cron: 0 0 5  * * ?
     cards-status-check-cron: 0 0/15 * * * ?

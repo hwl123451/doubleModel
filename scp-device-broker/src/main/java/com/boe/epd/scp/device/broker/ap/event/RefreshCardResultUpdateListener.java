@@ -55,22 +55,25 @@ public class RefreshCardResultUpdateListener implements RefreshCardResultEventLi
             log.warn("Not refresh cards event : " + StringUtils.trimToEmpty(serId) + ", event canceled");
             return;
         }
+
+        RefreshCardResultType type = event.getType();
+
         String cardMac = MacUtils.format(extend.getCardMac(), false, " ");
         if (serId.startsWith("r")) {
             //update meeting_cards
-            rSerUpdate(serId, cardMac);
+            rSerUpdate(serId, cardMac, type);
         } else if (serId.startsWith("sc")) {
             //update conference_cards_flush
-            scSerUpdate(serId, cardMac);
+            scSerUpdate(serId, cardMac, type);
         } else if (serId.startsWith("sd")) {
             //update conferenceroom_cards_flush
-            sdSerUpdate(serId, cardMac);
+            sdSerUpdate(serId, cardMac, type);
         } else {
             log.warn("Cannot retry, serId : " + serId);
         }
     }
 
-    private void rSerUpdate(String serId, String cardMac) {
+    private void rSerUpdate(String serId, String cardMac, RefreshCardResultType type) {
         MeetingCardsQo qo = MeetingCardsQo.builder()
                 .serId(serId)
                 .cardMac(cardMac)
@@ -81,34 +84,47 @@ public class RefreshCardResultUpdateListener implements RefreshCardResultEventLi
             return;
         }
         String[] infos = serId.split("-");
-        entity.setStatus(CardRefreshStatusEnum.OK.getStatus() + "-" + infos[1].toLowerCase());
+        if (type == RefreshCardResultType.OK) {
+            entity.setStatus(CardRefreshStatusEnum.OK.getStatus() + "-" + infos[1].toLowerCase());
+        } else {
+            entity.setStatus(CardRefreshStatusEnum.NG.getStatus() + "-" + infos[1].toLowerCase());
+        }
+
         entity.setUpdateTime(LocalDateTime.now());
         meetingMapper.updateMeetingCardsStatusByCardMacSerId(entity);
         meetingMapper.updateMeetingCardsCountByMeetingId(entity.getMeetingId());
         log.info("Refresh card picture : " + entity.getCardMac() + ", ser id : " + serId);
     }
 
-    private void scSerUpdate(String serId, String cardMac) {
+    private void scSerUpdate(String serId, String cardMac, RefreshCardResultType type) {
         ConferenceCardsFlushEntity entity = conferenceCardsFlushMapper.selectByCardMacSerId(cardMac, serId);
         if (entity == null) {
             log.warn("Not found conference cards, ser id : " + serId + ", card mac : " + cardMac);
             return;
         }
         String[] infos = serId.split("-");
-        entity.setStatus(CardRefreshStatusEnum.OK.getStatus() + "-" + infos[1].toLowerCase());
+        if (type == RefreshCardResultType.OK) {
+            entity.setStatus(CardRefreshStatusEnum.OK.getStatus() + "-" + infos[1].toLowerCase());
+        } else {
+            entity.setStatus(CardRefreshStatusEnum.NG.getStatus() + "-" + infos[1].toLowerCase());
+        }
         entity.setUpdateTime(LocalDateTime.now());
         conferenceCardsFlushMapper.updateStatusByCardMacSerId(entity);
         log.info("Refresh conference card picture : " + cardMac + ", ser id : " + serId);
     }
 
-    private void sdSerUpdate(String serId, String cardMac) {
+    private void sdSerUpdate(String serId, String cardMac, RefreshCardResultType type) {
         ConferenceRoomCardsFlushEntity entity = conferenceRoomCardsFlushMapper.selectByCardMacSerId(cardMac, serId);
         if (entity == null) {
             log.warn("Not found conference card doorplates, ser id : " + serId + ", card mac : " + cardMac);
             return;
         }
         String[] infos = serId.split("-");
-        entity.setStatus(CardRefreshStatusEnum.OK.getStatus() + "-" + infos[1].toLowerCase());
+        if (type == RefreshCardResultType.OK) {
+            entity.setStatus(CardRefreshStatusEnum.OK.getStatus() + "-" + infos[1].toLowerCase());
+        } else {
+            entity.setStatus(CardRefreshStatusEnum.NG.getStatus() + "-" + infos[1].toLowerCase());
+        }
         entity.setUpdateTime(LocalDateTime.now());
         conferenceRoomCardsFlushMapper.updateStatusByCardMacSerId(entity);
         log.info("Refresh conference card doorplates picture : " + cardMac + ", ser id : " + serId);

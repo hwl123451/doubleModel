@@ -12,6 +12,7 @@ import com.boe.epd.scp.device.broker.mqtt.MqttConfig;
 import com.boe.epd.scp.device.broker.mqtt.MqttGateway;
 import com.boe.epd.scp.device.broker.util.MacUtils;
 import com.boe.epd.scp.device.broker.util.event.DefaultEventListenersRegistry;
+import com.boe.epd.scp.repository.entity.LabelEntity;
 import com.boe.epd.scp.repository.mapper.*;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -71,6 +72,8 @@ public class ApBroker extends AbstractBroker {
     private void initEventListenerRegistry() {
         eventListenersRegistry = new DefaultEventListenersRegistry();
         eventListenersRegistry.register(RefreshCardResultType.OK, "RefreshCardResultUpdate", new RefreshCardResultUpdateListener(meetingMapper, conferenceCardsFlushMapper, conferenceRoomCardsFlushMapper));
+        eventListenersRegistry.register(RefreshCardResultType.TIME_OUT, "RefreshCardResultUpdate", new RefreshCardResultUpdateListener(meetingMapper, conferenceCardsFlushMapper, conferenceRoomCardsFlushMapper));
+        eventListenersRegistry.register(RefreshCardResultType.DOWNLOAD_ERROR, "RefreshCardResultUpdate", new RefreshCardResultUpdateListener(meetingMapper, conferenceCardsFlushMapper, conferenceRoomCardsFlushMapper));
         eventListenersRegistry.register(RefreshCardResultType.NG, "RefreshCardRetry", new RefreshCardRetryListener(this, meetingMapper, conferenceCardsFlushMapper, conferenceRoomCardsFlushMapper));
         eventListenersRegistry.register(RefreshCardResultType.RESPONSE, "RefreshCardResponse", new RefreshCardResponseListener(meetingMapper, conferenceCardsFlushMapper, conferenceRoomCardsFlushMapper));
         eventListenersRegistry.register(ReportType.AP, "ApReport", new ApReportEventListener(apMapper));
@@ -164,12 +167,18 @@ public class ApBroker extends AbstractBroker {
      */
     public void refreshCardPicture(List<String> cardMacList, String side, String messageId) {
         //allocate ap for card refreshing
-        Map<String, List<String>> apCardAllcation = apAllocator.allocate(cardMacList);
-        if (MapUtils.isEmpty(apCardAllcation)) {
+        Map<String, List<LabelEntity>> apCardAllocation = apAllocator.allocate(cardMacList);
+        if (MapUtils.isEmpty(apCardAllocation)) {
             log.warn("Cards cannot allocate aps : " + messageId);
             return;
         }
-        apCardAllcation.forEach((apMac, cardMacs) -> refreshCardPicture(apMac, cardMacs, side, messageId));
+        apCardAllocation.forEach((apMac, labelEntityList) -> {
+            List<String> cardMacs = new ArrayList<>();
+            for (LabelEntity labelEntity : labelEntityList) {
+                cardMacs.add(labelEntity.getImei());
+            }
+            refreshCardPicture(apMac, cardMacs, side, messageId);
+        });
     }
 
     /**
@@ -270,7 +279,7 @@ public class ApBroker extends AbstractBroker {
      * @param cardMacList specified mac of refreshing card list
      * @return allocation map, key:ap mac, value: list of cards
      */
-    public Map<String, List<String>> getApAllocation(List<String> cardMacList) {
+    public Map<String, List<LabelEntity>> getApAllocation(List<String> cardMacList) {
         return apAllocator.allocate(cardMacList);
     }
 
@@ -325,6 +334,14 @@ public class ApBroker extends AbstractBroker {
             case NG:
                 eventListenersRegistry.asyncFireEvent(RefreshCardResultType.NG,
                         new RefreshCardResultEvent(apUplinkMessageObject, RefreshCardResultType.NG));
+                break;
+            case TIME_OUT:
+                eventListenersRegistry.asyncFireEvent(RefreshCardResultType.TIME_OUT,
+                        new RefreshCardResultEvent(apUplinkMessageObject, RefreshCardResultType.TIME_OUT));
+                break;
+            case DOWNLOAD_ERROR:
+                eventListenersRegistry.asyncFireEvent(RefreshCardResultType.DOWNLOAD_ERROR,
+                        new RefreshCardResultEvent(apUplinkMessageObject, RefreshCardResultType.DOWNLOAD_ERROR));
                 break;
             default:
                 log.warn("Cannot fire refresh card result event : " + extend.getResult());

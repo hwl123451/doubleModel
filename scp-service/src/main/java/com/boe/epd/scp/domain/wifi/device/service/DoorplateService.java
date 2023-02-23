@@ -288,7 +288,7 @@ public class DoorplateService implements DoorplateHook {
                 String doorplatePath = picturePathUtils.getDoorplatePathManual(mac, doorplateFlushId);
 
                 standardImageGenerator.generateFromTemplate(picValue, templateBlocks, templateUserId,
-                        stringBlocks, templateBgPath, doorplatePath, EpdCategory.WIFI);
+                        stringBlocks, templateBgPath, doorplatePath, EpdCategory.WIFI,null);
 
             } catch (Exception e) {
                 log.error("门牌刷新失败mac:{}, 异常:{}", mac, e);

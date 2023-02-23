@@ -42,4 +42,7 @@ public class TemplateDetailDto {
     @ApiModelProperty("设备尺寸")
     private String screenType;
 
+    @ApiModelProperty("模板支持的颜色")
+    private String colorName;
+
 }

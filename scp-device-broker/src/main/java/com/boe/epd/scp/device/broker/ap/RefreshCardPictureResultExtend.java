@@ -19,7 +19,7 @@ public class RefreshCardPictureResultExtend {
         /**
          * NG: refreshing card picture failed, OK: refreshing card picture successful
          */
-        NG("PictureUpdateNG"), OK("PictureUpdateOK");
+        NG("PictureUpdateNG"), OK("PictureUpdateOK"),TIME_OUT("PictureUpdateTimeOut"),DOWNLOAD_ERROR("PictureDownLoadError");
         private final String result;
 
         Result(String result) {

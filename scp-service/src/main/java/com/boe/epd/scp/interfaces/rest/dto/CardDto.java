@@ -46,6 +46,9 @@ public class CardDto {
     @ApiModelProperty(value = "设备软件版本", example = "1.4.5")
     private String version;
 
+    @ApiModelProperty(value = "设备软件类型", example = "CB")
+    private String fwType;
+
     @ApiModelProperty(value = "创建人名称", required = false, example = "张三")
     private String createBy;
 

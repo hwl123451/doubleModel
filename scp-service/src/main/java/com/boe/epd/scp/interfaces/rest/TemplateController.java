@@ -12,6 +12,7 @@ import com.boe.epd.scp.interfaces.rest.common.ResultBody;
 import com.boe.epd.scp.interfaces.rest.common.ResultCode;
 import com.boe.epd.scp.interfaces.rest.dto.TemplateDetailDto;
 import com.boe.epd.scp.interfaces.rest.dto.TemplateDto;
+import com.boe.epd.scp.interfaces.rest.dto.TemplateTypeDto;
 import com.boe.epd.scp.repository.enums.SysRoleEnum;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -34,6 +35,14 @@ public class TemplateController {
 
     @Autowired
     private TemplateApplication templateApplication;
+
+    @GetMapping("/type")
+    @ApiOperation("获取模板类型")
+    @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN,SysRoleEnum.ROOT})
+    public ResultBody<List<TemplateTypeDto>> getTemplateType() {
+        List<TemplateTypeDto> res = templateApplication.getTemplateType();
+        return ResultBody.ok().data(res);
+    }
 
     @PostMapping
     @ApiOperation("添加模板")

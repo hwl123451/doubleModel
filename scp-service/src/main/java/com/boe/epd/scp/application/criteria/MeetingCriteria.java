@@ -39,4 +39,9 @@ public class MeetingCriteria {
      */
     private Integer cards;
 
+    /**
+     * 蓝牙设备刷新成功数量
+     */
+    private Integer okCards;
+
 }

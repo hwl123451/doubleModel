@@ -4,11 +4,11 @@ package com.boe.epd.scp.image.engine.block;
  * @author Mao Zongxin
  * @since 1.0
  */
-public enum TextColor {
+public class TextColor {
     /**
      *
      */
-    WHITE(0), BLACK(1), RED(2);
+  // WHITE(0), BLACK(1), RED(2);
 
     private final Integer color;
 
@@ -21,11 +21,6 @@ public enum TextColor {
     }
 
     public static TextColor getInstance(Integer color) {
-        for (TextColor tc : TextColor.values()) {
-            if (tc.color.equals(color)) {
-                return tc;
-            }
-        }
-        return BLACK;
+        return new TextColor(color);
     }
 }

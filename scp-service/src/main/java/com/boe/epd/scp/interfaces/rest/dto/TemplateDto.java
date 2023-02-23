@@ -48,4 +48,7 @@ public class TemplateDto {
     @ApiModelProperty("是否默认模板")
     private Boolean common;
 
+    @ApiModelProperty("模板支持的颜色")
+    private String colorName;
+
 }

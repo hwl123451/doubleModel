@@ -65,7 +65,8 @@ public class TableBlockDrawer implements BlockDrawer<TableBlock> {
         String fontName = block.getFont();
         int fontSize = block.getFontSize();
         TextArea area = block.getArea();
-        Color color = COLORS[block.getTextColor().getColor()];
+        Integer intColor = block.getTextColor().getColor();
+        Color color = intColor < 0 ? new Color(intColor) : COLORS[intColor];
         int x = columnMeasure.getX();
         int y = block.getY();
         Font font = fontsLoader.getFont(fontName, fontSize);
@@ -101,7 +102,8 @@ public class TableBlockDrawer implements BlockDrawer<TableBlock> {
         String fontName = block.getFont();
         int fontSize = block.getFontSize();
         TextArea area = block.getArea();
-        Color color = COLORS[block.getTextColor().getColor()];
+        Integer intColor = block.getTextColor().getColor();
+        Color color = intColor < 0 ? new Color(intColor) : COLORS[intColor];
         Font font = fontsLoader.getFont(fontName, fontSize);
         graphics.setColor(color);
         graphics.setFont(font);

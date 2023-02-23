@@ -18,6 +18,7 @@ import com.boe.epd.scp.infrastructure.interceptor.RequestHeaderContextHolder;
 import com.boe.epd.scp.infrastructure.util.Sequence;
 import com.boe.epd.scp.infrastructure.util.TemplateUtils;
 import com.boe.epd.scp.repository.bo.meeting.MeetingTemplateBo;
+import com.boe.epd.scp.repository.entity.LabelEntity;
 import com.boe.epd.scp.repository.entity.MeetingCardsEntity;
 import com.boe.epd.scp.repository.entity.MeetingEntity;
 import com.boe.epd.scp.repository.enums.CardRefreshStatusEnum;
@@ -115,6 +116,40 @@ public class MeetingService {
         return meetingMapper.insertMeetingCards(list);
     }
 
+    public int addMeetingCards(String meetingId, List<MeetingTemplateCriteria.CardTemplateCriteria> cards, List<MeetingCardsEntity> entities) {
+        List<MeetingCardsEntity> list = new ArrayList<>();
+        Map<String, MeetingCardsEntity> entityMap = new HashMap<>();
+        for (MeetingCardsEntity entity : entities) {
+            entityMap.put(entity.getCardId(), entity);
+        }
+        var userId = RequestHeaderContextHolder.getUserId();
+        var now = LocalDateTime.now();
+        cards.forEach(c -> {
+            // 转换模板参数
+            var stringBlocks = TemplateUtils.convertParams2StringBlocks(c.getParams());
+            MeetingCardsEntity entity = MeetingCardsEntity.builder()
+                    .id("h" + sequence.nextId())
+                    .meetingId(meetingId)
+                    .cardId(c.getId())
+                    .cardMac(c.getMac())
+                    .cardName(c.getName())
+                    .stringBlocks(stringBlocks)
+                    .userId(userId)
+                    .createTime(now)
+                    .build();
+            MeetingCardsEntity originEntity = entityMap.get(c.getId());
+            if (originEntity != null) {
+                entity.setStatus(originEntity.getStatus());
+                entity.setSerId(originEntity.getSerId());
+                entity.setUpdateTime(originEntity.getUpdateTime());
+                entity.setCreateTime(originEntity.getCreateTime());
+            }
+            list.add(entity);
+        });
+
+        return meetingMapper.insertMeetingCards(list);
+    }
+
     public int removeMeeting(String meetingId) {
         return meetingMapper.deleteMeeting(meetingId);
     }
@@ -184,17 +219,21 @@ public class MeetingService {
             log.warn("Sync cards not found");
             return;
         }
+        LocalDateTime now = LocalDateTime.now();
+        //把所有待更新的状态重置到失败状态
+        meetingMapper.updateMeetingCardsStatusByIds(meetingCardIdList, CardRefreshStatusEnum.NG.getStatus(), now);
         Map<String, List<MeetingCardsEntity>> meetingIdCardsMap = new HashMap<>();
+
         for (MeetingCardsEntity entity : meetingCardsEntities) {
             if (!meetingIdCardsMap.containsKey(entity.getMeetingId())) {
                 meetingIdCardsMap.put(entity.getMeetingId(), new ArrayList<>());
-                meetingMapper.updateMeetingCardsCountByMeetingId(entity.getMeetingId());
+                meetingMapper.updateMeetingCardsCountTimeByMeetingId(entity.getMeetingId(), now);
             }
             meetingIdCardsMap.get(entity.getMeetingId()).add(entity);
         }
         meetingIdCardsMap.forEach((meetingId, meetingCardEntities) -> {
             List<String> cardMacList = meetingCardEntities.stream().map(MeetingCardsEntity::getCardMac).collect(Collectors.toCollection(() -> new ArrayList<>(meetingCardEntities.size())));
-            Map<String, List<String>> apCardAllcation = apBroker.getApAllocation(cardMacList);
+            Map<String, List<LabelEntity>> apCardAllocation = apBroker.getApAllocation(cardMacList);
             String side = cardMacSyncMap.get(meetingCardEntities.get(0).getCardMac()).getSide().toLowerCase();
             String messageId = side + "-" + System.currentTimeMillis() / 1000;
             String userId = meetingCardEntities.get(0).getUserId();
@@ -202,7 +241,7 @@ public class MeetingService {
                     .meetingId(meetingId)
                     .updateTime(LocalDateTime.now())
                     .build();
-            if (MapUtils.isEmpty(apCardAllcation)) {
+            if (MapUtils.isEmpty(apCardAllocation)) {
                 log.warn("Cards cannot allocate ap");
                 cardEntity.setSerId("r-" + messageId);
                 cardEntity.setStatus(CardRefreshStatusEnum.NG.getStatus());
@@ -213,9 +252,15 @@ public class MeetingService {
                 return;
             }
             AtomicInteger index = new AtomicInteger();
-            apCardAllcation.forEach((apMac, cardMacs) -> {
+            apCardAllocation.forEach((apMac, labelEntities) -> {
+                List<String> cardMacs = new ArrayList<>(labelEntities.size());
+                Map<String, LabelEntity> labelEntityMap = new HashMap<>(labelEntities.size());
+                for (LabelEntity labelEntity : labelEntities) {
+                    cardMacs.add(labelEntity.getImei());
+                    labelEntityMap.put(labelEntity.getImei(), labelEntity);
+                }
                 try {
-                    String serId = apCardAllcation.size() == 1 ?
+                    String serId = apCardAllocation.size() == 1 ?
                             "r-" + messageId : "r" + MessageUtils.getMsgPrefix(index.getAndIncrement()) + "-" + messageId;
                     cardEntity.setSerId(serId);
                     List<String> finalCardMacList = new ArrayList<>(cardMacs);
@@ -224,6 +269,8 @@ public class MeetingService {
                         if (cardSync == null) {
                             return;
                         }
+                        LabelEntity labelEntity = labelEntityMap.get(cardMac);
+                        String cardType = labelEntity.getScreenType();
                         String screenType = cardSync.getScreenType();
                         Integer templateSize = screenType.contains("_") ?
                                 Integer.parseInt(screenType.split("_")[1]) : Integer.parseInt(screenType);
@@ -231,7 +278,7 @@ public class MeetingService {
                                 userId, cardSync.getStringBlocks(),
                                 cardSync.getBackgroundPath(),
                                 binPath + File.separator + MacUtils.format(cardSync.getCardMac(), true, "") + ".bin",
-                                EpdCategory.BLUETOOTH)) {
+                                EpdCategory.BLUETOOTH, cardType)) {
                             cardEntity.setCardMac(cardMac);
                             cardEntity.setStatus(CardRefreshStatusEnum.NG.getStatus());
                             meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);

@@ -45,7 +45,7 @@ public class StandardImageGenerator {
      * @return wether to generate
      */
     public boolean generateFromTemplate(Integer templateSize, String templateBlocks, String templateOwner,
-                                        String textBlockStrings, String bgImgName, String binFilePath, EpdCategory category) {
+                                        String textBlockStrings, String bgImgName, String binFilePath, EpdCategory category,String cardType) {
         try {
             if (templateSize == null) {
                 throw new IllegalArgumentException("Template size must not be null");
@@ -62,7 +62,7 @@ public class StandardImageGenerator {
             //parse blocks
             List<Block> blocks = blockParser.parseFromBlockJson(templateBlocks, bgImgName);
             return generateFromTemplate(templateSize, templateOwner,
-                    blocks, textBlockStrings, new File(binFilePath), category);
+                    blocks, textBlockStrings, new File(binFilePath), category,cardType);
         } catch (Exception ex) {
             log.error("Generate image error", ex);
         }
@@ -82,7 +82,7 @@ public class StandardImageGenerator {
      */
     public boolean generateFromTemplate(Integer templateSize, String templateOwner,
                                         List<Block> blocks,
-                                        String textBlockStrings, File binFile, EpdCategory category) {
+                                        String textBlockStrings, File binFile, EpdCategory category,String cardType) {
         try {
             if (templateSize == null) {
                 throw new IllegalArgumentException("Template size must not be null");
@@ -127,7 +127,7 @@ public class StandardImageGenerator {
                     bgBlock.setPath(bgPath + bgBlock.getPath());
                 }
             }
-            imageEngine.generateImageBinFile(bgBlock, subBlocks, templateSize, binFile, category);
+            imageEngine.generateImageBinFile(bgBlock, subBlocks, templateSize, binFile, category,cardType);
             return true;
         } catch (Exception ex) {
             log.error("Generate image error", ex);

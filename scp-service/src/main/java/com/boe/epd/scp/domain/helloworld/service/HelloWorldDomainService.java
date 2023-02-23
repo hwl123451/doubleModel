@@ -61,7 +61,7 @@ public class HelloWorldDomainService {
 
     public void generateCardBinFile(int screenSize, String blocks, String userId, String cardMac, String cardStringBlocks, String bgImgName) {
         standardImageGenerator.generateFromTemplate(screenSize, blocks, userId, cardStringBlocks, bgImgName,
-                binPath + File.separator + MacUtils.format(cardMac, true, "") + ".bin", EpdCategory.BLUETOOTH);
+                binPath + File.separator + MacUtils.format(cardMac, true, "") + ".bin", EpdCategory.BLUETOOTH, null);
     }
 
     public void generateBinFile(File imgFile, int size, int category) throws ImageEngineException {
@@ -69,7 +69,7 @@ public class HelloWorldDomainService {
                 .type(BlockType.BACKGROUND).path(imgFile.getAbsolutePath()).build();
         imageEngine.generateImageBinFile(block, null, size,
                 new File(binPath + File.separator + imgFile.getName().replace("jpg", "bin")),
-                category == 1 ? EpdCategory.BLUETOOTH : EpdCategory.WIFI);
+                category == 1 ? EpdCategory.BLUETOOTH : EpdCategory.WIFI, null);
     }
 
     public void generateConferenceRoomDoorplateBinFile(int screenSize, String blocks, String userId,

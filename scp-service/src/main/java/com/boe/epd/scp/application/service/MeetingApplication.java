@@ -21,6 +21,7 @@ import com.boe.epd.scp.interfaces.rest.dto.MeetingCardsDto;
 import com.boe.epd.scp.interfaces.rest.dto.MeetingDetailDto;
 import com.boe.epd.scp.interfaces.rest.dto.MeetingDto;
 import com.boe.epd.scp.repository.bo.card.CardBo;
+import com.boe.epd.scp.repository.entity.MeetingCardsEntity;
 import com.boe.epd.scp.repository.entity.TemplateEntity;
 import com.boe.epd.scp.repository.enums.CardRefreshStatusEnum;
 import com.boe.epd.scp.repository.enums.FlushStatusEnum;
@@ -40,6 +41,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -61,7 +63,7 @@ public class MeetingApplication {
     private CardMapper cardMapper;
     @Autowired
     private MeetingMapper meetingMapper;
-    private static final int MAX_CNT=50;
+    private static final int MAX_CNT = 50;
 
     @Transactional(rollbackFor = Exception.class)
     public String add(MeetingTemplateCriteria criteria) {
@@ -107,6 +109,18 @@ public class MeetingApplication {
         String templateId = criteria.getTemplateId();
         TemplateEntity template = templateMapper.selectById(templateId);
 
+        List<MeetingCardsEntity> entities = meetingMapper.listCards(MeetingCardsQo.builder().meetingId(meetingId).build());
+        // 删除对应的蓝牙设备刷新详情信息
+        meetingService.removeMeetingCards(meetingId);
+
+        int okCardsCount = 0;
+        for (MeetingCardsEntity entity : entities) {
+            String status = entity.getStatus();
+            if (status != null && status.startsWith(CardRefreshStatusEnum.OK.getStatus())) {
+                okCardsCount++;
+            }
+        }
+
         var meetingCriteria = MeetingCriteria.builder()
                 .id(meetingId)
                 .name(criteria.getName())
@@ -114,14 +128,14 @@ public class MeetingApplication {
                 .screenType(template.getScreenType())
                 .previewPath(getPreviewPath(template.getBlocks()))
                 .cards(cards.size())
+                .okCards(okCardsCount)
                 .build();
+
         // 新增蓝牙设备刷新
         int res = meetingService.editMeeting(meetingCriteria);
-        // 删除对应的蓝牙设备刷新详情信息
-        meetingService.removeMeetingCards(meetingId);
-        if(CollectionUtils.isNotEmpty(cards)) {
+        if (CollectionUtils.isNotEmpty(cards)) {
             // 新增对应的蓝牙设备刷新详情信息
-            meetingService.addMeetingCards(meetingId, cards);
+            meetingService.addMeetingCards(meetingId, cards, entities);
         }
 
         return res;
@@ -244,8 +258,8 @@ public class MeetingApplication {
         return null;
     }
 
-    public boolean isExceed(){
-        String userId= RequestHeaderContextHolder.getUserId();
-        return meetingMapper.count(userId)>MAX_CNT;
+    public boolean isExceed() {
+        String userId = RequestHeaderContextHolder.getUserId();
+        return meetingMapper.count(userId) >= MAX_CNT;
     }
 }

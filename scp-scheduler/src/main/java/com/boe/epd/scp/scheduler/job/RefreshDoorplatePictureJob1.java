@@ -126,7 +126,7 @@ public class RefreshDoorplatePictureJob1 extends QuartzJobBean {
                 macList.add(entity.getMac());
                 macEntityMap.put(entity.getMac(), entity);
             });
-            Map<String, List<String>> apCardAllcation = apBroker.getApAllocation(macList);
+            Map<String, List<LabelEntity>> apCardAllcation = apBroker.getApAllocation(macList);
             if (MapUtils.isEmpty(apCardAllcation)) {
                 log.warn("Generate card doorplate picture task stopped : conference room not bound ap, conference room id : " + conferenceRoomId);
                 return;
@@ -134,10 +134,14 @@ public class RefreshDoorplatePictureJob1 extends QuartzJobBean {
             String side = "ab";
             String messageId = side + "-" + System.currentTimeMillis() / 1000;
             AtomicInteger index = new AtomicInteger();
-            apCardAllcation.forEach((apMac, cardMacs) -> {
-                if (CollectionUtils.isEmpty(cardMacs)) {
+            apCardAllcation.forEach((apMac, labelEntities) -> {
+                if (CollectionUtils.isEmpty(labelEntities)) {
                     log.warn("Failed to generate cards image file : ap not found cards");
                     return;
+                }
+                List<String> cardMacs = new ArrayList<>(labelEntities.size());
+                for (LabelEntity labelEntity : labelEntities) {
+                    cardMacs.add(labelEntity.getImei());
                 }
                 try {
                     String serId = apCardAllcation.size() == 1 ?

@@ -165,7 +165,7 @@ public class ConferenceRoomDoorplateImageGenerator extends StandardImageGenerato
                 }
             }
             EpdCategory category = doorplateEntity instanceof CardEntity ? EpdCategory.BLUETOOTH : EpdCategory.WIFI;
-            imageEngine.generateImageBinFile(bgBlock, subBlocks, templateSize, binFile, category);
+            imageEngine.generateImageBinFile(bgBlock, subBlocks, templateSize, binFile, category,null);
             return true;
         } catch (Exception ex) {
             log.error("Generate conference room doorplate image error", ex);

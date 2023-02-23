@@ -38,6 +38,8 @@ import com.github.pagehelper.page.PageMethod;
 import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+//import org.redisson.api.RBucket;
+//import org.redisson.api.RLock;
 import org.redisson.api.RBucket;
 import org.redisson.api.RLock;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -186,7 +188,19 @@ public class UserApplication {
         authorizationMapper.insertBatch(authorizations);
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public Integer remove(String id) {
+//        Integer roleId = RequestHeaderContextHolder.getRoleId();
+//
+//        /*
+//        删除用户的桌牌，外键关联的会议预约待刷新表和会议室门牌待刷新表里的相关桌牌信息一并自动删除
+//         */
+//        cardMapper.deleteCardByUser(id);
+//
+//        /*
+//        删除meeting与
+//         */
+//
         return userMapper.delete(id);
     }
 

@@ -38,7 +38,8 @@ public class TextBlockDrawer implements BlockDrawer<TextBlock> {
             String fontName = block.getFont();
             int fontSize = block.getFontSize();
             TextArea area = block.getArea();
-            Color color = COLORS[block.getTextColor().getColor()];
+            Integer intColor = block.getTextColor().getColor();
+            Color color = intColor < 0 ? new Color(intColor) : COLORS[intColor];
             int x = block.getX();
             int y = block.getY();
             Font font = fontsLoader.getFont(fontName, fontSize);

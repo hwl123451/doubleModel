@@ -8,6 +8,7 @@ import com.boe.epd.scp.device.broker.util.MacUtils;
 import com.boe.epd.scp.device.broker.util.MessageUtils;
 import com.boe.epd.scp.repository.entity.ConferenceCardsFlushEntity;
 import com.boe.epd.scp.repository.entity.ConferenceRoomCardsFlushEntity;
+import com.boe.epd.scp.repository.entity.LabelEntity;
 import com.boe.epd.scp.repository.entity.MeetingCardsEntity;
 import com.boe.epd.scp.repository.enums.CardRefreshStatusEnum;
 import com.boe.epd.scp.repository.mapper.ConferenceCardsFlushMapper;
@@ -92,15 +93,15 @@ public class RefreshCardRetryListener implements RefreshCardResultEventListener<
             conferenceCardsFlushMapper.updateStatusByCardMacSerId(entity);
             List<String> cardMacList = new ArrayList<>();
             cardMacList.add(cardMac);
-            Map<String, List<String>> apCardAllcation = apBroker.getApAllocation(cardMacList);
-            if (MapUtils.isEmpty(apCardAllcation)) {
+            Map<String, List<LabelEntity>> apCardAllocation = apBroker.getApAllocation(cardMacList);
+            if (MapUtils.isEmpty(apCardAllocation)) {
                 //no avaliable ap, update status - > ng
                 entity.setStatus(CardRefreshStatusEnum.NG.getStatus());
                 conferenceCardsFlushMapper.updateStatusByCardMacSerId(entity);
                 log.info("No avaliable ap, retry refresh card picture failed : " + cardMac + ", ser id : " + serId);
                 return;
             }
-            String apMac = apCardAllcation.keySet().iterator().next();
+            String apMac = apCardAllocation.keySet().iterator().next();
             apBroker.refreshCardPicture(MacUtils.format(apMac, true, " "), cardMacList,
                     infos[1].toLowerCase(), serId);
             log.info("Retry to refresh card picture : " + cardMac + ", ser id : " + serId);
@@ -128,15 +129,15 @@ public class RefreshCardRetryListener implements RefreshCardResultEventListener<
             conferenceRoomCardsFlushMapper.updateStatusByCardMacSerId(entity);
             List<String> cardMacList = new ArrayList<>();
             cardMacList.add(cardMac);
-            Map<String, List<String>> apCardAllcation = apBroker.getApAllocation(cardMacList);
-            if (MapUtils.isEmpty(apCardAllcation)) {
+            Map<String, List<LabelEntity>> apCardAllocation = apBroker.getApAllocation(cardMacList);
+            if (MapUtils.isEmpty(apCardAllocation)) {
                 //no avaliable ap, update status - > ng
                 entity.setStatus(CardRefreshStatusEnum.NG.getStatus());
                 conferenceRoomCardsFlushMapper.updateStatusByCardMacSerId(entity);
                 log.info("No avaliable ap, retry to refresh card doorplate picture failed : " + cardMac + ", ser id : " + serId);
                 return;
             }
-            String apMac = apCardAllcation.keySet().iterator().next();
+            String apMac = apCardAllocation.keySet().iterator().next();
             apBroker.refreshCardPicture(MacUtils.format(apMac, true, " "), cardMacList,
                     infos[1].toLowerCase(), serId);
             log.info("Retry to refresh card doorplate picture : " + cardMac + ", ser id : " + serId);
@@ -169,15 +170,15 @@ public class RefreshCardRetryListener implements RefreshCardResultEventListener<
             meetingMapper.updateMeetingCardsStatusByCardMacSerId(entity);
             List<String> cardMacList = new ArrayList<>();
             cardMacList.add(cardMac);
-            Map<String, List<String>> apCardAllcation = apBroker.getApAllocation(cardMacList);
-            if (MapUtils.isEmpty(apCardAllcation)) {
+            Map<String, List<LabelEntity>> apCardAllocation = apBroker.getApAllocation(cardMacList);
+            if (MapUtils.isEmpty(apCardAllocation)) {
                 //no avaliable ap, update status - > ng
                 entity.setStatus(CardRefreshStatusEnum.NG.getStatus());
                 meetingMapper.updateMeetingCardsStatusByCardMacSerId(entity);
                 log.info("No avaliable ap, retry to refresh card picture failed : " + entity.getCardMac() + ", ser id : " + serId);
                 return;
             }
-            String apMac = apCardAllcation.keySet().iterator().next();
+            String apMac = apCardAllocation.keySet().iterator().next();
             apBroker.refreshCardPicture(MacUtils.format(apMac, true, " "), cardMacList,
                     infos[1].toLowerCase(), serId);
             log.info("Retry to refresh card picture : " + cardMac + ", ser id : " + serId);

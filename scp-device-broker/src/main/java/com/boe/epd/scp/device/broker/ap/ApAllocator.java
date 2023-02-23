@@ -28,7 +28,7 @@ public class ApAllocator {
     @Resource
     private LabelMapper labelMapper;
 
-    public Map<String, List<String>> allocate(List<String> cardMacList) {
+    public Map<String, List<LabelEntity>> allocate(List<String> cardMacList) {
         if (CollectionUtils.isEmpty(cardMacList)) {
             log.warn("Card mac list not be null");
             return new HashMap<>(0);
@@ -38,6 +38,10 @@ public class ApAllocator {
         if (CollectionUtils.isEmpty(labels)) {
             log.warn("Cannot found labels");
             return new HashMap<>(0);
+        }
+        Map<String, LabelEntity> labelMacMap = new HashMap<>();
+        for (LabelEntity label : labels) {
+            labelMacMap.put(label.getImei(), label);
         }
         /*
         根据最佳rssi分配标签到ap
@@ -68,15 +72,15 @@ public class ApAllocator {
         /*
         返回ap对应标签的映射map
          */
-        Map<String, List<String>> apLabelMap = new HashMap<>();
+        Map<String, List<LabelEntity>> apLabelMap = new HashMap<>();
         for (SyncAp syncAp : syncAps) {
             if (syncAp.getSyncLabels().size() > 0) {
                 String apMac = syncAp.getMac();
-                List<String> labelMacList = new ArrayList<>();
+                List<LabelEntity> labelEntityList = new ArrayList<>();
                 for (SyncLabel syncLabel : syncAp.getSyncLabels()) {
-                    labelMacList.add(syncLabel.getMac());
+                    labelEntityList.add(labelMacMap.get(syncLabel.getMac()));
                 }
-                apLabelMap.put(apMac, labelMacList);
+                apLabelMap.put(apMac, labelEntityList);
             }
         }
         return apLabelMap;

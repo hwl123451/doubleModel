@@ -33,4 +33,6 @@ public class TemplateBo {
 
     private Boolean common;
 
+    private String colorName;
+
 }

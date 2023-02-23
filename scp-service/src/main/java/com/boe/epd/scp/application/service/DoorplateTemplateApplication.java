@@ -193,7 +193,7 @@ public class DoorplateTemplateApplication {
     }
     public boolean isExceed() {
         String userId=RequestHeaderContextHolder.getUserId();
-        return doorplateTemplateMapper.count(userId)>MAX_CNT;
+        return doorplateTemplateMapper.count(userId)>=MAX_CNT;
     }
 
     public boolean share(String id) {

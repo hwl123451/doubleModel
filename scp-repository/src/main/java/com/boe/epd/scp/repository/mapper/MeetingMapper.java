@@ -25,9 +25,9 @@ public interface MeetingMapper {
     Integer insertMeeting(MeetingEntity entity);
 
     @Insert("<script>" +
-            "insert into meeting_cards (id, meeting_id, card_id, card_mac, card_name, string_blocks, user_id, create_time) values " +
+            "insert into meeting_cards (id, meeting_id, card_id, card_mac, card_name, status, string_blocks, ser_id, update_time, user_id, create_time) values " +
             "<foreach collection=\"entities\" item=\"item\" separator=\",\">" +
-            " (#{item.id}, #{item.meetingId}, #{item.cardId}, #{item.cardMac}, #{item.cardName}, #{item.stringBlocks}, #{item.userId}, #{item.createTime}) " +
+            " (#{item.id}, #{item.meetingId}, #{item.cardId}, #{item.cardMac}, #{item.cardName}, #{item.status}, #{item.stringBlocks}, #{item.serId}, #{item.updateTime}, #{item.userId}, #{item.createTime}) " +
             "</foreach>" +
             "</script>"
     )
@@ -48,8 +48,12 @@ public interface MeetingMapper {
             "</script>")
     int deleteMeetingCardsByCardIds(@Param("cardIds") List<String> cardIds);
 
+    @Delete("delete from meeting_cards where card_id = #{cardId}")
+    int deleteMeetingCardsByCardId(@Param("cardId") String cardId);
+
+
     @Update("update meeting set name = #{name}, template_id = #{templateId}, screen_type = #{screenType}, " +
-            "preview_path = #{previewPath}, cards = #{cards}, ok_cards = 0 where id = #{id}")
+            "preview_path = #{previewPath}, cards = #{cards}, ok_cards = #{okCards} where id = #{id}")
     int updateMeeting(MeetingEntity entity);
 
     @Results(id = "MeetingBaseMap", value = {
@@ -88,10 +92,12 @@ public interface MeetingMapper {
             @Result(property = "cardMac", column = "card_mac"),
             @Result(property = "cardName", column = "card_name"),
             @Result(property = "status", column = "status"),
-            @Result(property = "updateTime", column = "update_time")
+            @Result(property = "serId", column = "ser_id"),
+            @Result(property = "updateTime", column = "update_time"),
+            @Result(property = "createTime", column = "create_time")
     })
     @Select("<script>" +
-            " select id, meeting_id, card_id, card_mac, card_name, status, update_time from meeting_cards " +
+            " select id, meeting_id, card_id, card_mac, card_name, status, ser_id, update_time, create_time from meeting_cards " +
             "<where>" +
             "<if test=\"meetingId != null\">" +
             " and meeting_id = #{meetingId} " +
@@ -110,6 +116,16 @@ public interface MeetingMapper {
             " where ser_id = #{serId}")
     void updateMeetingCardsStatusBySerId(MeetingCardsEntity entity);
 
+    @Update("<script>" +
+            " update meeting_cards set status = #{status}, update_time = #{updateTime} " +
+            " where id in " +
+            " <foreach collection=\"ids\" item=\"item\" index=\"index\" open=\"(\" close=\")\" separator=\",\"> " +
+            " #{item}" +
+            " </foreach> " +
+            "</script>"
+    )
+    void updateMeetingCardsStatusByIds(List<String> ids, String status, LocalDateTime updateTime);
+
     @Results(id = "MeetingCardsMap", value = {
             @Result(property = "id", column = "id"),
             @Result(property = "meetingId", column = "meeting_id"),
@@ -126,10 +142,15 @@ public interface MeetingMapper {
             " where card_mac = #{cardMac} and ser_id = #{serId}")
     MeetingCardsEntity selectByCardMacSerId(MeetingCardsQo meetingCardsQo);
 
-    @Update("update meeting join (select meeting_id,count(*) as cards ,ifnull(sum(`status` like 'ok%'),0) as okCards, update_time from meeting_cards " +
+    @Update("update meeting join (select meeting_id,count(*) as cards ,ifnull(sum(`status` like 'ok%'),0) as okCards from meeting_cards " +
             "where meeting_id = #{meetingId}) t " +
-            "set meeting.cards = t.cards,meeting.ok_cards = t.okCards, meeting.flush_time = t.update_time where meeting.id = t.meeting_id")
+            "set meeting.cards = t.cards,meeting.ok_cards = t.okCards where meeting.id = t.meeting_id")
     void updateMeetingCardsCountByMeetingId(String meetingId);
+
+    @Update("update meeting join (select meeting_id,count(*) as cards ,ifnull(sum(`status` like 'ok%'),0) as okCards from meeting_cards " +
+            "where meeting_id = #{meetingId}) t " +
+            "set meeting.cards = t.cards,meeting.ok_cards = t.okCards, meeting.flush_time = #{flushTime} where meeting.id = t.meeting_id")
+    void updateMeetingCardsCountTimeByMeetingId(String meetingId, LocalDateTime flushTime);
 
     @Select("select ifnull(count(1),0) from meeting_cards where card_id = #{cardId} and status in ('retry', 'start', 'refreshing') limit 1")
     Integer countByCardId(String cardId);

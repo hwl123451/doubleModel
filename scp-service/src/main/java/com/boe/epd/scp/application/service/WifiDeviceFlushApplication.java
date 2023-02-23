@@ -234,6 +234,6 @@ public class WifiDeviceFlushApplication {
 
     public boolean isExceed(){
         String userId= RequestHeaderContextHolder.getUserId();
-        return doorplateFlushMapper.count(userId)>MAX_CNT;
+        return doorplateFlushMapper.count(userId)>=MAX_CNT;
     }
 }

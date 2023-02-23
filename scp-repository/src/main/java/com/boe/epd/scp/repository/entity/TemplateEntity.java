@@ -64,6 +64,11 @@ public class TemplateEntity {
     private String userId;
 
     /**
+     * 模板支持的颜色
+     */
+    private String colorName;
+
+    /**
      * 创建时间
      */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss",timezone = "GMT+8")

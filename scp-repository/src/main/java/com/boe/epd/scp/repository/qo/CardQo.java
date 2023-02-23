@@ -25,4 +25,6 @@ public class CardQo {
 
     private List<String> cardIds;
 
+    private List<String> fwTypes;
+
 }

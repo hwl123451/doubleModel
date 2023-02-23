@@ -12,6 +12,65 @@ public class ImageUtils {
     public static final int MODE_MASTER_SLAVE = 1;
     public static final int MODE_74 = 2;
 
+    private enum CompressType {
+        /**
+         * 旧压缩算法
+         */
+        COMPRESS_NAME_LZO,
+        /**
+         * 新压缩算法
+         */
+        COMPRESS_NAME_LZ4;
+
+        public static CompressType getInstance(String cardType) {
+            if (cardType == null) {
+                return COMPRESS_NAME_LZO;
+            }
+            for (String lzoType : LZO_TYPES) {
+                if (cardType.startsWith(lzoType)) {
+                    return COMPRESS_NAME_LZO;
+                }
+            }
+            return COMPRESS_NAME_LZ4;
+        }
+    }
+
+    private enum ColorType {
+        /**
+         * BWR
+         */
+        COLOR_BWR,
+        /**
+         * BWRY
+         */
+        COLOR_BWRY,
+        /**
+         * 7色
+         */
+        COLOR_7;
+
+        public static ColorType getInstance(String cardType) {
+            if (cardType == null) {
+                return COLOR_BWR;
+            }
+            for (String color7Type : COLOR_7_TYPES) {
+                if (cardType.equals(color7Type)) {
+                    return COLOR_7;
+                }
+            }
+            for (String colorBwryType : COLOR_BWRY_TYPES) {
+                if (cardType.equals(colorBwryType)) {
+                    return COLOR_BWRY;
+                }
+            }
+            return COLOR_BWR;
+        }
+    }
+
+    private static final String[] LZO_TYPES = {"CA", "CB", "CC", "CY","BLE"};
+    private static final String[] COLOR_7_TYPES = {"CK_074", "CM_074"};
+    private static final String[] COLOR_BWRY_TYPES = {"CK_073", "CM_073"};
+
     public static byte[] getImageBytes(BufferedImage bufferedImage, int mode) {
         if (bufferedImage == null) {
             return null;
@@ -28,9 +87,98 @@ public class ImageUtils {
         }
     }
 
-    public static byte[] getCompressImage(BufferedImage bufferedImage, int mode, int packLen) {
-        return ZipImageUtils.getZipImage(getImageBytes(bufferedImage, mode), packLen);
+    public static byte[] getCompressImage(BufferedImage bufferedImage, int mode, int packLen, String cardType) {
+        CompressType compressType = CompressType.getInstance(cardType);
+        ColorType colorType = ColorType.getInstance(cardType);
+        byte[] imageBytes;
+        switch (colorType) {
+            case COLOR_7:
+                imageBytes = getImageBytes7Color(bufferedImage, mode);
+                break;
+            case COLOR_BWRY:
+                imageBytes = getImageBytesBwry(bufferedImage, mode);
+                break;
+            case COLOR_BWR:
+            default:
+                imageBytes = getImageBytes(bufferedImage, mode);
+                break;
+        }
+        if (compressType == CompressType.COMPRESS_NAME_LZO) {
+            return ZipImageUtils.getZipImage(imageBytes, packLen);
+        }
+        return ZipImageUtils.getZipImageLz4(imageBytes, packLen);
     }
+
+    private static byte[] getImageBytesBwry(BufferedImage image, int mode) {
+        return getImageBytes(image, mode);
+    }
+
+    private static byte[] getImageBytes7Color(BufferedImage image, int mode) {
+        int w = image.getWidth();
+        int h = image.getHeight();
+        int size = w * h;
+        byte[] rawData = new byte[size / 2];
+        int[] pixels = new int[size];
+        image.getRGB(0, 0, w, h, pixels, 0, w);
+
+        int index = 0;
+        for (int i = 0; i < size; i += 2) {
+            byte rgb1 = getRGB7Color(pixels[i]);
+            byte rgb2 = getRGB7Color(pixels[i + 1]);
+            rawData[index] = (byte) (rgb1 << 4 | rgb2);
+            index++;
+        }
+        return rawData;
+    }
+
+    private static byte getRGB7Color(int pixel) {
+        int r = (pixel & 0xff0000) >> 16;
+        int g = (pixel & 0xff00) >> 8;
+        int b = pixel & 0xff;
+
+        int rr = r * r;
+        int gg = g * g;
+        int bb = b * b;
+
+        int rr_ = (r - 255) * (r - 255);
+        int gg_ = (g - 255) * (g - 255);
+        int bb_ = (b - 255) * (b - 255);
+
+        int dWhite = rr_ + gg_ + bb_;
+        int dBlack = rr + gg + bb;
+        int dRed = rr_ + gg + bb;
+        int dGreen = rr + gg_ + bb;
+        int dBlue = rr + gg + bb_;
+        int dYellow = rr_ + gg_ + bb;
+        int dOrange = rr_ + (g - 128) * (g - 128) + bb;
+
+        int[] colors = {dWhite, dBlack, dRed, dGreen, dBlue, dYellow, dOrange};
+
+        int desColor = dWhite;
+        for (int color : colors) {
+            desColor = Math.min(desColor, color);
+        }
+
+        if (desColor == dBlack) {
+            return 0;
+        } else if (desColor == dWhite) {
+            return 1;
+        } else if (desColor == dGreen) {
+            return 2;
+        } else if (desColor == dBlue) {
+            return 3;
+        } else if (desColor == dRed) {
+            return 4;
+        } else if (desColor == dYellow) {
+            return 5;
+        } else if (desColor == dOrange) {
+            return 6;
+        } else {
+            return 0;
+        }
+    }
+
+
 
     private static byte[] getNormalBytes(BufferedImage bmp, boolean partial) {
         int w = bmp.getWidth();

@@ -94,31 +94,6 @@ public class CardApplication {
     @Transactional(rollbackFor = Exception.class)
     public Integer remove(String id) {
         ResultCode result = ResultCode.OK;
-        //如果蓝牙设备被预约会议
-/*        List<Integer> conferenceIds = conferenceCardsMapper.countByCardId(id);
-        //拿到会议id后 -- 先看会议是否被取消 后看会议是否结束
-        if (conferenceIds != null && conferenceIds.size() != 0) {
-            List<Integer> ids = conferenceBookingMapper.selectByConferenceIds(conferenceIds);
-            if (ids != null && ids.size() != 0) {
-                List<ConferenceEntity> conferences = conferenceMapper.selectByIds(ids, new Date());
-                if (conferences != null && conferences.size() != 0) {
-                    throw new BusinessException(ResultCode.CARD_DELETE_FAIL_BOOKED);
-                }
-            }
-        }
-        //如果蓝牙设备有正在刷新的任务
-        Integer count = meetingMapper.countByCardId(id);
-        if (count > 0) {
-            throw new BusinessException(ResultCode.CARD_DELETE_FAIL_FLUSH);
-        }
-
-        //如果有会议室绑定该蓝牙设备
-        Integer card = conferenceRoomCardsMapper.selectByCardId(id);
-        if (card > 0) {
-            result = ResultCode.CARD_DELETE_BANDED;
-        }*/
-        //conferenceCardsMapper.
-//        conferenceRoomCardsMapper.deleteByCardId(id);
         cardMapper.updateCardExtra(id);
         meetingMapper.deleteMeetingCardsByCardId(id);
         cardMapper.deleteById(id);

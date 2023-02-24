@@ -26,6 +26,9 @@ public interface DoorplateTemplateMapper {
     @Delete("delete from doorplate_template where id = #{id}")
     int deleteById(Integer id);
 
+    @Delete("delete from doorplate_template where user_id = #{userId}")
+    int deleteByUser(String userId);
+
     @Update("update doorplate_template set `name` = #{name}, screen_type = #{screenType}," +
             " height = #{height}, width = #{width}, blocks = #{blocks}, `path` = #{path}" +
             " where id = #{id}")

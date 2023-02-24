@@ -51,6 +51,26 @@ public interface MeetingMapper {
     @Delete("delete from meeting_cards where card_id = #{cardId}")
     int deleteMeetingCardsByCardId(@Param("cardId") String cardId);
 
+    @Delete("<script>" +
+            "delete from meeting where " +
+            "id in " +
+            "<foreach collection='ids' item='id' open='(' close=')' separator=','>" +
+            "#{id}" +
+            "</foreach>" +
+            "</script>")
+    int deleteMeetingByIds(List<String> ids);
+
+    @Delete("<script>" +
+            "delete from meeting_cards where " +
+            "meeting_id in " +
+            "<foreach collection='meetingIds' item='id' open='(' close=')' separator=','>" +
+            "#{id}" +
+            "</foreach>" +
+            "</script>")
+    int deleteMeetingCardsByMeetingIds(List<String> meetingIds);
+
+    @Select("select id from meeting where user_id = #{userId}")
+    List<String> listMeetingIdByUser(String userId);
 
     @Update("update meeting set name = #{name}, template_id = #{templateId}, screen_type = #{screenType}, " +
             "preview_path = #{previewPath}, cards = #{cards}, ok_cards = #{okCards} where id = #{id}")

@@ -36,6 +36,26 @@ public interface UserMapper {
             @Result(property = "id", column = "id"),
             @Result(property = "username", column = "username"),
             @Result(property = "roleId", column = "role_id"),
+            @Result(property = "createBy", column = "create_by"),
+            @Result(property = "userId", column = "user_id"),
+    })
+
+    @Select("select id, username, role_id, create_by, user_id from user where id = #{id}")
+    UserEntity selectEntityById(String id);
+
+    @Update("<script>" +
+            "update user set user_id = null, create_by = null where id in " +
+            "<foreach collection='ids' item='id' open='(' close=')' separator=','>" +
+            "#{id}" +
+            "</foreach>" +
+            "</script>")
+    int resetParent(List<String> ids);
+
+
+    @Results(id = "UserBaseMap", value = {
+            @Result(property = "id", column = "id"),
+            @Result(property = "username", column = "username"),
+            @Result(property = "roleId", column = "role_id"),
             //@Result(property = "realName", column = "real_name"),
             //@Result(property = "phone", column = "phone"),
             @Result(property = "remark1", column = "remark1"),
@@ -109,8 +129,20 @@ public interface UserMapper {
     )
     int insertBatch(List<UserEntity> entities);
 
+    /*
+    外键关联authorization表，删除用户时，自动解绑上下级关系
+     */
     @Delete("delete from user where id = #{id}")
     int delete(String id);
+
+
+    @Delete("<script>" +
+            " delete from user where id in " +
+            "<foreach collection='ids' item='id' open='(' close=')' separator=','>" +
+            " #{id} " +
+            "</foreach>" +
+            "</script>")
+    int deleteBatch(List<String> ids);
 
     //@Update("update user set role = #{role}, real_name = #{realName}, phone = #{phone} where username = #{username}")
     @Update("update user set role = #{role}, remark1 = #{remark1}, remark2 = #{remark2} where username = #{username}")

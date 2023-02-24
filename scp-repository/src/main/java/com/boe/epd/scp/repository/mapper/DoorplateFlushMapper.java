@@ -89,4 +89,7 @@ public interface DoorplateFlushMapper {
 
     @Select("select count(id) from doorplate_flush where user_id= #{userId}")
     int count(String userId);
+
+    @Delete("delete from doorplate_flush where user_id = #{userId}")
+    int deleteByUser(String userId);
 }

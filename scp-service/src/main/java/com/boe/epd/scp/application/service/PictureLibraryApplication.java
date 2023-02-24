@@ -46,7 +46,7 @@ public class PictureLibraryApplication {
     @Transactional(rollbackFor = Exception.class)
     public Integer upload(MultipartFile file, String size) {
         // 判断个人图片数量(未共享)
-        if (count() == MAX_PIC_NUM) {
+        if (count() >= MAX_PIC_NUM) {
             //ResultCode.PICTURE_LIBRARY_MAX_50
             throw new BusinessException(ResultCode.EXCEED_LIMITS);
         }

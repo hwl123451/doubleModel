@@ -109,6 +109,7 @@ public enum ResultCode implements ResultCodeInterface{
     USER_DATA_ERROR(1910, "用户数据格式错误"),
     USER_NFC_ERROR(1910, "不支持nfc用户"),
     USER_BINDED(1911, "用户已绑定平台管理员"),
+    USER_CANNOT_REMOVE(1912, "用户无法删除"),
 
     /**********************************************
      *  31xx 图片库

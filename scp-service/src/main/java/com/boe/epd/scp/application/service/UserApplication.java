@@ -1,5 +1,7 @@
 package com.boe.epd.scp.application.service;
 
+import cn.hutool.core.io.FileUtil;
+import com.alibaba.fastjson.JSON;
 import com.boe.epd.scp.application.assembler.UserAssembler;
 import com.boe.epd.scp.application.criteria.LoginCriteria;
 import com.boe.epd.scp.application.criteria.UserCriteria;
@@ -9,6 +11,7 @@ import com.boe.epd.scp.domain.authorization.AuthorizationDomainService;
 import com.boe.epd.scp.domain.common.BusinessException;
 import com.boe.epd.scp.domain.doorplatetemplate.service.DoorplateTemplateService;
 import com.boe.epd.scp.domain.template.service.TemplateService;
+import com.boe.epd.scp.infrastructure.config.file.UploadConfig;
 import com.boe.epd.scp.infrastructure.config.redis.RedisPrefix;
 import com.boe.epd.scp.infrastructure.interceptor.RequestHeaderContextHolder;
 import com.boe.epd.scp.infrastructure.util.Base64Utils;
@@ -29,7 +32,6 @@ import com.boe.epd.scp.repository.entity.ConferenceRoomEntity;
 import com.boe.epd.scp.repository.entity.UserEntity;
 import com.boe.epd.scp.repository.enums.SysRoleEnum;
 import com.boe.epd.scp.repository.mapper.*;
-import com.boe.epd.scp.repository.qo.ApQo;
 import com.boe.epd.scp.repository.qo.CardQo;
 import com.boe.epd.scp.repository.qo.UserQo;
 import com.boe.epd.scp.repository.qo.WifiDeviceListQo;
@@ -52,6 +54,7 @@ import org.springframework.util.CollectionUtils;
 import javax.servlet.http.HttpServletRequest;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.text.MessageFormat;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -85,6 +88,22 @@ public class UserApplication {
     private CardMapper cardMapper;
     @Autowired
     private DoorplateMapper doorplateMapper;
+    @Autowired
+    MeetingMapper meetingMapper;
+    @Autowired
+    TemplateMapper templateMapper;
+    @Autowired
+    MemberMapper memberMapper;
+    @Autowired
+    LocationMapper locationMapper;
+    @Autowired
+    DoorplateFlushMapper doorplateFlushMapper;
+    @Autowired
+    DoorplateTemplateMapper doorplateTemplateMapper;
+    @Autowired
+    PictureLibraryMapper pictureLibraryMapper;
+    @Autowired
+    private UploadConfig uploadConfig;
 
     private static String getRemortIP(HttpServletRequest request) {
         if (request.getHeader("x-forwarded-for") == null) {
@@ -189,19 +208,120 @@ public class UserApplication {
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public Integer remove(String id) {
-//        Integer roleId = RequestHeaderContextHolder.getRoleId();
-//
-//        /*
-//        删除用户的桌牌，外键关联的会议预约待刷新表和会议室门牌待刷新表里的相关桌牌信息一并自动删除
-//         */
-//        cardMapper.deleteCardByUser(id);
-//
-//        /*
-//        删除meeting与
-//         */
-//
-        return userMapper.delete(id);
+    public boolean remove(String id) {
+        String currentUserId = RequestHeaderContextHolder.getUserId();
+        String userName = RequestHeaderContextHolder.getUserName();
+        Integer roleId = RequestHeaderContextHolder.getRoleId();
+        UserEntity delUser = userMapper.selectEntityById(id);
+        log.info("用户：{},尝试删除用户：{}", userName, JSON.toJSONString(delUser));
+        if (delUser == null) {
+            throw new BusinessException(ResultCode.USER_NOT_EXIST);
+        }
+        if (SysRoleEnum.ROOT != roleId) {
+            String createById = delUser.getUserId();
+            if (!id.equals(currentUserId) && !createById.equals(currentUserId)) {
+                throw new BusinessException(ResultCode.USER_CANNOT_REMOVE);
+            }
+        }
+        Integer delRoleId = delUser.getRoleId();
+        /*
+        删除平台管理员，解除绑定即可
+         */
+        if (SysRoleEnum.PLATFORM_ADMIN == delRoleId) {
+            List<String> childIds = authorizationMapper.selectByParentUserId(id);
+            if (!CollectionUtils.isEmpty(childIds)) {
+                userMapper.resetParent(childIds);
+            }
+            if (userMapper.delete(id) > 0) {
+                log.info("用户：{},删除用户成功：{}", userName, JSON.toJSONString(delUser));
+                return true;
+            }
+            return false;
+        }
+
+        /*
+        删除普通用户，删除账号即可
+         */
+        if (delRoleId == SysRoleEnum.NORMAL_USER) {
+            return userMapper.delete(id) > 0;
+        }
+
+        if (delRoleId != SysRoleEnum.NORMAL_ADMIN) {
+            throw new BusinessException(ResultCode.USER_CANNOT_REMOVE);
+        }
+
+        /*
+        删除普通管理员，清理资源
+         */
+
+        /*
+        删除用户的桌牌，外键关联的会议预约待刷新表和会议室门牌待刷新表里的相关桌牌信息一并自动删除
+         */
+        cardMapper.deleteCardByUser(id);
+
+        /*
+        删除用户门牌设备与wifi刷新列表
+         */
+        doorplateMapper.deleteByUser(id);
+        doorplateFlushMapper.deleteByUser(id);
+        /*
+        删除meeting与meetingcards
+         */
+        List<String> meetingIds = meetingMapper.listMeetingIdByUser(id);
+        if (!CollectionUtils.isEmpty(meetingIds)) {
+            meetingMapper.deleteMeetingByIds(meetingIds);
+            meetingMapper.deleteMeetingCardsByMeetingIds(meetingIds);
+        }
+        /*
+        删除会议室
+         */
+        conferenceRoomMapper.deleteByUser(id);
+        /*
+        删除用户模板
+         */
+        templateMapper.deleteByUser(id);
+        doorplateTemplateMapper.deleteByUser(id);
+        /*
+        删除APP端人员及分组信息
+         */
+        List<String> groupIds = memberMapper.selectGroupIdsByUser(id);
+        if (!CollectionUtils.isEmpty(groupIds)) {
+            memberMapper.deleteGroupByIds(groupIds);
+            memberMapper.deleteMemberInfoByGroupIds(groupIds);
+        }
+        /*
+        删除APP端桌牌位置及分组信息
+         */
+        List<String> locationIds = locationMapper.selectLocationIdsByUser(id);
+        if (!CollectionUtils.isEmpty(locationIds)) {
+            locationMapper.deleteLocationByIds(locationIds);
+            locationMapper.deleteLocationCardsByLocationIds(locationIds);
+        }
+
+        /*
+        删除子用户及自身
+         */
+        List<String> childIds = authorizationMapper.selectByParentUserId(id);
+        childIds.add(id);
+        userMapper.deleteBatch(childIds);
+
+        /*
+        删除图片库记录数据
+         */
+        pictureLibraryMapper.deleteByUser(id);
+
+        /*
+        删除文件资源
+         */
+        String userPath = MessageFormat.format(uploadConfig.getTemplatePath(), id);
+        boolean del = FileUtil.del(userPath);
+        if (del) {
+            log.info("成功释放资源：{}", userPath);
+        } else {
+            log.info("释放资源失败：{}", userPath);
+        }
+        log.info("用户：{},删除用户成功：{}", userName, JSON.toJSONString(delUser));
+        return true;
     }
 
     public Integer edit(UserCriteria criteria) {
@@ -479,11 +599,11 @@ public class UserApplication {
     @Transactional(rollbackFor = Exception.class)
     public void bindUser(String userId) {
         String currentUser = RequestHeaderContextHolder.getUserId();
-        if (userMapper.isBinded(userId)>0){
+        if (userMapper.isBinded(userId) > 0) {
             throw new BusinessException(ResultCode.USER_BINDED);
         }
-        userMapper.bind(currentUser,userId);
-        AuthorizationEntity entity=AuthorizationEntity.builder().parentUserId(currentUser).userId(userId).roleId(SysRoleEnum.NORMAL_ADMIN).createTime(LocalDateTime.now()).build();
+        userMapper.bind(currentUser, userId);
+        AuthorizationEntity entity = AuthorizationEntity.builder().parentUserId(currentUser).userId(userId).roleId(SysRoleEnum.NORMAL_ADMIN).createTime(LocalDateTime.now()).build();
         authorizationMapper.insert(entity);
     }
 
@@ -493,25 +613,26 @@ public class UserApplication {
         authorizationMapper.deleteByUserId(userId);
     }
 
-    public UserBindingDto search(String username,String mac) {
-        UserBindingBo bo=userMapper.search(username);
-        if(bo==null){
+    public UserBindingDto search(String username, String mac) {
+        UserBindingBo bo = userMapper.search(username);
+        if (bo == null) {
             throw new BusinessException(ResultCode.USER_NOT_EXIST);
         }
-        List<CardAllBo> cardList=cardMapper.list(CardQo.builder().mac(mac).userIds(Collections.singletonList(bo.getId())).build());
-        List<DoorplateBo> doorplateList=doorplateMapper.selectList(WifiDeviceListQo.builder().mac(mac).userIds(Collections.singletonList(bo.getId())).build());
-        if(cardList.size()>0||doorplateList.size()>0) {
+        List<CardAllBo> cardList = cardMapper.list(CardQo.builder().mac(mac).userIds(Collections.singletonList(bo.getId())).build());
+        List<DoorplateBo> doorplateList = doorplateMapper.selectList(WifiDeviceListQo.builder().mac(mac).userIds(Collections.singletonList(bo.getId())).build());
+        if (cardList.size() > 0 || doorplateList.size() > 0) {
             return UserAssembler.INSTANCE.convert2BindingDto(bo);
-        }else {
+        } else {
             return null;
         }
     }
-    public boolean check(Integer id,String userId){
-        ConferenceRoomEntity entity=conferenceRoomMapper.selectById(id);
-        if(entity==null) {
+
+    public boolean check(Integer id, String userId) {
+        ConferenceRoomEntity entity = conferenceRoomMapper.selectById(id);
+        if (entity == null) {
             return false;
         }
-        return authorizationMapper.selectByParentUserId(entity.getUserId()).contains(userId)||entity.getUserId().equals(userId);
+        return authorizationMapper.selectByParentUserId(entity.getUserId()).contains(userId) || entity.getUserId().equals(userId);
     }
 
     public List<UserDto> tree(String userId) {
@@ -520,19 +641,19 @@ public class UserApplication {
         if (userIds != null && userIds.size() == 0) {
             return Collections.emptyList();
         }
-        UserBo bo=userMapper.selectById(userId);
+        UserBo bo = userMapper.selectById(userId);
         int roleId;
         if (bo.getRoleId() == SysRoleEnum.ROOT) {
-            roleId=SysRoleEnum.PLATFORM_ADMIN;
-        }else if (bo.getRoleId() == SysRoleEnum.PLATFORM_ADMIN ) {
-            roleId=SysRoleEnum.NORMAL_ADMIN;
-        }else if(bo.getRoleId() == SysRoleEnum.NORMAL_ADMIN) {
-            roleId=SysRoleEnum.NORMAL_USER;
-        }else{
-            roleId=0;
+            roleId = SysRoleEnum.PLATFORM_ADMIN;
+        } else if (bo.getRoleId() == SysRoleEnum.PLATFORM_ADMIN) {
+            roleId = SysRoleEnum.NORMAL_ADMIN;
+        } else if (bo.getRoleId() == SysRoleEnum.NORMAL_ADMIN) {
+            roleId = SysRoleEnum.NORMAL_USER;
+        } else {
+            roleId = 0;
         }
-        List<String> users=authorizationMapper.selectByParentUserIdAndRoleId(userId,roleId);
-        if(CollectionUtils.isEmpty(users)){
+        List<String> users = authorizationMapper.selectByParentUserIdAndRoleId(userId, roleId);
+        if (CollectionUtils.isEmpty(users)) {
             return Collections.emptyList();
         }
         List<UserBo> bos = userMapper.listByIds(users);

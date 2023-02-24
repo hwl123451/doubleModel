@@ -81,8 +81,10 @@ public class UserController {
     @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN, SysRoleEnum.PLATFORM_ADMIN, SysRoleEnum.ROOT})
     @DeleteMapping("/{id}")
     public ResultBody<Integer> removeUser(@PathVariable String id) {
-        Integer res = userApplication.remove(id);
-        return ResultBody.ok().data(res);
+        if (userApplication.remove(id)) {
+            return ResultBody.ok().data(id);
+        }
+        return ResultBody.failed();
     }
 
     @ApiOperation("编辑用户")
@@ -234,7 +236,7 @@ public class UserController {
     @PrivilegeCheck({SysRoleEnum.PLATFORM_ADMIN})
     @PostMapping("/search")
     public ResultBody<UserBindingDto> search(@RequestBody SearchCriteria criteria) {
-       UserBindingDto user=userApplication.search(criteria.getUsername(),criteria.getMac());
+        UserBindingDto user = userApplication.search(criteria.getUsername(), criteria.getMac());
         return ResultBody.ok().data(user);
     }
 
@@ -245,7 +247,7 @@ public class UserController {
             return ResultBody.failed(ResultCode.PARAMS_ERROR);
         }
         UserLoginDto dto = userApplication.login(bean, request);
-        if(!userApplication.check(bean.getConferenceRoomId(),dto.getId())){
+        if (!userApplication.check(bean.getConferenceRoomId(), dto.getId())) {
             return ResultBody.failed(ResultCode.NO_RIGHTS);
         }
         return ResultBody.ok().data(dto);
@@ -259,7 +261,6 @@ public class UserController {
         List<UserDto> list = userApplication.tree(userId);
         return ResultBody.ok().data(list);
     }
-
 
 
 }

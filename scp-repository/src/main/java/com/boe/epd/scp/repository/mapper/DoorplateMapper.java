@@ -135,6 +135,9 @@ public interface DoorplateMapper {
             "</script>")
     int deleteByIds(@Param("ids") List<Integer> ids);
 
+    @Delete("delete from doorplate where user_id = #{userId}")
+    int deleteByUser(String userId);
+
     @Select("select ifnull(count(1), 0) from doorplate where mac = #{mac} limit 1")
     Integer countByMac(@Param("mac")String mac);
 

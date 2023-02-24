@@ -24,6 +24,9 @@ public interface TemplateMapper {
     @Update("update template set `name` = #{name}, blocks = #{blocks}, `path` = #{path} where id = #{id}")
     int update(TemplateEntity entity);
 
+    @Delete("delete from template where user_id = #{userId}")
+    int deleteByUser(String userId);
+
     @Delete("delete from template where id = #{id}")
     int deleteById(String id);
 

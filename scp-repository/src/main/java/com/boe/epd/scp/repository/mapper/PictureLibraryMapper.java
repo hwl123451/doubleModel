@@ -123,4 +123,6 @@ public interface PictureLibraryMapper {
     @Select("select count(*) from picture_library where user_id = #{userId} and is_shared = 0")
     int count(String userId);
 
+    @Delete("delete from picture_library where user_id = #{userId}")
+    int deleteByUser(String userId);
 }

@@ -26,6 +26,9 @@ public interface ConferenceRoomMapper {
     @Update("update conference_room set is_delete = 1 where id = #{id}")
     int deleteById(Integer id);
 
+    @Delete("delete from conference_room where user_id = #{userId}")
+    int deleteByUser(String userId);
+
     @Results(id = "ConferenceRoomBaseMap", value = {
             @Result(property = "id", column = "id", id = true),
             @Result(property = "roomName", column = "room_name"),

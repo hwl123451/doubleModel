@@ -32,7 +32,7 @@ public interface UserMapper {
     @Select("select id, username, password from user where username = #{username}")
     UserEntity selectUserByUsername(String username);
 
-    @Results(id = "UserBaseMap", value = {
+    @Results({
             @Result(property = "id", column = "id"),
             @Result(property = "username", column = "username"),
             @Result(property = "roleId", column = "role_id"),

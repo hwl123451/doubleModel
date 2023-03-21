@@ -7,6 +7,7 @@ import com.boe.epd.scp.application.criteria.LoginCriteria;
 import com.boe.epd.scp.application.criteria.UserCriteria;
 import com.boe.epd.scp.application.criteria.UserPageCriteria;
 import com.boe.epd.scp.application.criteria.ValidateCodeCriteria;
+import com.boe.epd.scp.device.broker.ap.ApBroker;
 import com.boe.epd.scp.domain.authorization.AuthorizationDomainService;
 import com.boe.epd.scp.domain.common.BusinessException;
 import com.boe.epd.scp.domain.doorplatetemplate.service.DoorplateTemplateService;
@@ -23,6 +24,7 @@ import com.boe.epd.scp.interfaces.rest.common.ResultCode;
 import com.boe.epd.scp.interfaces.rest.dto.UserBindingDto;
 import com.boe.epd.scp.interfaces.rest.dto.UserDto;
 import com.boe.epd.scp.interfaces.rest.dto.UserLoginDto;
+import com.boe.epd.scp.repository.bo.ap.ApBo;
 import com.boe.epd.scp.repository.bo.card.CardAllBo;
 import com.boe.epd.scp.repository.bo.conference.DoorplateBo;
 import com.boe.epd.scp.repository.bo.user.UserBindingBo;
@@ -86,6 +88,10 @@ public class UserApplication {
     private ConferenceRoomMapper conferenceRoomMapper;
     @Autowired
     private CardMapper cardMapper;
+    @Autowired
+    ApMapper apMapper;
+    @Autowired
+    ApBroker apBroker;
     @Autowired
     private DoorplateMapper doorplateMapper;
     @Autowired
@@ -309,6 +315,22 @@ public class UserApplication {
         删除图片库记录数据
          */
         pictureLibraryMapper.deleteByUser(id);
+
+        /*
+         * 删除ap
+         */
+        List<ApBo> aps = apMapper.selectByUser(id);
+        if (aps != null && aps.size() > 0) {
+            List<String> apIds = new ArrayList<>(aps.size());
+            for (ApBo ap : aps) {
+                apIds.add(ap.getId());
+            }
+            if (apMapper.deleteById(apIds) > 0) {
+                aps.forEach(ap -> {
+                    apBroker.removeSharedReportListener(ap.getImei());
+                });
+            }
+        }
 
         /*
         删除文件资源

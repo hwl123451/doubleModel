@@ -146,9 +146,12 @@ public interface ApMapper {
     @Select("select imei from ap")
     List<String> selectAllImeis();
 
-    @Select("<script>"+
+    @Select("select id,imei from ap where user_id = #{userId}")
+    List<ApBo> selectByUser(String userId);
+
+    @Select("<script>" +
             "select imei from ap " +
-            " where user_id in "+
+            " where user_id in " +
             " <foreach item='item' index='index' collection='userIds' open='(' separator=', ' close=')'>" +
             " #{item}" +
             " </foreach>" +

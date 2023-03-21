@@ -94,7 +94,7 @@ public interface TemplateMapper {
             "left join meeting m on t.id = m.template_id where m.id = #{meetingId}")
     TemplateEntity selectByMeetingId(String meetingId);
 
-    @Select("select id, blocks, create_time as createTime, height, name, path, screen_type as screenType, color_name as colorName " +
+    @Select("select id, blocks, create_time as createTime, height, name, path, screen_type as screenType, color_name as colorName, " +
             "user_id as userId, width, common from template  where common = true  and user_id = (select id from user where username = 'admin')")
     List<TemplateEntity> selectCommonsByAdminId();
 

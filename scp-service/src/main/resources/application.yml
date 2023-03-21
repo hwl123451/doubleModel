@@ -1,6 +1,6 @@
 spring:
   profiles:
-    active: test18
+    active: pre
   application:
     name: scp-service
   jackson:

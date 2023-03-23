@@ -14,9 +14,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 
 /**
  * @author Mao Zongxin
@@ -84,11 +82,26 @@ public class CardReportEventListener implements ReportEventListener<ReportEvent>
     }
 
     private List<List<String>> resolveReportHistory(List<String> currentReportHistory, List<List<String>> historyReportHistoryList) {
-        List<List<String>> finalHistoryReportHistoryList = new ArrayList<>();
-        finalHistoryReportHistoryList.add(0, currentReportHistory);
         //only keep history report within 15min
-        resolveExpiredHistoryReport(finalHistoryReportHistoryList, historyReportHistoryList);
-        return finalHistoryReportHistoryList;
+        Map<String, List<String>> reportMap = new HashMap<>();
+        reportMap.put(currentReportHistory.get(0), currentReportHistory);
+        long now = System.currentTimeMillis();
+        for (List<String> reportHistory : historyReportHistoryList) {
+            String apMac = reportHistory.get(0);
+            List<String> report = reportMap.get(apMac);
+            if (report == null) {
+                long reportTimestamp = Long.parseLong(reportHistory.get(2));
+                if (now - reportTimestamp < HISTORY_KEEP_INTERVAL_MILLIS) {
+                    reportMap.put(apMac, reportHistory);
+                }
+            } else {
+                if (Long.parseLong(report.get(2)) < Long.parseLong(reportHistory.get(2))) {
+                    reportMap.put(apMac, reportHistory);
+                }
+            }
+        }
+        //resolveExpiredHistoryReport(finalHistoryReportHistoryList, historyReportHistoryList);
+        return new ArrayList<>(reportMap.values());
     }
 
     private void resolveExpiredHistoryReport(List<List<String>> finalHistoryReportHistoryList, List<List<String>> historyReportList) {

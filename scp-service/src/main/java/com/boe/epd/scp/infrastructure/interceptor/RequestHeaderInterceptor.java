@@ -30,6 +30,7 @@ public class RequestHeaderInterceptor implements HandlerInterceptor {
     @Autowired
     private RedissionUtils redissionUtils;
 
+    @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
             throws Exception {
 

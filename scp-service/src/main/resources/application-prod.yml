@@ -8,7 +8,8 @@ server:
 spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://${MYSQL_HOST:172.30.0.15}:${MYSQL_PORT:3366}/s04_ser2?serverTimezone=Asia/Shanghai&useUnicode=true@characterEncoding=UTF-8&autoReconnect=true&useSSL=FALSE&zeroDateTimeBehavior=convertToNull&allowPublicKeyRetrieval=true
+    url: jdbc:mysql://${MYSQL_HOST:172.30.0.15}:${MYSQL_PORT:3366}/s04_ser2?serverTimezone=Asia/Shanghai&useUnicode=true@characterEncoding=UTF-8
+         &autoReconnect=true&useSSL=FALSE&zeroDateTimeBehavior=convertToNull&allowPublicKeyRetrieval=true&allowMultiQueries=true
     username: ${MYSQL_USER:s04-server-mysql}
     password: ${MYSQL_PASSWORD:s04-server}
   redis:

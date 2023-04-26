@@ -113,7 +113,7 @@ public interface ConferenceMapper {
 //            " limit 1")
 @Select("select IFNULL(count(1), 0) from conference as c, conference_booking as cb where c.room_id = #{conferenceRoomId} " +
         " and c.id = cb.conference_id and cb.status <> 2 " +
-        " and #{startTime} <= c.end_time and #{endTime} >= c.start_time " +
+        " and #{startTime} < c.end_time and #{endTime} > c.start_time " +
         " limit 1")
     Integer existConference(@Param("conferenceRoomId") Integer conferenceRoomId,
                             @Param("startTime") Date startTime, @Param("endTime") Date endTime);

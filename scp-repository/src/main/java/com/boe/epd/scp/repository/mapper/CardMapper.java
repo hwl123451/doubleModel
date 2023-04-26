@@ -52,6 +52,9 @@ public interface CardMapper {
             "<if test=\"screenType != null and screenType != ''\">" +
             " and c.screen_type = #{screenType,jdbcType=VARCHAR} " +
             "</if>" +
+            "<if test=\"fwTypes != null and fwTypes.size()>0\">" +
+            " and c.fw_type in #{fwTypes} " +
+            "</if>" +
             "<if test=\"mac != null and mac != ''\">" +
             " and c.mac like concat('%', #{mac,jdbcType=VARCHAR}, '%') " +
             "</if>" +

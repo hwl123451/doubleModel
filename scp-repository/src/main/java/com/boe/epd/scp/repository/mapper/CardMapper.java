@@ -62,7 +62,7 @@ public interface CardMapper {
             " and c.status = #{status,jdbcType=VARCHAR} " +
             "</if>" +
             "</where>" +
-            " order by c.create_time desc " +
+            " order by c.create_time asc " +
             "</script>"
     )
     List<CardAllBo> list(CardQo qo);

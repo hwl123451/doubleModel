@@ -145,7 +145,7 @@ public interface UserMapper {
     int deleteBatch(List<String> ids);
 
     //@Update("update user set role = #{role}, real_name = #{realName}, phone = #{phone} where username = #{username}")
-    @Update("update user set role = #{role}, remark1 = #{remark1}, remark2 = #{remark2} where username = #{username}")
+    @Update("update user set remark1 = #{remark1}, remark2 = #{remark2} where username = #{username}")
     int update(UserEntity entity);
 
     @Update("update user set password = #{password} where id = #{id}")

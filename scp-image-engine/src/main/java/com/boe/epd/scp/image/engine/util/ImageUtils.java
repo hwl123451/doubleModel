@@ -67,8 +67,8 @@ public class ImageUtils {
         }
     }
 
-    private static final String[] LZO_TYPES = {"CA", "CB", "CC", "CY","BLE"};
-    private static final String[] COLOR_7_TYPES = {"CK_074", "CM_074"};
+    private static final String[] LZO_TYPES = {"CA", "CB", "CC", "CY", "BLE"};
+    private static final String[] COLOR_7_TYPES = {"CK_074", "CM_074", "CK_040"};
     private static final String[] COLOR_BWRY_TYPES = {"CK_073", "CM_073"};
 
     public static byte[] getImageBytes(BufferedImage bufferedImage, int mode) {
@@ -177,7 +177,6 @@ public class ImageUtils {
             return 0;
         }
     }
-
 
 
     private static byte[] getNormalBytes(BufferedImage bmp, boolean partial) {

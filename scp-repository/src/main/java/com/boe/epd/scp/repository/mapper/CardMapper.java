@@ -94,7 +94,7 @@ public interface CardMapper {
             " and c.status = #{status,jdbcType=VARCHAR} " +
             "</if>" +
             "</where>" +
-            " order by c.create_time desc " +
+            " order by c.create_time asc " +
             "</script>"
     )
     List<CardAllBo> listPlatform(CardQo qo);
@@ -125,7 +125,7 @@ public interface CardMapper {
             " and c.mac like concat('%', #{mac,jdbcType=VARCHAR}, '%') " +
             "</if>" +
             "</where>" +
-            " order by c.create_time desc " +
+            " order by c.create_time asc " +
             "</script>"
     )
     List<CardAllBo> listConference(CardQo qo);

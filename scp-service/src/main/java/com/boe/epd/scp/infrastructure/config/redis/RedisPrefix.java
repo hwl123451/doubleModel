@@ -27,9 +27,9 @@ public class RedisPrefix {
     public static final String REDIS_USER_TOKEN = "user-token:";
 
     /**
-     * 用户token过期时间 30min
+     * 用户token过期时间 2h
      */
-    public static final long TOKEN_TIME_TO_LIVE = 1800;
+    public static final long TOKEN_TIME_TO_LIVE = 7200;
     /**
      * 用户图形验证码过期时间 单位s 24小时（一天）
      */

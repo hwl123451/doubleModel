@@ -107,8 +107,8 @@ public class TemplateApplication {
     @Transactional(rollbackFor = Exception.class)
     public int remove(String id) throws Exception {
         //如果模板已经被会议预约使用 不可删除
-        List<ConferenceBookingEntity> list = conferenceBookingMapper.selectByTemplateId(id);
-        if (!CollectionUtils.isEmpty(list)) {
+        int validConferenceCount = conferenceBookingMapper.countValidConferenceByTemplateId(id);
+        if (validConferenceCount > 0) {
             throw new BusinessException(ResultCode.TEMPLATE_DELETE_FAIL);
         }
         //删除相关背景图

@@ -72,6 +72,14 @@ public class TableBlockDrawer implements BlockDrawer<TableBlock> {
         Font font = fontsLoader.getFont(fontName, fontSize);
         graphics.setColor(color);
         graphics.setFont(font);
+        int style;
+        if (fontName.contains("-B")) {
+            style = Font.BOLD;
+        } else if (fontName.contains("-I")) {
+            style = Font.ITALIC;
+        } else {
+            style = Font.PLAIN;
+        }
         FontMetrics fontMetrics = graphics.getFontMetrics(font);
         int ascent = fontMetrics.getAscent();
         String[] mTexts = text.split("\\n|\\r\\n");
@@ -91,7 +99,11 @@ public class TableBlockDrawer implements BlockDrawer<TableBlock> {
                 default:
                     break;
             }
-            graphics.drawString(mText, x, (y + ascent) + k * fontSize);
+            if (font.canDisplayUpTo(mText) == -1) {
+                graphics.drawString(mText, x, (y + ascent) + k * fontSize);
+            } else {
+                drawTextWidthDefaultFont(graphics, font, mText, style, fontSize, x, (y + ascent) + k * fontSize);
+            }
         }
     }
 
@@ -107,6 +119,14 @@ public class TableBlockDrawer implements BlockDrawer<TableBlock> {
         Font font = fontsLoader.getFont(fontName, fontSize);
         graphics.setColor(color);
         graphics.setFont(font);
+        int style;
+        if (fontName.contains("-B")) {
+            style = Font.BOLD;
+        } else if (fontName.contains("-I")) {
+            style = Font.ITALIC;
+        } else {
+            style = Font.PLAIN;
+        }
         FontMetrics fontMetrics = graphics.getFontMetrics(font);
         int ascent = fontMetrics.getAscent();
         int x = columnMeasure.getX();
@@ -132,9 +152,30 @@ public class TableBlockDrawer implements BlockDrawer<TableBlock> {
                 }
                 String finalText = mTextWidth > columnMeasure.getWidth() ?
                         mText.substring(0, columnMeasure.getWidth() / fontSize - 1) + "..." : mText;
-                graphics.drawString(finalText, x, (y + ascent) + k * fontSize);
+                if (font.canDisplayUpTo(finalText) == -1) {
+                    graphics.drawString(finalText, x, (y + ascent) + k * fontSize);
+                } else {
+                    drawTextWidthDefaultFont(graphics, font, finalText, style, fontSize, x, (y + ascent) + k * fontSize);
+                }
             }
         }
+    }
+
+    private void drawTextWidthDefaultFont(Graphics graphics, Font font, String text, int style, int size, int x, int y) {
+        FontMetrics fontMetrics = graphics.getFontMetrics(font);
+        graphics.drawString(text, x, y);
+        int length = text.length();
+        Font defaultFont = new Font(null, style, size);
+        graphics.setFont(defaultFont);
+        for (int i = 0; i < length; i++) {
+            char c = text.charAt(i);
+            if (!font.canDisplay(c)) {
+                String substring = text.substring(0, i);
+                int x1 = fontMetrics.stringWidth(substring) + x;
+                graphics.drawString(String.valueOf(c), x1, y);
+            }
+        }
+        graphics.setFont(font);
     }
 
     private ColumnMeasure[] assignColumnsWidth(BufferedImage image, TableBlock tableBlock) {

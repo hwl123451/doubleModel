@@ -123,7 +123,7 @@ public interface MeetingMapper {
             " and meeting_id = #{meetingId} " +
             "</if>" +
             "</where>" +
-            " order by create_time desc" +
+            " order by create_time asc" +
             "</script>"
     )
     List<MeetingCardsEntity> listCards(MeetingCardsQo qo);

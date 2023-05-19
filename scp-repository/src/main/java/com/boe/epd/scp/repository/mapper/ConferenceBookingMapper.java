@@ -61,6 +61,10 @@ public interface ConferenceBookingMapper {
     @Select("select conference_id, status from conference_booking where template_id = #{templateId}")
     List<ConferenceBookingEntity> selectByTemplateId(String templateId);
 
+    @Select("select count(*) from conference_booking join conference on conference_id = conference.id " +
+            "where template_id = #{templateId} and `status` = 1 and start_time > NOW()")
+    int countValidConferenceByTemplateId(String templateId);
+
     @Results(value = {
             @Result(property = "conferenceId", column = "conference_id"),
             @Result(property = "status", column = "status"),

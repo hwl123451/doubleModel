@@ -95,10 +95,10 @@ public class MeetingService {
         List<MeetingCardsEntity> list = new ArrayList<>();
         var userId = RequestHeaderContextHolder.getUserId();
         var now = LocalDateTime.now();
-        cards.forEach(c -> {
+        int index = 0;
+        for (MeetingTemplateCriteria.CardTemplateCriteria c : cards) {
             // 转换模板参数
             var stringBlocks = TemplateUtils.convertParams2StringBlocks(c.getParams());
-
             MeetingCardsEntity entity = MeetingCardsEntity.builder()
                     .id("h" + sequence.nextId())
                     .meetingId(meetingId)
@@ -107,12 +107,10 @@ public class MeetingService {
                     .cardName(c.getName())
                     .stringBlocks(stringBlocks)
                     .userId(userId)
-                    .createTime(now)
+                    .createTime(now.plusNanos(index++))
                     .build();
-
             list.add(entity);
-        });
-
+        }
         return meetingMapper.insertMeetingCards(list);
     }
 
@@ -124,7 +122,8 @@ public class MeetingService {
         }
         var userId = RequestHeaderContextHolder.getUserId();
         var now = LocalDateTime.now();
-        cards.forEach(c -> {
+        int index = 0;
+        for (MeetingTemplateCriteria.CardTemplateCriteria c : cards) {
             // 转换模板参数
             var stringBlocks = TemplateUtils.convertParams2StringBlocks(c.getParams());
             MeetingCardsEntity entity = MeetingCardsEntity.builder()
@@ -135,7 +134,7 @@ public class MeetingService {
                     .cardName(c.getName())
                     .stringBlocks(stringBlocks)
                     .userId(userId)
-                    .createTime(now)
+                    .createTime(now.plusNanos(index++))
                     .build();
             MeetingCardsEntity originEntity = entityMap.get(c.getId());
             if (originEntity != null) {
@@ -145,8 +144,7 @@ public class MeetingService {
                 entity.setCreateTime(originEntity.getCreateTime());
             }
             list.add(entity);
-        });
-
+        }
         return meetingMapper.insertMeetingCards(list);
     }
 

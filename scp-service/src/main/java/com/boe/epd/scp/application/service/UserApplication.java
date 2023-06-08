@@ -431,9 +431,9 @@ public class UserApplication {
                 UserLoginDto member = loginSuccess(bean, user);
                 redissionUtils.getRBucket(errorCountKey).delete();
                 //Async copy common templates if not exist when login successful
-                if (user.getRoleId() == 3) {
-                    copyCommonTemplatesIfNotExist(user.getId());
-                }
+//                if (user.getRoleId() == 3) {
+//                    copyCommonTemplatesIfNotExist(user.getId());
+//                }
                 return member;
             }
         } catch (InterruptedException e) {

@@ -5,6 +5,7 @@ import com.alibaba.fastjson.TypeReference;
 import com.boe.epd.scp.device.broker.ap.ApUplinkMessageObject;
 import com.boe.epd.scp.device.broker.ap.CardReportExtend;
 import com.boe.epd.scp.device.broker.util.MacUtils;
+import com.boe.epd.scp.repository.entity.CardEntity;
 import com.boe.epd.scp.repository.entity.LabelEntity;
 import com.boe.epd.scp.repository.mapper.CardMapper;
 import com.boe.epd.scp.repository.mapper.LabelMapper;
@@ -78,7 +79,21 @@ public class CardReportEventListener implements ReportEventListener<ReportEvent>
             labelEntity.setReportHistory(JSONObject.toJSONString(finalHistoryReportHistoryList));
         }
         labelMapper.updateByImei(labelEntity);
-        cardMapper.updateStatusByMac(labelEntity.getImei(), "online");
+        String v;
+        String version = labelEntity.getVersion();
+        if (StringUtils.isNotEmpty(version)) {
+            v = String.valueOf(Integer.parseInt(version.replaceAll("[^0-9]", "")));
+        } else {
+            v = "";
+        }
+        String[] screenInfo = labelEntity.getScreenType().split("_");
+        String sizeInfo = screenInfo[1];
+        int size = Integer.parseInt(sizeInfo);
+        String screenType = "BLE_" + size;
+        CardEntity cardEntity = CardEntity.builder().mac(labelEntity.getImei())
+                .battery(labelEntity.getBattery()).version(v).fwType(screenInfo[0])
+                .screenType(screenType).build();
+        cardMapper.updateReportInfo(cardEntity);
     }
 
     private List<List<String>> resolveReportHistory(List<String> currentReportHistory, List<List<String>> historyReportHistoryList) {

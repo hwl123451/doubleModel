@@ -12,13 +12,16 @@ import com.github.pagehelper.PageInfo;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Mappings;
+import org.mapstruct.Named;
 import org.mapstruct.factory.Mappers;
 
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
  * @author JessieLzx
- * @since  2022/1/24
+ * @since 2022/1/24
  */
 @Mapper(componentModel = "spring")
 public interface CardConverter {
@@ -28,6 +31,17 @@ public interface CardConverter {
     CardEntity convertToEntity(CardCriteria criteria);
 
     PageInfo<CardDto> convertCardToPageDto(PageInfo<CardAllBo> bos);
+
+    @Mapping(source = "reportTime", target = "status", qualifiedByName = "reportTime2status")
+    CardDto convertCardToDTO(CardAllBo bo);
+
+    @Named("reportTime2status")
+    static String reportTime2status(LocalDateTime reportTime) {
+        if (LocalDateTime.now().minusMinutes(15).isBefore(reportTime)) {
+            return "online";
+        }
+        return "offline";
+    }
 
     PageInfo<CardConferenceDto> convertCardToPageConferenceDto(PageInfo<CardAllBo> bos);
 

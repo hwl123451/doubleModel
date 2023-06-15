@@ -31,6 +31,10 @@ public interface CardMapper {
     @Update("update card set status = #{status} where mac = #{mac}")
     int updateStatusByMac(String mac, String status);
 
+    @Update("update card set battery = #{battery},screen_type = #{screenType},version = #{version}," +
+            "fw_type = #{fwType} where mac = #{mac}")
+    int updateReportInfo(CardEntity cardEntity);
+
     @Update("update card set status = #{status} " +
             "where mac in (select imei from label where report_time ${operator} #{checkpointTime})")
     int updateStatusByReportTime(String status, LocalDateTime checkpointTime, String operator);

@@ -289,17 +289,9 @@ public class CardApplication {
         int size = Integer.parseInt(sizeInfo);
         card.setScreenType("BLE_" + size);
         card.setFwType(screenInfo[0]);
-        String version = label.getVersion().substring(6);
+        String version = String.valueOf(Integer.parseInt(label.getVersion().replaceAll("[^0-9]", "")));
         card.setVersion(version);
-        //上报时间相距现在时间差 大于15分钟则为离线 小于等于15分钟为在线
-        LocalDateTime reportTime = label.getReportTime();
-        long duration = Duration.between(LocalDateTime.now(), reportTime).toSeconds();
-        if (duration > REPORT_GAP) {
-            card.setStatus("offline");
-        }
-        if (duration <= REPORT_GAP) {
-            card.setStatus("online");
-        }
+        card.setStatus("online");
         card.setCreateTime(LocalDateTime.now());
         //绑定的时候先找到label对应的ap 把设备绑到ap对应的用户上 找不到绑定到当前登录用户上
         ApEntity ap = apMapper.selectByImei(label.getApMac());

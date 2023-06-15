@@ -37,7 +37,7 @@ public interface CardConverter {
 
     @Named("reportTime2status")
     static String reportTime2status(LocalDateTime reportTime) {
-        if (LocalDateTime.now().minusMinutes(15).isBefore(reportTime)) {
+        if (reportTime != null && LocalDateTime.now().minusMinutes(15).isBefore(reportTime)) {
             return "online";
         }
         return "offline";

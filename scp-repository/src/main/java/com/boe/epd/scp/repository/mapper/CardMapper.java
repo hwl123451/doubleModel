@@ -30,9 +30,17 @@ public interface CardMapper {
 
     @Update("update card set status = #{status} where mac = #{mac}")
     int updateStatusByMac(String mac, String status);
-
-    @Update("update card set battery = #{battery},screen_type = #{screenType},version = #{version}," +
-            "fw_type = #{fwType} where mac = #{mac}")
+    @Update("<script>" +
+            "update card " +
+            "<set>" +
+            "<if test='battery !=null'> battery = #{battery}</if>" +
+            "<if test='screenType !=null'> screen_type = #{screenType}</if>" +
+            "<if test='version !=null'> version = #{version}</if>" +
+            "<if test='fwType !=null'> fw_type = #{fwType}</if>" +
+            "</set>" +
+            "where mac = #{mac}" +
+            "</script>"
+    )
     int updateReportInfo(CardEntity cardEntity);
 
     @Update("update card set status = #{status} " +
@@ -138,7 +146,8 @@ public interface CardMapper {
     List<CardAllBo> listConference(CardQo qo);
 
     /**
-     *  根据用户删除桌牌，外键关联的表有：conferenceroom_cards(蓝牙门牌),conference_cards(待刷新列表)
+     * 根据用户删除桌牌，外键关联的表有：conferenceroom_cards(蓝牙门牌),conference_cards(待刷新列表)
+     *
      * @param userId 用户id
      * @return
      */

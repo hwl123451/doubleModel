@@ -179,11 +179,11 @@ public class ConferenceApplication {
         //补会议室信息
         Map<String, List<MyBookingBo>> boMap = new HashMap<>();
         for (MyBookingBo bo : boList) {
-            if(bo.getEndTime().getMinute()<30){
-                bo.setEndTime(bo.getEndTime().plusMinutes(30-bo.getEndTime().getMinute()));
-            }else {
-                bo.setEndTime(bo.getEndTime().plusMinutes(60-bo.getEndTime().getMinute()));
-            }
+//            if(bo.getEndTime().getMinute()<30){
+//                bo.setEndTime(bo.getEndTime().plusMinutes(30-bo.getEndTime().getMinute()));
+//            }else {
+//                bo.setEndTime(bo.getEndTime().plusMinutes(60-bo.getEndTime().getMinute()));
+//            }
             String day = TimeUtils.formatLocalDateTime(bo.getStartTime(), "yyyy-MM-dd");
             List<MyBookingBo> list = boMap.computeIfAbsent(day, k -> new ArrayList<>());
             list.add(bo);

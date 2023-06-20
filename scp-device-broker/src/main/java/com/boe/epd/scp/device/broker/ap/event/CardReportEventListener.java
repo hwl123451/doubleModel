@@ -90,8 +90,15 @@ public class CardReportEventListener implements ReportEventListener<ReportEvent>
         String sizeInfo = screenInfo[1];
         int size = Integer.parseInt(sizeInfo);
         String screenType = "BLE_" + size;
+        String fwType = screenInfo[0];
+        /*
+        BLE开头的为老版本ap上报，无法区分fwType，不更新到card表
+         */
+        if (fwType.startsWith("BLE")) {
+            fwType = null;
+        }
         CardEntity cardEntity = CardEntity.builder().mac(labelEntity.getImei())
-                .battery(labelEntity.getBattery()).version(v).fwType(screenInfo[0])
+                .battery(labelEntity.getBattery()).version(v).fwType(fwType)
                 .screenType(screenType).build();
         cardMapper.updateReportInfo(cardEntity);
     }

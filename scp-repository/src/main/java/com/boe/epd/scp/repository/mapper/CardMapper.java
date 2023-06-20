@@ -33,9 +33,9 @@ public interface CardMapper {
     @Update("<script>" +
             "update card " +
             "<set>" +
-            "<if test='battery !=null'> battery = #{battery}</if>" +
-            "<if test='screenType !=null'> screen_type = #{screenType}</if>" +
-            "<if test='version !=null'> version = #{version}</if>" +
+            "<if test='battery !=null'> battery = #{battery},</if>" +
+            "<if test='screenType !=null'> screen_type = #{screenType},</if>" +
+            "<if test='version !=null'> version = #{version},</if>" +
             "<if test='fwType !=null'> fw_type = #{fwType}</if>" +
             "</set>" +
             "where mac = #{mac}" +

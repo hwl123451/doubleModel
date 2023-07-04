@@ -33,6 +33,7 @@ public interface CardMapper {
     @Update("<script>" +
             "update card " +
             "<set>" +
+            " `status` = 'online'," +
             "<if test='battery !=null'> battery = #{battery},</if>" +
             "<if test='screenType !=null'> screen_type = #{screenType},</if>" +
             "<if test='version !=null'> version = #{version},</if>" +

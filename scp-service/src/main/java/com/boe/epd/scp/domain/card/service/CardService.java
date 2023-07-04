@@ -44,7 +44,7 @@ public class CardService {
     @Value("${application.job.cards-status-check-cron}")
     private String cardsStatusCheckCron;
 
-//    @PostConstruct
+    @PostConstruct
     public void cardsStatusCheck() {
         try {
             quartzSchedulerAdapter.scheduleCronJob(Constants.CARDS_STATUS_CHECK_JOB,

@@ -1,12 +1,20 @@
+import com.boe.epd.scp.repository.entity.CardEntity;
+import org.checkerframework.checker.units.qual.A;
 import org.junit.Test;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 
 /**
  * @author 10064858
@@ -54,5 +62,13 @@ public class ApplicationTest {
             ex.printStackTrace();
         }
 
+    }
+
+    @Test
+    public void colorTest() throws Exception{
+        byte[] bytes = new byte[1024];
+        BufferedImage image = ImageIO.read(new ByteArrayInputStream(bytes));
+        int width = image.getWidth();
+        System.out.println(width);
     }
 }

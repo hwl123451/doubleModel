@@ -190,7 +190,7 @@ public interface CardMapper {
     int deletebyIds(@Param("ids") List<String> ids);
 
     @Select(" select c.id, c.`name`, c.mac, c.`status`, c.screen_type as screenType, mc.string_blocks as stringBlocks from card c left join meeting_cards mc " +
-            " on c.id = mc.card_id where mc.meeting_id = #{meetingId}")
+            " on c.id = mc.card_id where mc.meeting_id = #{meetingId} order by mc.create_time")
     List<CardBo> listByMeetingId(String meetingId);
 
     @Select("select id, `name`, mac, battery, `status`, screen_type as screenType, version from card where id in (" +

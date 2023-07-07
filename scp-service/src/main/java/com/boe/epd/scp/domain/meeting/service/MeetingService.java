@@ -43,6 +43,7 @@ import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
 import java.io.File;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
@@ -107,7 +108,7 @@ public class MeetingService {
                     .cardName(c.getName())
                     .stringBlocks(stringBlocks)
                     .userId(userId)
-                    .createTime(now.plusNanos(index++))
+                    .createTime(now.plus(index++, ChronoUnit.MILLIS))
                     .build();
             list.add(entity);
         }
@@ -134,7 +135,7 @@ public class MeetingService {
                     .cardName(c.getName())
                     .stringBlocks(stringBlocks)
                     .userId(userId)
-                    .createTime(now.plusNanos(index++))
+                    .createTime(now.plus(index++, ChronoUnit.MILLIS))
                     .build();
             MeetingCardsEntity originEntity = entityMap.get(c.getId());
             if (originEntity != null) {

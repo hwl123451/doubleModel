@@ -174,8 +174,8 @@ public class MeetingApplication {
                 String status = StringUtils.trimToEmpty(m.getStatus());
                 if (status.equals(CardRefreshStatusEnum.START.getStatus())) {
                     status = MeetingCardsStatusEnum.WAIT.getType().toString();
-                } else if (status.equals(CardRefreshStatusEnum.NG.getStatus())) {
-                    status = MeetingCardsStatusEnum.FAIL.getType().toString();
+                } else if (status.startsWith(CardRefreshStatusEnum.NG.getStatus())) {
+                    status = MeetingCardsStatusEnum.FAIL.getType() + "-" + status.split("-")[1];
                 } else if (status.equals(CardRefreshStatusEnum.RETRY.getStatus())
                         || status.equals(CardRefreshStatusEnum.REFRESHING.getStatus())) {
                     status = MeetingCardsStatusEnum.FLUSHING.getType().toString();

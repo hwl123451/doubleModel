@@ -74,8 +74,11 @@ public interface CardMapper {
             "<if test=\"mac != null and mac != ''\">" +
             " and c.mac like concat('%', #{mac,jdbcType=VARCHAR}, '%') " +
             "</if>" +
-            "<if test=\"status != null and status != ''\">" +
-            " and c.status = #{status,jdbcType=VARCHAR} " +
+            "<if test=\"status == 'online'\">" +
+            " and l.report_time &gt;= DATE_SUB(NOW(), interval 15 minute)" +
+            "</if>" +
+            "<if test=\"status == 'offline'\">" +
+            " and l.report_time &lt; DATE_SUB(NOW(), interval 15 minute)" +
             "</if>" +
             "</where>" +
             " order by c.create_time asc " +

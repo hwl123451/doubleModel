@@ -238,7 +238,8 @@ public class ApBroker extends AbstractBroker {
             throw new IllegalArgumentException("Ap mac is illegal : " + StringUtils.trimToEmpty(apMac));
         }
         MqttPahoMessageDrivenChannelAdapter adapter = (MqttPahoMessageDrivenChannelAdapter) messageProducer;
-        String topic = getSharedApReportTopic(apMac);
+//        String topic = getSharedApReportTopic(apMac);
+        String topic = getApReportTopic(apMac);
         if (!Arrays.asList(adapter.getTopic()).contains(topic)) {
             adapter.addTopic(topic);
         }
@@ -256,7 +257,8 @@ public class ApBroker extends AbstractBroker {
         if (!MacUtils.isMac(apMac)) {
             throw new IllegalArgumentException("Ap mac is illegal : " + StringUtils.trimToEmpty(apMac));
         }
-        ((MqttPahoMessageDrivenChannelAdapter) messageProducer).removeTopic(getSharedApReportTopic(apMac));
+//        ((MqttPahoMessageDrivenChannelAdapter) messageProducer).removeTopic(getSharedApReportTopic(apMac));
+        ((MqttPahoMessageDrivenChannelAdapter) messageProducer).removeTopic(getApReportTopic(apMac));
     }
 
     /**

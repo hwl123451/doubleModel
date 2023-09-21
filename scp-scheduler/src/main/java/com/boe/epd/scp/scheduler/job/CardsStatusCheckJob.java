@@ -20,9 +20,9 @@ public class CardsStatusCheckJob extends QuartzJobBean {
 
     @Override
     protected void executeInternal(JobExecutionContext context) {
-        log.info("Cards status check job started");
-        LocalDateTime checkpointTime = LocalDateTime.now().minus(15, ChronoUnit.MINUTES);
-        cardMapper.updateStatusByReportTime("offline", checkpointTime, "<");
-        log.info("Cards status check job stopped");
+//        log.info("Cards status check job started");
+//        LocalDateTime checkpointTime = LocalDateTime.now().minus(15, ChronoUnit.MINUTES);
+//        cardMapper.updateStatusByReportTime("offline", checkpointTime, "<");
+//        log.info("Cards status check job stopped");
     }
 }

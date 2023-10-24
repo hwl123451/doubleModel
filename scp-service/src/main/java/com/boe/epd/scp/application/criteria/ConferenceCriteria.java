@@ -43,4 +43,7 @@ public class ConferenceCriteria {
     @ApiModelProperty(value = "会议室id", required = true, example = "1")
     private Integer roomId;
 
+    @ApiModelProperty(value = "会议备注", example = "需要果盘")
+    private String remark;
+
 }

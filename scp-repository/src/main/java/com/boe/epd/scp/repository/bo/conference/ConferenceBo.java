@@ -13,21 +13,38 @@ public class ConferenceBo {
 
     private Integer conferenceId;
 
-    /**会议名称*/
+    /**
+     * 会议名称
+     */
     private String name;
 
-    /**开始时间*/
+    /**
+     * 开始时间
+     */
     private LocalDateTime startTime;
 
-    /**结束时间*/
+    /**
+     * 结束时间
+     */
     private LocalDateTime endTime;
 
-    /**会议室id*/
+    /**
+     * 会议室id
+     */
     private Integer roomId;
 
-    /**会议室名称*/
+    /**
+     * 会议室名称
+     */
     private String roomName;
 
-    /**会议室地址*/
+    /**
+     * 会议室地址
+     */
     private String roomAddress;
+
+    /*
+    会议备注
+     */
+    private String remark;
 }

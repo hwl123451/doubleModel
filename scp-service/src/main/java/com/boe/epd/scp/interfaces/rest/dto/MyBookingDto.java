@@ -29,4 +29,7 @@ public class MyBookingDto {
 
     @ApiModelProperty("会议时间")
     private String time;
+
+    @ApiModelProperty("会议备注")
+    private String remark;
 }

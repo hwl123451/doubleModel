@@ -20,7 +20,6 @@ spring:
 
 log:
   path: ${APP_LOGS_PATH:X:\webApp}\logs
-
 mqtt:
   server-uri: tcp://${MQTT_HOST:172.30.0.15}:${MQTT_PORT:1883}
   username: ${MQTT_USER:ble_user}
@@ -45,3 +44,6 @@ application:
     daily-refresh-doorplate-cron: 0 0 5  * * ?
     cards-status-check-cron: 0 0/15 * * * ?
     cards-refresh-timeout-check-cron: 0 0/15 * * * ?
+
+knife4j:
+  production: true

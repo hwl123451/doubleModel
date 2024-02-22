@@ -163,6 +163,7 @@ CREATE TABLE `conference` (
                               `phone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '联系电话',
                               `participant_count` int NOT NULL COMMENT '参会人数',
                               `room_id` int NOT NULL COMMENT '会议室id',
+                              `remark` varchar(255) COMMENT '会议备注',
                               PRIMARY KEY (`id`) USING BTREE,
                               KEY `idx_user` (`user_id`,`start_time`) USING BTREE COMMENT '查我的预约'
 ) ENGINE=InnoDB  DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci ROW_FORMAT=DYNAMIC COMMENT='会议';

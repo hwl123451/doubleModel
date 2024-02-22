@@ -19,8 +19,8 @@ import java.util.List;
 @Mapper
 public interface ConferenceMapper {
 
-    @Insert("insert into conference (participant_count, `name`, start_time, end_time, booker_name, phone, room_id, create_time, create_by, user_id) " +
-            "values (#{participantCount}, #{name}, #{startTime}, #{endTime}, #{bookerName}, #{phone}, #{roomId}, #{createTime}, #{createBy}, #{userId})")
+    @Insert("insert into conference (participant_count, `name`, start_time, end_time, booker_name, phone, room_id, remark,create_time, create_by, user_id) " +
+            "values (#{participantCount}, #{name}, #{startTime}, #{endTime}, #{bookerName}, #{phone}, #{roomId}, #{remark}, #{createTime}, #{createBy}, #{userId})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(ConferenceEntity entity);
 
@@ -28,7 +28,7 @@ public interface ConferenceMapper {
     /**
      * 开始和结束时同一天，所以只要开始时间小于用户传入的结束时间就行
      */
-    @Select("select c.id as conferenceId, c.`name` as name, c.start_time as startTime, c.end_time as endTime," +
+    @Select("select c.id as conferenceId, c.`name` as name, c.remark, c.start_time as startTime, c.end_time as endTime," +
             " c.room_id as roomId, cr.room_name as roomName, cr.address as roomAddress " +
             " from conference as c, conference_booking as cb, conference_room as cr " +
             " where c.user_id = #{userId} and c.id = cb.conference_id and cr.id = c.room_id and cb.status = 1 " +
@@ -36,7 +36,7 @@ public interface ConferenceMapper {
     List<ConferenceBo> selectByTimeAndUserId(@Param("userId") String userId, @Param("startTime") Date startTime, @Param("endTime") Date endTime);
 
     @Select("<script> " +
-            "select c.id as conferenceId, c.`name` as name, c.start_time as startTime, c.end_time as endTime, c.room_id as roomId, " +
+            "select c.id as conferenceId, c.`name` as name, c.remark, c.start_time as startTime, c.end_time as endTime, c.room_id as roomId, " +
             " c.phone as phone, c.booker_name as bookerName " +
             " from conference as c, conference_booking as cb  " +
             " where c.id = cb.conference_id and cb.status = 1 " +
@@ -57,7 +57,7 @@ public interface ConferenceMapper {
             @Result(property = "bookerName", column = "booker_name"),
     })
     @Select("<script> " +
-            "select id, `name`, start_time, end_time, room_id, phone, booker_name " +
+            "select id, `name`, start_time, end_time, room_id, remark, phone, booker_name " +
             " from conference " +
             " where id = #{id} " +
             "</script>")
@@ -89,7 +89,7 @@ public interface ConferenceMapper {
             @Result(property = "phone", column = "phone"),
             @Result(property = "bookerName", column = "booker_name"),
     })
-    @Select("select c.id, `name`, start_time, end_time, room_id, phone, booker_name, participant_count " +
+    @Select("select c.id, `name`, start_time, end_time, room_id, phone, booker_name, remark, participant_count " +
             " from conference c left join conference_booking cb on c.id = cb.conference_id " +
             " where room_id = #{conferenceRoomId} " +
             " and start_time >= #{currentDate} and start_time < #{endDate} and cb.status = 1 " +
@@ -102,7 +102,7 @@ public interface ConferenceMapper {
     Integer countByRoomIdAndTime(Integer conferenceRoomId);
 
     @ResultMap("ConferenceMap")
-    @Select("select id, `name`, start_time, end_time, room_id, phone, booker_name, participant_count " +
+    @Select("select id, `name`, start_time, end_time, room_id, phone, remark, booker_name, participant_count " +
             " from conference where room_id = #{conferenceRoomId}")
     List<ConferenceEntity> selectByConferenceRoom(Integer conferenceRoomId);
 
@@ -130,7 +130,7 @@ public interface ConferenceMapper {
     List<Integer> getConferenceIdsInThisPeriod(@Param("startTime") Date startTime, @Param("endTime") Date endTime, List<String> userIds);
 
     @ResultMap("ConferenceMap")
-    @Select("select c.id, `name`, start_time, end_time, room_id, phone, booker_name, participant_count " +
+    @Select("select c.id, `name`, start_time, end_time, room_id, phone, remark, booker_name, participant_count " +
             " from conference c left join conference_booking cb on c.id = cb.conference_id " +
             " where room_id = #{conferenceRoomId} " +
             " and start_time <= #{currentDate} and end_time > #{currentDate} and cb.status = 1 " +

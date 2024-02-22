@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 @Slf4j
 public class ApAllocator {
 
-    private static final long CARD_REPORT_INTERVAL = 12 * 60 * 1000;
+    private static final long CARD_REPORT_INTERVAL = 2 * 60 * 60 * 1000L;
     private final Comparator<SyncLabel> tComparator = Comparator.comparingInt(SyncLabel::getTransTimeGap);
 
     @Resource

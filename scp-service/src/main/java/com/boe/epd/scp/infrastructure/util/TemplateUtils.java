@@ -9,10 +9,8 @@ import org.springframework.util.CollectionUtils;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * 模板转化
@@ -46,19 +44,11 @@ public class TemplateUtils {
 
     public static List<String> convertStringBlocks2Params(String stringBlocks) {
         List<String> templateParams = new ArrayList<>();
-
-        //去除[和]
-        stringBlocks = stringBlocks.substring(1, stringBlocks.length() - 1);
-        //去除"
-        stringBlocks = stringBlocks.replaceAll("\"", "");
-        if (stringBlocks.length() > 0) {
-            //去除第一个,
-            stringBlocks = stringBlocks.substring(1, stringBlocks.length());
-            String[] split = stringBlocks.split(",");
-
-            templateParams = Arrays.stream(split).collect(Collectors.toList());
+        JSONArray jsonArray = JSON.parseArray(stringBlocks);
+        for (Object o : jsonArray) {
+            templateParams.add((String) o);
         }
-
+        templateParams.remove(0);
         return templateParams;
     }
 

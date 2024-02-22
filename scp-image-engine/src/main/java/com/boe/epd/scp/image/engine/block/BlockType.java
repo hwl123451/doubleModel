@@ -8,7 +8,7 @@ public enum BlockType {
     /**
      *
      */
-    UNKNOWN(-1), TEXT(0), BACKGROUND(1), LOGO(2), TABLE(3), DYNAMIC_TEXT(4), DYNAMIC_IMAGE(5),
+    UNKNOWN(-1), TEXT(0), BACKGROUND(1), LOGO(2), TABLE(3), DYNAMIC_TEXT(4), DYNAMIC_IMAGE(5), RECTANGLE(6), CIRCLE(7),
     PREVIEW(9);
 
     private final Integer type;

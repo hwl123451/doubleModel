@@ -40,4 +40,9 @@ public class ConferenceEntity extends BaseEntitiy{
     /**会议室id*/
     private Integer roomId;
 
+    /**
+     * 会议备注
+     */
+    private String remark;
+
 }

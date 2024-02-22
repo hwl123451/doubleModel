@@ -164,7 +164,8 @@ public class RefreshCardRetryListener implements RefreshCardResultEventListener<
         entity.setUpdateTime(LocalDateTime.now());
         String[] infos = serId.split("-");
         if (StringUtils.isEmpty(entity.getStatus())
-                || CardRefreshStatusEnum.START.getStatus().equalsIgnoreCase(entity.getStatus())) {
+                || CardRefreshStatusEnum.START.getStatus().equalsIgnoreCase(entity.getStatus())
+                || CardRefreshStatusEnum.REFRESHING.getStatus().equalsIgnoreCase(entity.getStatus())) {
             //retry
             entity.setStatus(CardRefreshStatusEnum.RETRY.getStatus());
             meetingMapper.updateMeetingCardsStatusByCardMacSerId(entity);

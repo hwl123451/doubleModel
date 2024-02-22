@@ -28,4 +28,7 @@ public class ConferenceListDto {
     @ApiModelProperty("电话号码")
     private String phone;
 
+    @ApiModelProperty("会议备注")
+    private String remark;
+
 }

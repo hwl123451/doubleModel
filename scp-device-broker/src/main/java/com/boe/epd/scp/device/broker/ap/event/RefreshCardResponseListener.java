@@ -66,7 +66,7 @@ public class RefreshCardResponseListener implements RefreshCardResultEventListen
                 .status(CardRefreshStatusEnum.REFRESHING.getStatus())
                 .updateTime(LocalDateTime.now())
                 .build();
-        meetingMapper.updateMeetingCardsStatusBySerId(entity);
+        meetingMapper.updateMeetingCardsStatusBySerId(entity, CardRefreshStatusEnum.START.getStatus());
     }
 
     private void scSerUpdate(String serId) {

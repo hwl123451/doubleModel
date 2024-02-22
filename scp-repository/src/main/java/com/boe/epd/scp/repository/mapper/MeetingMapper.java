@@ -132,9 +132,9 @@ public interface MeetingMapper {
             " where card_mac = #{cardMac} and ser_id = #{serId}")
     void updateMeetingCardsStatusByCardMacSerId(MeetingCardsEntity entity);
 
-    @Update("update meeting_cards set status = #{status},  update_time = #{updateTime}" +
-            " where ser_id = #{serId}")
-    void updateMeetingCardsStatusBySerId(MeetingCardsEntity entity);
+    @Update("update meeting_cards set status = #{entity.status},  update_time = #{entity.updateTime}" +
+            " where ser_id = #{entity.serId} and status = #{condition}")
+    void updateMeetingCardsStatusBySerId(MeetingCardsEntity entity,String condition);
 
     @Update("<script>" +
             " update meeting_cards set status = #{status}, update_time = #{updateTime} " +

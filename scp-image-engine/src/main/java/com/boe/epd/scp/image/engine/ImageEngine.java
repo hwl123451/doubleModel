@@ -1,22 +1,43 @@
 package com.boe.epd.scp.image.engine;
 
+import cn.hutool.http.HttpUtil;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
 import com.boe.epd.scp.image.engine.block.*;
 import com.boe.epd.scp.image.engine.draw.BlockDrawer;
+import com.boe.epd.scp.image.engine.util.DitherImageUtil;
 import com.boe.epd.scp.image.engine.util.ImageUtils;
+import com.boe.epd.scp.repository.bo.template.TemplateTypeBo;
+import com.boe.epd.scp.repository.mapper.TemplateTypeMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.io.FileUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.tensorflow.Session;
+import org.tensorflow.Tensor;
+import org.tensorflow.ndarray.FloatNdArray;
+import org.tensorflow.ndarray.NdArrays;
+import org.tensorflow.ndarray.Shape;
+import org.tensorflow.types.TFloat32;
 
 import javax.annotation.Resource;
 import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.function.IntFunction;
+import java.util.stream.Collectors;
 
 /**
  * @author Mao Zongxin
@@ -38,6 +59,8 @@ public class ImageEngine {
     private BlockDrawer<BufferedImageBlock> logoBlockDrawer;
     @Resource
     private BlockDrawer<TableBlock> tableBlockDrawer;
+    @Resource
+    TfRunnerProvider tfRunnerProvider;
 
     /**
      * fill blocks and generate bin file
@@ -50,7 +73,7 @@ public class ImageEngine {
      * @throws ImageEngineException exception thrown by image engine
      */
     public void generateImageBinFile(BufferedImageBlock bgBlock,
-                                     List<Block> subBlocks, int size, File binFile, EpdCategory category,String cardType) throws ImageEngineException {
+                                     List<Block> subBlocks, int size, File binFile, EpdCategory category, TemplateTypeBo templateTypeBo) throws ImageEngineException {
         if (bgBlock == null) {
             throw new IllegalArgumentException("Background block must not be null");
         }
@@ -58,7 +81,8 @@ public class ImageEngine {
             throw new IllegalArgumentException("Bin file must not be null");
         }
         //fill blocks and generate new image
-        BufferedImage image = generateImage(bgBlock, subBlocks);
+
+        BufferedImage image = generateImage(bgBlock, subBlocks, templateTypeBo);
         if (image == null) {
             throw new ImageEngineException("Failed to generate image");
         }
@@ -75,7 +99,7 @@ public class ImageEngine {
             int mode = size == IMAGE_42 ? ImageUtils.MODE_NORMAL : size <= IMAGE_74 ? ImageUtils.MODE_74 :
                     category == EpdCategory.BLUETOOTH ? ImageUtils.MODE_NORMAL : ImageUtils.MODE_MASTER_SLAVE;
             int packLen = category == EpdCategory.BLUETOOTH ? BLE_PACK_LEN : WIFI_PACK_LEN;
-            generateBinFile(image, binFile, mode, packLen,cardType);
+            generateBinFile(image, binFile, mode, packLen, templateTypeBo);
         } catch (Exception ex) {
             log.error("Generate bin file error", ex);
             throw new ImageEngineException(ex);
@@ -91,10 +115,19 @@ public class ImageEngine {
      * @throws ImageEngineException exception thrown by image engine
      */
     public BufferedImage generateImage(BufferedImageBlock bgBlock,
-                                       List<Block> subBlocks) throws ImageEngineException {
+                                       List<Block> subBlocks, TemplateTypeBo templateTypeBo) throws ImageEngineException {
         BufferedImage img = null;
         try {
-            img = copy(bgBlock.getBufferedImage());
+            BufferedImage bgImage = bgBlock.getBufferedImage();
+            boolean needDither = needDither(bgImage);
+            if (needDither) {
+                String colorValue = templateTypeBo.getColorValue();
+                JSONArray jsonArray = JSON.parseArray(colorValue);
+                Color[] palette = jsonArray.stream().map(o -> ((JSONObject) o).getInteger("value")).map(Color::new).collect(Collectors.toList()).toArray(new Color[]{});
+                img = DitherImageUtil.ditherImage(bgImage, palette);
+            } else {
+                img = copy(bgImage);
+            }
             if (CollectionUtils.isEmpty(subBlocks)) {
                 return img;
             }
@@ -115,6 +148,46 @@ public class ImageEngine {
         return img;
     }
 
+    private boolean needDither(BufferedImage image) {
+        BufferedImage resize = resizeImage(image);
+        Session.Runner runner = tfRunnerProvider.getBinaryRunner();
+        int width = resize.getWidth();
+        int height = resize.getHeight();
+        FloatNdArray floatNdArray = NdArrays.ofFloats(org.tensorflow.ndarray.Shape.of(1, 160, 160, 3));
+        FloatNdArray floatNdArray1 = NdArrays.ofFloats(org.tensorflow.ndarray.Shape.of(160, 160, 3));
+        for (int i = 0; i < height; i++) {
+            FloatNdArray floatNdArray2 = NdArrays.ofFloats(org.tensorflow.ndarray.Shape.of(160, 3));
+            for (int j = 0; j < width; j++) {
+                int rgb = resize.getRGB(j, i);
+                int rx = (rgb & 0xff0000) >> 16;
+                int gx = (rgb & 0xff00) >> 8;
+                int bx = (rgb & 0xff);
+                FloatNdArray floatNdArray3 = NdArrays.ofFloats(Shape.of(3));
+                floatNdArray3.setFloat(rx * 1f / 255, 0);
+                floatNdArray3.setFloat(gx * 1f / 255, 1);
+                floatNdArray3.setFloat(bx * 1f / 255, 2);
+                floatNdArray2.set(floatNdArray3, j);
+            }
+            floatNdArray1.set(floatNdArray2, i);
+        }
+        floatNdArray.set(floatNdArray1, 0);
+        Tensor<TFloat32> x = TFloat32.tensorOf(floatNdArray);
+        Tensor y = runner
+                .feed("serving_default_conv2d_input:0", x)
+                .fetch("StatefulPartitionedCall:0")
+                .run()
+                .get(0);
+        return y.rawData().asFloats().getFloat(0) > 0.5;
+    }
+
+    private BufferedImage resizeImage(BufferedImage image) {
+        BufferedImage bufferedImage = new BufferedImage(160, 160, BufferedImage.TYPE_INT_RGB);
+        Graphics graphics = bufferedImage.getGraphics();
+        graphics.drawImage(image, 0, 0, 160, 160, null);
+        graphics.dispose();
+        return bufferedImage;
+    }
+
     /**
      * generate bin file for image
      *
@@ -123,8 +196,8 @@ public class ImageEngine {
      * @param mode    mode to convert image to bytes
      * @throws IOException io exception thrown by stream
      */
-    public void generateBinFile(BufferedImage image, File binFile, int mode, int packLen,String cardType) throws IOException {
-        byte[] imageBytes = ImageUtils.getCompressImage(image, mode, packLen,cardType);
+    public void generateBinFile(BufferedImage image, File binFile, int mode, int packLen, TemplateTypeBo templateTypeBo) throws IOException {
+        byte[] imageBytes = ImageUtils.getCompressImage(image, mode, packLen, templateTypeBo);
         try (FileOutputStream stream = new FileOutputStream(binFile)) {
             stream.write(imageBytes);
         }

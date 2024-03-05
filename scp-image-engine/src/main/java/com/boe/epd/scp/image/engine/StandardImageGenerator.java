@@ -3,6 +3,7 @@ package com.boe.epd.scp.image.engine;
 import com.alibaba.fastjson.JSONObject;
 import com.alibaba.fastjson.TypeReference;
 import com.boe.epd.scp.image.engine.block.*;
+import com.boe.epd.scp.repository.bo.template.TemplateTypeBo;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -45,7 +46,7 @@ public class StandardImageGenerator {
      * @return wether to generate
      */
     public boolean generateFromTemplate(Integer templateSize, String templateBlocks, String templateOwner,
-                                        String textBlockStrings, String bgImgName, String binFilePath, EpdCategory category,String cardType) {
+                                        String textBlockStrings, String bgImgName, String binFilePath, EpdCategory category, TemplateTypeBo templateTypeBo) {
         try {
             if (templateSize == null) {
                 throw new IllegalArgumentException("Template size must not be null");
@@ -62,7 +63,7 @@ public class StandardImageGenerator {
             //parse blocks
             List<Block> blocks = blockParser.parseFromBlockJson(templateBlocks, bgImgName);
             return generateFromTemplate(templateSize, templateOwner,
-                    blocks, textBlockStrings, new File(binFilePath), category,cardType);
+                    blocks, textBlockStrings, new File(binFilePath), category,templateTypeBo);
         } catch (Exception ex) {
             log.error("Generate image error", ex);
         }
@@ -82,7 +83,7 @@ public class StandardImageGenerator {
      */
     public boolean generateFromTemplate(Integer templateSize, String templateOwner,
                                         List<Block> blocks,
-                                        String textBlockStrings, File binFile, EpdCategory category,String cardType) {
+                                        String textBlockStrings, File binFile, EpdCategory category,TemplateTypeBo templateTypeBo) {
         try {
             if (templateSize == null) {
                 throw new IllegalArgumentException("Template size must not be null");
@@ -127,7 +128,7 @@ public class StandardImageGenerator {
                     bgBlock.setPath(bgPath + bgBlock.getPath());
                 }
             }
-            imageEngine.generateImageBinFile(bgBlock, subBlocks, templateSize, binFile, category,cardType);
+            imageEngine.generateImageBinFile(bgBlock, subBlocks, templateSize, binFile, category,templateTypeBo);
             return true;
         } catch (Exception ex) {
             log.error("Generate image error", ex);

@@ -50,4 +50,9 @@ public class RedisPrefix {
      */
     public static final String USER_PWD_IP_ERROR_COUNT = "user-pwd-error-count-ip:";
 
+    /**
+     * template_type缓存
+     */
+    public static final String TEMPLATE_TYPE_LIST_CACHE = "template-type-list:";
+
 }

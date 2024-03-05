@@ -1,5 +1,7 @@
 package com.boe.epd.scp.image.engine.util;
 
+import com.boe.epd.scp.repository.bo.template.TemplateTypeBo;
+
 import java.awt.image.BufferedImage;
 import java.util.Arrays;
 
@@ -87,9 +89,9 @@ public class ImageUtils {
         }
     }
 
-    public static byte[] getCompressImage(BufferedImage bufferedImage, int mode, int packLen, String cardType) {
-        CompressType compressType = CompressType.getInstance(cardType);
-        ColorType colorType = ColorType.getInstance(cardType);
+    public static byte[] getCompressImage(BufferedImage bufferedImage, int mode, int packLen, TemplateTypeBo templateTypeBo) {
+        CompressType compressType = CompressType.getInstance(templateTypeBo.getCardType());
+        ColorType colorType = ColorType.getInstance(templateTypeBo.getCardType());
         byte[] imageBytes;
         switch (colorType) {
             case COLOR_7:

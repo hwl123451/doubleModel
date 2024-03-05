@@ -6,15 +6,13 @@ import com.boe.epd.scp.device.broker.util.MessageUtils;
 import com.boe.epd.scp.image.engine.EpdCategory;
 import com.boe.epd.scp.image.engine.StandardImageGenerator;
 import com.boe.epd.scp.repository.bo.card.IdMacBo;
+import com.boe.epd.scp.repository.bo.template.TemplateTypeBo;
 import com.boe.epd.scp.repository.entity.ConferenceCardsEntity;
 import com.boe.epd.scp.repository.entity.ConferenceCardsFlushEntity;
 import com.boe.epd.scp.repository.entity.LabelEntity;
 import com.boe.epd.scp.repository.entity.TemplateEntity;
 import com.boe.epd.scp.repository.enums.CardRefreshStatusEnum;
-import com.boe.epd.scp.repository.mapper.CardMapper;
-import com.boe.epd.scp.repository.mapper.ConferenceCardsFlushMapper;
-import com.boe.epd.scp.repository.mapper.ConferenceCardsMapper;
-import com.boe.epd.scp.repository.mapper.TemplateMapper;
+import com.boe.epd.scp.repository.mapper.*;
 import com.boe.epd.scp.scheduler.util.CardUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -31,6 +29,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
@@ -54,6 +53,8 @@ public class RefreshCardsPictureJob extends QuartzJobBean {
     private StandardImageGenerator standardImageGenerator;
     @Value("${application.bin-path}")
     private String binPath;
+    @Resource
+    TemplateTypeMapper templateTypeMapper;
 
     @Override
     protected void executeInternal(JobExecutionContext context) {
@@ -92,6 +93,7 @@ public class RefreshCardsPictureJob extends QuartzJobBean {
             log.warn("Refresh cards picture job stopped : template not found, conference id : " + conferenceId);
             return;
         }
+        List<TemplateTypeBo> templateTypeBoList = templateTypeMapper.list();
         String screenType = templateEntity.getScreenType();
         Integer templateSize = screenType.contains("_") ?
                 Integer.parseInt(screenType.split("_")[1]) : Integer.parseInt(screenType);
@@ -118,10 +120,11 @@ public class RefreshCardsPictureJob extends QuartzJobBean {
                 cardMacs.forEach(cardMac -> {
                     LabelEntity labelEntity = labelEntityMap.get(cardMac);
                     String cardType = labelEntity.getScreenType();
+                    TemplateTypeBo templateTypeBo = templateTypeBoList.stream().filter(o -> o.getCardType().equals(cardType)).findFirst().orElse(null);
                     if (!standardImageGenerator.generateFromTemplate(templateSize, templateEntity.getBlocks(), templateEntity.getUserId(),
                             macConferenceCardsMap.get(cardMac).getStringBlocks(), templateEntity.getPath(),
                             binPath + File.separator + MacUtils.format(cardMac, true, "") + ".bin",
-                            EpdCategory.BLUETOOTH,cardType)) {
+                            EpdCategory.BLUETOOTH, templateTypeBo)) {
                         finalCardMacList.remove(cardMac);
                         log.warn("Failed to generate card image file : " + cardMac);
                     }

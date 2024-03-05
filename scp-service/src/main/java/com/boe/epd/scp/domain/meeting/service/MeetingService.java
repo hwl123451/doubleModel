@@ -18,11 +18,13 @@ import com.boe.epd.scp.infrastructure.interceptor.RequestHeaderContextHolder;
 import com.boe.epd.scp.infrastructure.util.Sequence;
 import com.boe.epd.scp.infrastructure.util.TemplateUtils;
 import com.boe.epd.scp.repository.bo.meeting.MeetingTemplateBo;
+import com.boe.epd.scp.repository.bo.template.TemplateTypeBo;
 import com.boe.epd.scp.repository.entity.LabelEntity;
 import com.boe.epd.scp.repository.entity.MeetingCardsEntity;
 import com.boe.epd.scp.repository.entity.MeetingEntity;
 import com.boe.epd.scp.repository.enums.CardRefreshStatusEnum;
 import com.boe.epd.scp.repository.mapper.MeetingMapper;
+import com.boe.epd.scp.repository.mapper.TemplateTypeMapper;
 import com.boe.epd.scp.repository.qo.MeetingCardsQo;
 import com.boe.epd.scp.repository.qo.MeetingQo;
 import com.boe.epd.scp.repository.qo.MeetingTemplateQo;
@@ -58,6 +60,8 @@ public class MeetingService {
 
     @Resource
     private MeetingMapper meetingMapper;
+    @Resource
+    private TemplateTypeMapper templateTypeMapper;
     @Resource
     private ApBroker apBroker;
     @Resource
@@ -250,6 +254,7 @@ public class MeetingService {
                 });
                 return;
             }
+            List<TemplateTypeBo> templateTypeBoList = templateTypeMapper.list();
             AtomicInteger index = new AtomicInteger();
             apCardAllocation.forEach((apMac, labelEntities) -> {
                 List<String> cardMacs = new ArrayList<>(labelEntities.size());
@@ -270,6 +275,7 @@ public class MeetingService {
                         }
                         LabelEntity labelEntity = labelEntityMap.get(cardMac);
                         String cardType = labelEntity.getScreenType();
+                        TemplateTypeBo templateTypeBo = templateTypeBoList.stream().filter(o -> o.getCardType().equals(cardType)).findFirst().orElse(null);
                         String screenType = cardSync.getScreenType();
                         Integer templateSize = screenType.contains("_") ?
                                 Integer.parseInt(screenType.split("_")[1]) : Integer.parseInt(screenType);
@@ -277,7 +283,7 @@ public class MeetingService {
                                 userId, cardSync.getStringBlocks(),
                                 cardSync.getBackgroundPath(),
                                 binPath + File.separator + MacUtils.format(cardSync.getCardMac(), true, "") + ".bin",
-                                EpdCategory.BLUETOOTH, cardType)) {
+                                EpdCategory.BLUETOOTH, templateTypeBo)) {
                             cardEntity.setCardMac(cardMac);
                             cardEntity.setStatus(CardRefreshStatusEnum.NG.getStatus());
                             meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);

@@ -30,8 +30,8 @@ public class MqttConfig {
 
     public static final String DOWNLINK_CHANNEL = "scpDownlinkChannel";
     public static final String UPLINK_CHANNEL = "scpUplinkChannel";
-    public static final String DOWNLINK = "scpDownlink";
-    public static final String UPLINK = "scpUplink";
+    public static final String DOWNLINK = "scpDownlink-dev";
+    public static final String UPLINK = "scpUplink-dev";
     @Value("${mqtt.server-uri}")
     private String serverUri;
     @Value("${mqtt.username}")

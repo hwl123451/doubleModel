@@ -41,6 +41,7 @@ application:
   upgrade-path: ${WEB_APP_PATH:D:\webApp}\file\upgrade
   document-path: ${WEB_APP_PATH:D:\webApp}\file\document
   document-url: http://${PICTURE_HOST:10.16.2.18}:${PICTURE_PORT:80}/file/document/
+  image-binary-model: ${WEB_APP_PATH:D:\webApp}/file/ai/image_binary/
   job:
     daily-refresh-doorplate-cron: 0 0 5  * * ?
     cards-status-check-cron: 0 0/15 * * * ?

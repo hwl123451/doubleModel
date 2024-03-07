@@ -28,4 +28,10 @@ public class TemplateTypeBo {
     private String colorValue;
 
     private String cardType;
+
+    private Integer packLen;
+
+    private Integer compressVer;
+
+    private Integer mode;
 }

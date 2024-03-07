@@ -5,6 +5,7 @@ import com.boe.epd.scp.device.broker.util.MacUtils;
 import com.boe.epd.scp.image.engine.*;
 import com.boe.epd.scp.image.engine.block.BlockType;
 import com.boe.epd.scp.image.engine.block.BufferedImageBlock;
+import com.boe.epd.scp.repository.bo.template.TemplateTypeBo;
 import com.boe.epd.scp.repository.entity.ConferenceEntity;
 import com.boe.epd.scp.repository.entity.ConferenceRoomEntity;
 import com.boe.epd.scp.repository.entity.DoorplateEntity;
@@ -52,7 +53,7 @@ public class HelloWorldDomainService {
     private String binPath;
 
     public void refreshCardsPicture(List<String> cardMacList, String side, String serId) {
-        apBroker.refreshCardPicture(cardMacList, side, serId);
+//        apBroker.refreshCardPicture(cardMacList, side, serId);
     }
 
     public void addApReportListener(String apMac) {
@@ -82,8 +83,12 @@ public class HelloWorldDomainService {
         ConferenceEntity conferenceEntity = CollectionUtils.isEmpty(conferenceEntities) ? null : conferenceEntities.get(0);
         String mac = MacUtils.format(doorplateEntity.getMac(), true, "");
         String binPath = this.binPath + File.separator + mac + ".bin";
+        TemplateTypeBo templateTypeBo = TemplateTypeBo.builder()
+                .compressVer(0)
+                .colorValue("[{\"name\":\"白色;White\",\"value\":-1},{\"name\":\"黑色;Black\",\"value\":-16777216},{\"name\":\"红色;Red\",\"value\":-65536}]")
+                .build();
         conferenceRoomDoorplateImageGenerator.generate(screenSize, blocks, userId,
-                doorplateEntity, conferenceRoomEntity, conferenceEntities, conferenceEntity, bgImgName, binPath);
+                doorplateEntity, conferenceRoomEntity, conferenceEntities, conferenceEntity, bgImgName, binPath,templateTypeBo);
     }
 
     public void bookConference(Integer conferenceId, Integer conferenceRoomId,

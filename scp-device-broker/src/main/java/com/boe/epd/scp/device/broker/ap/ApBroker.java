@@ -12,6 +12,7 @@ import com.boe.epd.scp.device.broker.mqtt.MqttConfig;
 import com.boe.epd.scp.device.broker.mqtt.MqttGateway;
 import com.boe.epd.scp.device.broker.util.MacUtils;
 import com.boe.epd.scp.device.broker.util.event.DefaultEventListenersRegistry;
+import com.boe.epd.scp.repository.bo.card.RefreshCardBo;
 import com.boe.epd.scp.repository.entity.LabelEntity;
 import com.boe.epd.scp.repository.mapper.*;
 import lombok.extern.slf4j.Slf4j;
@@ -64,6 +65,8 @@ public class ApBroker extends AbstractBroker {
     @Resource
     private CardMapper cardMapper;
     private DefaultEventListenersRegistry eventListenersRegistry;
+    @Resource
+    private TemplateTypeMapper templateTypeMapper;
 
     /**
      * initialize ap report event listener
@@ -74,7 +77,7 @@ public class ApBroker extends AbstractBroker {
         eventListenersRegistry.register(RefreshCardResultType.OK, "RefreshCardResultUpdate", new RefreshCardResultUpdateListener(meetingMapper, conferenceCardsFlushMapper, conferenceRoomCardsFlushMapper));
         eventListenersRegistry.register(RefreshCardResultType.TIME_OUT, "RefreshCardResultUpdate", new RefreshCardResultUpdateListener(meetingMapper, conferenceCardsFlushMapper, conferenceRoomCardsFlushMapper));
         eventListenersRegistry.register(RefreshCardResultType.DOWNLOAD_ERROR, "RefreshCardResultUpdate", new RefreshCardResultUpdateListener(meetingMapper, conferenceCardsFlushMapper, conferenceRoomCardsFlushMapper));
-        eventListenersRegistry.register(RefreshCardResultType.NG, "RefreshCardRetry", new RefreshCardRetryListener(this, meetingMapper, conferenceCardsFlushMapper, conferenceRoomCardsFlushMapper));
+        eventListenersRegistry.register(RefreshCardResultType.NG, "RefreshCardRetry", new RefreshCardRetryListener(this, meetingMapper, conferenceCardsFlushMapper, conferenceRoomCardsFlushMapper, templateTypeMapper));
         eventListenersRegistry.register(RefreshCardResultType.RESPONSE, "RefreshCardResponse", new RefreshCardResponseListener(meetingMapper, conferenceCardsFlushMapper, conferenceRoomCardsFlushMapper));
         eventListenersRegistry.register(ReportType.AP, "ApReport", new ApReportEventListener(apMapper));
         eventListenersRegistry.register(ReportType.CARD, "CardReport", new CardReportEventListener(labelMapper, cardMapper));
@@ -100,101 +103,17 @@ public class ApBroker extends AbstractBroker {
     /**
      * refresh card picture
      *
-     * @param cardMac specified mac of refreshing card
-     * @param side    side of card for refreshing
+     * @param apMac      specified mac of ap for refreshing cards
+     * @param cardBoList specified mac of refreshing card list
+     * @param side       side of card for refreshing
+     * @param messageId  specified message id
      */
-    public void refreshCardPicture(String cardMac, String side) {
-        List<String> cardMacList = new ArrayList<>();
-        cardMacList.add(cardMac);
-        refreshCardPicture(cardMacList, side, () -> "r-" + side.toLowerCase() + "-" + System.currentTimeMillis());
-    }
-
-    /**
-     * refresh card picture
-     *
-     * @param cardMac            specified mac of refreshing card
-     * @param side               side of card for refreshing
-     * @param messageIdGenerator message id generator function
-     */
-    public void refreshCardPicture(String cardMac, String side, Supplier<String> messageIdGenerator) {
-        List<String> cardMacList = new ArrayList<>();
-        cardMacList.add(cardMac);
-        refreshCardPicture(cardMacList, side, messageIdGenerator);
-    }
-
-    /**
-     * refresh card picture
-     *
-     * @param apMac              specified mac of ap for refreshing cards
-     * @param cardMac            specified mac of refreshing card
-     * @param side               side of card for refreshing
-     * @param messageIdGenerator message id generator function
-     */
-    public void refreshCardPicture(String apMac, String cardMac, String side, Supplier<String> messageIdGenerator) {
-        List<String> cardMacList = new ArrayList<>();
-        cardMacList.add(cardMac);
-        refreshCardPicture(apMac, cardMacList, side, messageIdGenerator.get());
-    }
-
-    /**
-     * refresh card picture
-     *
-     * @param cardMacList specified mac of refreshing card list
-     * @param side        side of card for refreshing
-     */
-    public void refreshCardPicture(List<String> cardMacList, String side) {
-        refreshCardPicture(cardMacList, side, () -> "r-" + side + "-" + System.currentTimeMillis());
-    }
-
-    /**
-     * refresh card picture
-     *
-     * @param cardMacList        specified mac of refreshing card list
-     * @param side               side of card for refreshing
-     * @param messageIdGenerator message id generator function
-     */
-    public void refreshCardPicture(List<String> cardMacList, String side,
-                                   Supplier<String> messageIdGenerator) {
-        refreshCardPicture(cardMacList, side, messageIdGenerator.get());
-    }
-
-    /**
-     * refresh card picture
-     *
-     * @param cardMacList specified mac of refreshing card list
-     * @param side        side of card for refreshing
-     * @param messageId   specified message id
-     */
-    public void refreshCardPicture(List<String> cardMacList, String side, String messageId) {
-        //allocate ap for card refreshing
-        Map<String, List<LabelEntity>> apCardAllocation = apAllocator.allocate(cardMacList);
-        if (MapUtils.isEmpty(apCardAllocation)) {
-            log.warn("Cards cannot allocate aps : " + messageId);
-            return;
-        }
-        apCardAllocation.forEach((apMac, labelEntityList) -> {
-            List<String> cardMacs = new ArrayList<>();
-            for (LabelEntity labelEntity : labelEntityList) {
-                cardMacs.add(labelEntity.getImei());
-            }
-            refreshCardPicture(apMac, cardMacs, side, messageId);
-        });
-    }
-
-    /**
-     * refresh card picture
-     *
-     * @param apMac       specified mac of ap for refreshing cards
-     * @param cardMacList specified mac of refreshing card list
-     * @param side        side of card for refreshing
-     * @param messageId   specified message id
-     */
-    public void refreshCardPicture(String apMac, List<String> cardMacList, String side,
+    public void refreshCardPicture(String apMac, List<RefreshCardBo> cardBoList, String side,
                                    String messageId) {
         if (!MacUtils.isMac(apMac)) {
             throw new IllegalArgumentException("Ap mac is illegal : " + StringUtils.trimToEmpty(apMac));
         }
-        if (CollectionUtils.isEmpty(cardMacList)) {
+        if (CollectionUtils.isEmpty(cardBoList)) {
             throw new IllegalArgumentException("Card mac list not be null");
         }
         if (!"a,b,ab".contains(side.toLowerCase())) {
@@ -206,7 +125,7 @@ public class ApBroker extends AbstractBroker {
         Device device = new Device(MacUtils.format(apMac, true, " "), Device.Category.AP);
         RefreshCardPictureMessageEncoder encoder = new RefreshCardPictureMessageEncoder();
         //group cards, 6 cards per refreshing
-        int size = cardMacList.size();
+        int size = cardBoList.size();
         int group = (size - 1) / MAX_REFRESH_CARDS_PER_GROUP + 1;
         for (int i = 0; i < group; i++) {
             if (i > 0) {
@@ -215,7 +134,7 @@ public class ApBroker extends AbstractBroker {
                 } catch (InterruptedException ignored) {
                 }
             }
-            List<String> groupCardMacList = cardMacList.subList(i * MAX_REFRESH_CARDS_PER_GROUP,
+            List<RefreshCardBo> groupCardMacList = cardBoList.subList(i * MAX_REFRESH_CARDS_PER_GROUP,
                     Math.min((i + 1) * MAX_REFRESH_CARDS_PER_GROUP, size));
             RefreshCardPicturePayload update = RefreshCardPicturePayload.builder()
                     .targetMacList(groupCardMacList)

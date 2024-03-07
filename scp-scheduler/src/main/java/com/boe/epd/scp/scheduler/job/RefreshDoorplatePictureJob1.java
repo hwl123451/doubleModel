@@ -4,6 +4,8 @@ import com.boe.epd.scp.device.broker.ap.ApBroker;
 import com.boe.epd.scp.device.broker.util.MacUtils;
 import com.boe.epd.scp.device.broker.util.MessageUtils;
 import com.boe.epd.scp.image.engine.ConferenceRoomDoorplateImageGenerator;
+import com.boe.epd.scp.repository.bo.card.RefreshCardBo;
+import com.boe.epd.scp.repository.bo.template.TemplateTypeBo;
 import com.boe.epd.scp.repository.entity.*;
 import com.boe.epd.scp.repository.enums.CardRefreshStatusEnum;
 import com.boe.epd.scp.repository.mapper.*;
@@ -46,6 +48,8 @@ public class RefreshDoorplatePictureJob1 extends QuartzJobBean {
     private ConferenceRoomDoorplateImageGenerator conferenceRoomDoorplateImageGenerator;
     @Resource
     private ApBroker apBroker;
+    @Resource
+    private TemplateTypeMapper templateTypeMapper;
     @Resource
     private ConferenceRoomCardsFlushMapper conferenceRoomCardsFlushMapper;
     @Value("${application.bin-path}")
@@ -107,10 +111,14 @@ public class RefreshDoorplatePictureJob1 extends QuartzJobBean {
                         + MacUtils.format(doorplateEntity.getMac(), true, "") + File.separator
                         + "schedule" + File.separator + conferenceRoomId + "_" + conferenceId + ".bin";
                 try {
+                    TemplateTypeBo templateTypeBo = TemplateTypeBo.builder()
+                            .compressVer(0)
+                            .colorValue("[{\"name\":\"白色;White\",\"value\":-1},{\"name\":\"黑色;Black\",\"value\":-16777216},{\"name\":\"红色;Red\",\"value\":-65536}]")
+                            .build();
                     if (!conferenceRoomDoorplateImageGenerator.generate(templateSize, doorplateTemplateEntity.getBlocks(),
                             doorplateTemplateEntity.getUserId(), doorplateEntity,
                             conferenceRoomEntity, futureConferenceEntities, nextConferenceEntity,
-                            doorplateTemplateEntity.getPath(), imgPath)) {
+                            doorplateTemplateEntity.getPath(), imgPath, templateTypeBo)) {
                         log.warn("Failed to generate doorplate image file : " + doorplateEntity.getMac());
                     }
                 } catch (Exception ex) {
@@ -131,6 +139,7 @@ public class RefreshDoorplatePictureJob1 extends QuartzJobBean {
                 log.warn("Generate card doorplate picture task stopped : conference room not bound ap, conference room id : " + conferenceRoomId);
                 return;
             }
+            List<TemplateTypeBo> templateTypeBoList = templateTypeMapper.list();
             String side = "ab";
             String messageId = side + "-" + System.currentTimeMillis() / 1000;
             AtomicInteger index = new AtomicInteger();
@@ -139,40 +148,47 @@ public class RefreshDoorplatePictureJob1 extends QuartzJobBean {
                     log.warn("Failed to generate cards image file : ap not found cards");
                     return;
                 }
-                List<String> cardMacs = new ArrayList<>(labelEntities.size());
+                List<RefreshCardBo> cardBos = new ArrayList<>(labelEntities.size());
+                Map<String, LabelEntity> labelEntityMap = new HashMap<>(labelEntities.size());
                 for (LabelEntity labelEntity : labelEntities) {
-                    cardMacs.add(labelEntity.getImei());
+                    cardBos.add(RefreshCardBo.builder().mac(labelEntity.getImei()).cardType(labelEntity.getScreenType()).build());
+                    labelEntityMap.put(labelEntity.getImei(), labelEntity);
                 }
                 try {
                     String serId = apCardAllcation.size() == 1 ?
                             "sd-" + messageId : "sd" + MessageUtils.getMsgPrefix(index.getAndIncrement()) + "-" + messageId;
-                    List<String> finalCardMacList = new ArrayList<>(cardMacs);
+                    List<RefreshCardBo> finalCardBoList = new ArrayList<>(cardBos);
                     //generate bin files
-                    cardMacs.forEach(cardMac -> {
+                    cardBos.forEach(cardBo -> {
+                        String cardMac = cardBo.getMac();
+                        LabelEntity labelEntity = labelEntityMap.get(cardMac);
+                        String cardType = labelEntity.getScreenType();
+                        TemplateTypeBo templateTypeBo = templateTypeBoList.stream().filter(o -> o.getCardType().equals(cardType)).findFirst().orElse(null);
+                        cardBo.setPackLen(templateTypeBo == null ? 0 : templateTypeBo.getPackLen());
                         if (!conferenceRoomDoorplateImageGenerator.generate(templateSize,
                                 doorplateTemplateEntity.getBlocks(), doorplateTemplateEntity.getUserId(),
                                 macEntityMap.get(cardMac), conferenceRoomEntity, futureConferenceEntities, nextConferenceEntity,
                                 doorplateTemplateEntity.getPath(),
-                                binPath + File.separator + MacUtils.format(cardMac, true, "") + ".bin")) {
-                            finalCardMacList.remove(cardMac);
+                                binPath + File.separator + MacUtils.format(cardMac, true, "") + ".bin", templateTypeBo)) {
+                            finalCardBoList.remove(cardBo);
                             log.warn("Failed to generate card image file : " + cardMac);
                         }
                     });
-                    if (CollectionUtils.isEmpty(finalCardMacList)) {
+                    if (CollectionUtils.isEmpty(finalCardBoList)) {
                         StringBuilder builder = new StringBuilder();
-                        cardMacs.forEach(cardMac -> builder.append(cardMac).append(" "));
+                        cardBos.forEach(cardBo -> builder.append(cardBo.getMac()).append(" "));
                         log.warn("Failed to generate card image files : " + builder);
                         return;
                     }
-                    List<ConferenceRoomCardsFlushEntity> entities = finalCardMacList.stream().map(cardMac -> ConferenceRoomCardsFlushEntity.builder()
-                            .conferenceRoomId(conferenceRoomId).conferenceId(conferenceId).cardMac(cardMac).serId(serId).status(CardRefreshStatusEnum.START.getStatus())
-                            .createTime(LocalDateTime.now()).build()).collect(Collectors.toCollection(() -> new ArrayList<>(cardMacs.size())));
+                    List<ConferenceRoomCardsFlushEntity> entities = finalCardBoList.stream().map(cardBo -> ConferenceRoomCardsFlushEntity.builder()
+                            .conferenceRoomId(conferenceRoomId).conferenceId(conferenceId).cardMac(cardBo.getMac()).serId(serId).status(CardRefreshStatusEnum.START.getStatus())
+                            .createTime(LocalDateTime.now()).build()).collect(Collectors.toCollection(() -> new ArrayList<>(cardBos.size())));
                     conferenceRoomCardsFlushMapper.insertList(entities);
-                    apBroker.refreshCardPicture(apMac, finalCardMacList, side, serId);
+                    apBroker.refreshCardPicture(apMac, finalCardBoList, side, serId);
                 } catch (Exception ex) {
                     StringBuilder builder = new StringBuilder();
                     builder.append("[");
-                    cardMacs.forEach(cardMac -> builder.append(cardMac).append(" "));
+                    cardBos.forEach(cardBo -> builder.append(cardBo.getMac()).append(" "));
                     builder.append("]");
                     log.error("Ap[" + apMac + "] refresh cards" + builder + " picture error", ex);
                 }

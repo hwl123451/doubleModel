@@ -16,24 +16,35 @@ public class ImageUtils {
 
     private enum CompressType {
         /**
+         * 不压缩
+         */
+        COMPRESS_NONE(0),
+        /**
          * 旧压缩算法
          */
-        COMPRESS_NAME_LZO,
+        COMPRESS_NAME_LZO(1),
         /**
          * 新压缩算法
          */
-        COMPRESS_NAME_LZ4;
+        COMPRESS_NAME_LZ4(2);
 
-        public static CompressType getInstance(String cardType) {
-            if (cardType == null) {
-                return COMPRESS_NAME_LZO;
-            }
-            for (String lzoType : LZO_TYPES) {
-                if (cardType.startsWith(lzoType)) {
-                    return COMPRESS_NAME_LZO;
+        private final Integer version;
+
+        CompressType(Integer version) {
+            this.version = version;
+        }
+
+        public Integer getVersion() {
+            return version;
+        }
+
+        public static CompressType getInstance(Integer version) {
+            for (CompressType value : values()) {
+                if (value.getVersion().equals(version)) {
+                    return value;
                 }
             }
-            return COMPRESS_NAME_LZ4;
+            return COMPRESS_NONE;
         }
     }
 
@@ -41,37 +52,36 @@ public class ImageUtils {
         /**
          * BWR
          */
-        COLOR_BWR,
+        COLOR_BWR("BWR"),
         /**
          * BWRY
          */
-        COLOR_BWRY,
+        COLOR_BWRY("BWRY"),
         /**
          * 7色
          */
-        COLOR_7;
+        COLOR_7("7-COLOR");
 
-        public static ColorType getInstance(String cardType) {
-            if (cardType == null) {
-                return COLOR_BWR;
-            }
-            for (String color7Type : COLOR_7_TYPES) {
-                if (cardType.equals(color7Type)) {
-                    return COLOR_7;
-                }
-            }
-            for (String colorBwryType : COLOR_BWRY_TYPES) {
-                if (cardType.equals(colorBwryType)) {
-                    return COLOR_BWRY;
+        private final String colorName;
+
+        ColorType(String colorName) {
+            this.colorName = colorName;
+        }
+
+        public String getColorName() {
+            return colorName;
+        }
+
+        public static ColorType getInstance(String colorName) {
+            for (ColorType value : values()) {
+                if (value.getColorName().equals(colorName)) {
+                    return value;
                 }
             }
             return COLOR_BWR;
         }
     }
 
-    private static final String[] LZO_TYPES = {"CA", "CB", "CC", "CY", "BLE"};
-    private static final String[] COLOR_7_TYPES = {"CK_074", "CM_074", "CK_040"};
-    private static final String[] COLOR_BWRY_TYPES = {"CK_073", "CM_073"};
 
     public static byte[] getImageBytes(BufferedImage bufferedImage, int mode) {
         if (bufferedImage == null) {
@@ -89,9 +99,13 @@ public class ImageUtils {
         }
     }
 
-    public static byte[] getCompressImage(BufferedImage bufferedImage, int mode, int packLen, TemplateTypeBo templateTypeBo) {
-        CompressType compressType = CompressType.getInstance(templateTypeBo.getCardType());
-        ColorType colorType = ColorType.getInstance(templateTypeBo.getCardType());
+    public static byte[] getCompressImage(BufferedImage bufferedImage, TemplateTypeBo templateTypeBo) {
+        Integer packLen = templateTypeBo.getPackLen();
+        Integer mode = templateTypeBo.getMode();
+        String colorName = templateTypeBo.getColorName();
+        ColorType colorType = ColorType.getInstance(colorName);
+        Integer compressVer = templateTypeBo.getCompressVer();
+        CompressType compressType = CompressType.getInstance(compressVer);
         byte[] imageBytes;
         switch (colorType) {
             case COLOR_7:
@@ -105,10 +119,14 @@ public class ImageUtils {
                 imageBytes = getImageBytes(bufferedImage, mode);
                 break;
         }
-        if (compressType == CompressType.COMPRESS_NAME_LZO) {
-            return ZipImageUtils.getZipImage(imageBytes, packLen);
+        switch (compressType) {
+            case COMPRESS_NAME_LZO:
+                return ZipImageUtils.getZipImage(imageBytes, packLen);
+            case COMPRESS_NAME_LZ4:
+                return ZipImageUtils.getZipImageLz4(imageBytes, packLen);
+            default:
+                return imageBytes;
         }
-        return ZipImageUtils.getZipImageLz4(imageBytes, packLen);
     }
 
     private static byte[] getImageBytesBwry(BufferedImage image, int mode) {

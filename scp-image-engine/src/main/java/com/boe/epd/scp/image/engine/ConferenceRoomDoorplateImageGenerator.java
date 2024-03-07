@@ -5,6 +5,7 @@ import com.boe.epd.scp.image.engine.block.dynamic.DoorplateDynamicSource;
 import com.boe.epd.scp.image.engine.block.dynamic.DynamicImageHandler;
 import com.boe.epd.scp.image.engine.block.dynamic.DynamicSource;
 import com.boe.epd.scp.image.engine.block.dynamic.DynamicTextHandler;
+import com.boe.epd.scp.repository.bo.template.TemplateTypeBo;
 import com.boe.epd.scp.repository.entity.CardEntity;
 import com.boe.epd.scp.repository.entity.ConferenceEntity;
 import com.boe.epd.scp.repository.entity.ConferenceRoomEntity;
@@ -49,7 +50,7 @@ public class ConferenceRoomDoorplateImageGenerator extends StandardImageGenerato
     public <T> boolean generate(Integer templateSize, String templateBlocks, String templateOwner,
                                 T doorplateEntity, ConferenceRoomEntity conferenceRoomEntity,
                                 List<ConferenceEntity> conferenceEntities, ConferenceEntity nextConference,
-                                String bgImgName, String imgPath) {
+                                String bgImgName, String imgPath, TemplateTypeBo templateTypeBo) {
         try {
             if (doorplateEntity == null) {
                 log.warn("Doorplate must not be null");
@@ -74,7 +75,7 @@ public class ConferenceRoomDoorplateImageGenerator extends StandardImageGenerato
             List<Block> blocks = blockParser.parseFromBlockJson(templateBlocks, bgImgName);
             return generate(templateSize, templateOwner,
                     blocks, doorplateEntity, conferenceRoomEntity, conferenceEntities, nextConference,
-                    new File(imgPath));
+                    new File(imgPath), templateTypeBo);
         } catch (Exception ex) {
             log.error("Generate conference room doorplate image error", ex);
         }
@@ -98,7 +99,7 @@ public class ConferenceRoomDoorplateImageGenerator extends StandardImageGenerato
     public <T> boolean generate(Integer templateSize, String templateOwner, List<Block> blocks,
                                 T doorplateEntity, ConferenceRoomEntity conferenceRoomEntity,
                                 List<ConferenceEntity> conferenceEntities, ConferenceEntity nextConference,
-                                File binFile) {
+                                File binFile, TemplateTypeBo templateTypeBo) {
         try {
             if (doorplateEntity == null) {
                 log.warn("Doorplate must not be null");
@@ -165,7 +166,7 @@ public class ConferenceRoomDoorplateImageGenerator extends StandardImageGenerato
                 }
             }
             EpdCategory category = doorplateEntity instanceof CardEntity ? EpdCategory.BLUETOOTH : EpdCategory.WIFI;
-            imageEngine.generateImageBinFile(bgBlock, subBlocks, templateSize, binFile, category,null);
+            imageEngine.generateImageBinFile(bgBlock, subBlocks, templateSize, binFile, category, templateTypeBo);
             return true;
         } catch (Exception ex) {
             log.error("Generate conference room doorplate image error", ex);

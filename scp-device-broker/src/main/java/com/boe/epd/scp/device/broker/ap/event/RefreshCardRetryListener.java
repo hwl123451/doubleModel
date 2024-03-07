@@ -6,6 +6,8 @@ import com.boe.epd.scp.device.broker.ap.ApUplinkMessageObject;
 import com.boe.epd.scp.device.broker.ap.RefreshCardPictureResultExtend;
 import com.boe.epd.scp.device.broker.util.MacUtils;
 import com.boe.epd.scp.device.broker.util.MessageUtils;
+import com.boe.epd.scp.repository.bo.card.RefreshCardBo;
+import com.boe.epd.scp.repository.bo.template.TemplateTypeBo;
 import com.boe.epd.scp.repository.entity.ConferenceCardsFlushEntity;
 import com.boe.epd.scp.repository.entity.ConferenceRoomCardsFlushEntity;
 import com.boe.epd.scp.repository.entity.LabelEntity;
@@ -14,15 +16,15 @@ import com.boe.epd.scp.repository.enums.CardRefreshStatusEnum;
 import com.boe.epd.scp.repository.mapper.ConferenceCardsFlushMapper;
 import com.boe.epd.scp.repository.mapper.ConferenceRoomCardsFlushMapper;
 import com.boe.epd.scp.repository.mapper.MeetingMapper;
+import com.boe.epd.scp.repository.mapper.TemplateTypeMapper;
 import com.boe.epd.scp.repository.qo.MeetingCardsQo;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * @author Mao Zongxin
@@ -35,15 +37,18 @@ public class RefreshCardRetryListener implements RefreshCardResultEventListener<
     private final MeetingMapper meetingMapper;
     private final ConferenceCardsFlushMapper conferenceCardsFlushMapper;
     private final ConferenceRoomCardsFlushMapper conferenceRoomCardsFlushMapper;
+    private final TemplateTypeMapper templateTypeMapper;
 
     public RefreshCardRetryListener(ApBroker apBroker,
                                     MeetingMapper meetingMapper,
                                     ConferenceCardsFlushMapper conferenceCardsFlushMapper,
-                                    ConferenceRoomCardsFlushMapper conferenceRoomCardsFlushMapper) {
+                                    ConferenceRoomCardsFlushMapper conferenceRoomCardsFlushMapper,
+                                    TemplateTypeMapper templateTypeMapper) {
         this.apBroker = apBroker;
         this.meetingMapper = meetingMapper;
         this.conferenceCardsFlushMapper = conferenceCardsFlushMapper;
         this.conferenceRoomCardsFlushMapper = conferenceRoomCardsFlushMapper;
+        this.templateTypeMapper = templateTypeMapper;
     }
 
     @Override
@@ -91,9 +96,7 @@ public class RefreshCardRetryListener implements RefreshCardResultEventListener<
             //retry
             entity.setStatus(CardRefreshStatusEnum.RETRY.getStatus());
             conferenceCardsFlushMapper.updateStatusByCardMacSerId(entity);
-            List<String> cardMacList = new ArrayList<>();
-            cardMacList.add(cardMac);
-            Map<String, List<LabelEntity>> apCardAllocation = apBroker.getApAllocation(cardMacList);
+            Map<String, List<LabelEntity>> apCardAllocation = apBroker.getApAllocation(new ArrayList<>(Collections.singleton(cardMac)));
             if (MapUtils.isEmpty(apCardAllocation)) {
                 //no avaliable ap, update status - > ng
                 entity.setStatus(CardRefreshStatusEnum.NG.getStatus());
@@ -101,8 +104,13 @@ public class RefreshCardRetryListener implements RefreshCardResultEventListener<
                 log.info("No avaliable ap, retry refresh card picture failed : " + cardMac + ", ser id : " + serId);
                 return;
             }
+            LabelEntity labelEntity = apCardAllocation.values().iterator().next().get(0);
+            String cardType = labelEntity.getScreenType();
             String apMac = apCardAllocation.keySet().iterator().next();
-            apBroker.refreshCardPicture(MacUtils.format(apMac, true, " "), cardMacList,
+            TemplateTypeBo templateTypeBo = templateTypeMapper.selectByCardType(cardType);
+            int packLen = templateTypeBo == null ? 0 : templateTypeBo.getPackLen();
+            RefreshCardBo cardBo = RefreshCardBo.builder().mac(cardMac).cardType(cardType).packLen(packLen).build();
+            apBroker.refreshCardPicture(MacUtils.format(apMac, true, " "), Collections.singletonList(cardBo),
                     infos[1].toLowerCase(), serId);
             log.info("Retry to refresh card picture : " + cardMac + ", ser id : " + serId);
         } else if (CardRefreshStatusEnum.RETRY.getStatus().equalsIgnoreCase(entity.getStatus())) {
@@ -137,8 +145,13 @@ public class RefreshCardRetryListener implements RefreshCardResultEventListener<
                 log.info("No avaliable ap, retry to refresh card doorplate picture failed : " + cardMac + ", ser id : " + serId);
                 return;
             }
+            LabelEntity labelEntity = apCardAllocation.values().iterator().next().get(0);
+            String cardType = labelEntity.getScreenType();
             String apMac = apCardAllocation.keySet().iterator().next();
-            apBroker.refreshCardPicture(MacUtils.format(apMac, true, " "), cardMacList,
+            TemplateTypeBo templateTypeBo = templateTypeMapper.selectByCardType(cardType);
+            int packLen = templateTypeBo == null ? 0 : templateTypeBo.getPackLen();
+            RefreshCardBo cardBo = RefreshCardBo.builder().mac(cardMac).cardType(cardType).packLen(packLen).build();
+            apBroker.refreshCardPicture(MacUtils.format(apMac, true, " "), Collections.singletonList(cardBo),
                     infos[1].toLowerCase(), serId);
             log.info("Retry to refresh card doorplate picture : " + cardMac + ", ser id : " + serId);
         } else if (CardRefreshStatusEnum.RETRY.getStatus().equalsIgnoreCase(entity.getStatus())) {
@@ -179,8 +192,13 @@ public class RefreshCardRetryListener implements RefreshCardResultEventListener<
                 log.info("No avaliable ap, retry to refresh card picture failed : " + entity.getCardMac() + ", ser id : " + serId);
                 return;
             }
+            LabelEntity labelEntity = apCardAllocation.values().iterator().next().get(0);
+            String cardType = labelEntity.getScreenType();
             String apMac = apCardAllocation.keySet().iterator().next();
-            apBroker.refreshCardPicture(MacUtils.format(apMac, true, " "), cardMacList,
+            TemplateTypeBo templateTypeBo = templateTypeMapper.selectByCardType(cardType);
+            int packLen = templateTypeBo == null ? 0 : templateTypeBo.getPackLen();
+            RefreshCardBo cardBo = RefreshCardBo.builder().mac(cardMac).cardType(cardType).packLen(packLen).build();
+            apBroker.refreshCardPicture(MacUtils.format(apMac, true, " "), Collections.singletonList(cardBo),
                     infos[1].toLowerCase(), serId);
             log.info("Retry to refresh card picture : " + cardMac + ", ser id : " + serId);
         } else if (CardRefreshStatusEnum.RETRY.getStatus().equalsIgnoreCase(entity.getStatus())) {

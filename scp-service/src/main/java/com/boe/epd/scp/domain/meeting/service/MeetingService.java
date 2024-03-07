@@ -17,6 +17,7 @@ import com.boe.epd.scp.image.engine.StandardImageGenerator;
 import com.boe.epd.scp.infrastructure.interceptor.RequestHeaderContextHolder;
 import com.boe.epd.scp.infrastructure.util.Sequence;
 import com.boe.epd.scp.infrastructure.util.TemplateUtils;
+import com.boe.epd.scp.repository.bo.card.RefreshCardBo;
 import com.boe.epd.scp.repository.bo.meeting.MeetingTemplateBo;
 import com.boe.epd.scp.repository.bo.template.TemplateTypeBo;
 import com.boe.epd.scp.repository.entity.LabelEntity;
@@ -257,18 +258,19 @@ public class MeetingService {
             List<TemplateTypeBo> templateTypeBoList = templateTypeMapper.list();
             AtomicInteger index = new AtomicInteger();
             apCardAllocation.forEach((apMac, labelEntities) -> {
-                List<String> cardMacs = new ArrayList<>(labelEntities.size());
+                List<RefreshCardBo> cardBos = new ArrayList<>(labelEntities.size());
                 Map<String, LabelEntity> labelEntityMap = new HashMap<>(labelEntities.size());
                 for (LabelEntity labelEntity : labelEntities) {
-                    cardMacs.add(labelEntity.getImei());
+                    cardBos.add(RefreshCardBo.builder().mac(labelEntity.getImei()).cardType(labelEntity.getScreenType()).build());
                     labelEntityMap.put(labelEntity.getImei(), labelEntity);
                 }
                 try {
                     String serId = apCardAllocation.size() == 1 ?
                             "r-" + messageId : "r" + MessageUtils.getMsgPrefix(index.getAndIncrement()) + "-" + messageId;
                     cardEntity.setSerId(serId);
-                    List<String> finalCardMacList = new ArrayList<>(cardMacs);
-                    cardMacs.forEach(cardMac -> {
+                    List<RefreshCardBo> finalCardBoList = new ArrayList<>(cardBos);
+                    cardBos.forEach(cardBo -> {
+                        String cardMac = cardBo.getMac();
                         MeetingCardSync cardSync = cardMacSyncMap.get(cardMac);
                         if (cardSync == null) {
                             return;
@@ -276,6 +278,7 @@ public class MeetingService {
                         LabelEntity labelEntity = labelEntityMap.get(cardMac);
                         String cardType = labelEntity.getScreenType();
                         TemplateTypeBo templateTypeBo = templateTypeBoList.stream().filter(o -> o.getCardType().equals(cardType)).findFirst().orElse(null);
+                        cardBo.setPackLen(templateTypeBo == null ? 0 : templateTypeBo.getPackLen());
                         String screenType = cardSync.getScreenType();
                         Integer templateSize = screenType.contains("_") ?
                                 Integer.parseInt(screenType.split("_")[1]) : Integer.parseInt(screenType);
@@ -287,25 +290,25 @@ public class MeetingService {
                             cardEntity.setCardMac(cardMac);
                             cardEntity.setStatus(CardRefreshStatusEnum.NG.getStatus());
                             meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
-                            finalCardMacList.remove(cardMac);
-                            log.warn("Failed to generate card image file : " + cardMac);
+                            finalCardBoList.remove(cardBo);
+                            log.warn("Failed to generate card image file : " + cardBo);
                         } else {
                             cardEntity.setStatus(CardRefreshStatusEnum.START.getStatus());
                             cardEntity.setCardMac(cardMac);
                             meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
                         }
                     });
-                    if (CollectionUtils.isEmpty(finalCardMacList)) {
+                    if (CollectionUtils.isEmpty(finalCardBoList)) {
                         StringBuilder builder = new StringBuilder();
-                        cardMacs.forEach(cardMac -> builder.append(cardMac).append(" "));
+                        cardBos.forEach(cardBo -> builder.append(cardBo.getMac()).append(" "));
                         log.warn("Failed to generate card image files : " + builder);
                     } else {
-                        apBroker.refreshCardPicture(apMac, finalCardMacList, side, serId);
+                        apBroker.refreshCardPicture(apMac, finalCardBoList, side, serId);
                     }
                 } catch (Exception ex) {
                     StringBuilder builder = new StringBuilder();
                     builder.append("[");
-                    cardMacs.forEach(cardMac -> builder.append(cardMac).append(","));
+                    cardBos.forEach(cardBo -> builder.append(cardBo.getMac()).append(" "));
                     builder.append("]");
                     log.error("Ap[" + apMac + "] sync cards" + builder + " error", ex);
                 }

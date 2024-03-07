@@ -25,7 +25,24 @@ public interface TemplateTypeMapper {
             @Result(property = "colorName", column = "color_name"),
             @Result(property = "colorValue", column = "color_value"),
             @Result(property = "cardType", column = "card_type"),
+            @Result(property = "packLen", column = "pack_len"),
+            @Result(property = "compressVer", column = "compress_ver"),
     })
     @Select("select * from template_type")
     List<TemplateTypeBo> list();
+
+    @Results(value = {
+            @Result(property = "id", column = "id", id = true),
+            @Result(property = "screenType", column = "screen_type"),
+            @Result(property = "sizeName", column = "size_name"),
+            @Result(property = "width", column = "width"),
+            @Result(property = "height", column = "height"),
+            @Result(property = "colorName", column = "color_name"),
+            @Result(property = "colorValue", column = "color_value"),
+            @Result(property = "cardType", column = "card_type"),
+            @Result(property = "packLen", column = "pack_len"),
+            @Result(property = "compressVer", column = "compress_ver"),
+    })
+    @Select("select * from template_type where card_type = #{cardType}")
+    TemplateTypeBo selectByCardType(String cardType);
 }

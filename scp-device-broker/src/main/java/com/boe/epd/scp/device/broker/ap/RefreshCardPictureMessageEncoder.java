@@ -5,6 +5,7 @@ import com.boe.epd.scp.device.broker.Device;
 import com.boe.epd.scp.device.broker.message.AbstractDownlinkMessageEncoder;
 import com.boe.epd.scp.device.broker.util.MacUtils;
 import com.boe.epd.scp.device.broker.util.MessageUtils;
+import com.boe.epd.scp.repository.bo.card.RefreshCardBo;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
@@ -29,15 +30,18 @@ public class RefreshCardPictureMessageEncoder extends AbstractDownlinkMessageEnc
         JSONObject input = new JSONObject();
         extend.put("input", input);
         input.put("coord", "ff");
-        List<String> cardMacList = payload.getTargetMacList();
+        List<RefreshCardBo> cardBoList = payload.getTargetMacList();
         String side = payload.getSide();
         StringBuilder cardBuilder = new StringBuilder();
-        for (String cardMac : cardMacList) {
+        for (RefreshCardBo cardBo : cardBoList) {
             if (cardBuilder.length() > 0) {
                 cardBuilder.append(" ");
             }
-            cardBuilder.append(MacUtils.format(cardMac, false, " "))
-                    .append(" ").append(MessageUtils.getCardType(side)).append(" 00 00 00");
+            Integer packLen = cardBo.getPackLen();
+            String packInfo = packLen == null ? " 00 00 00 " :
+                    " 00 " + Integer.toHexString(packLen >> 8 & 0xFF).toUpperCase() + " " + Integer.toHexString(packLen & 0xFF).toUpperCase() + " ";
+            cardBuilder.append(MacUtils.format(cardBo.getMac(), false, " "))
+                    .append(" ").append(MessageUtils.getCardType(side)).append(packInfo);
         }
         input.put("pricetag_mac", cardBuilder.toString());
         input.put("ap_mac", MacUtils.format(device.getId(), true, " "));
@@ -45,7 +49,7 @@ public class RefreshCardPictureMessageEncoder extends AbstractDownlinkMessageEnc
         input.put("work_mode", 1);
         input.put("now", nowSec);
         input.put("start", nowSec);
-        input.put("end", nowSec + cardMacList.size() * 60L);
+        input.put("end", nowSec + cardBoList.size() * 60L);
         input.put("light", true);
         input.put("freq", 2);
         input.put("picture_path", payload.getPictureUrl());

@@ -1,5 +1,6 @@
 package com.boe.epd.scp.device.broker.ap;
 
+import com.boe.epd.scp.repository.bo.card.RefreshCardBo;
 import lombok.*;
 
 import java.util.List;
@@ -14,7 +15,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class RefreshCardPicturePayload {
-    private List<String> targetMacList;
+    private List<RefreshCardBo> targetMacList;
     private String side;
     private String pictureUrl;
 }

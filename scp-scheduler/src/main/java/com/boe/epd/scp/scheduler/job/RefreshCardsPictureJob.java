@@ -6,6 +6,7 @@ import com.boe.epd.scp.device.broker.util.MessageUtils;
 import com.boe.epd.scp.image.engine.EpdCategory;
 import com.boe.epd.scp.image.engine.StandardImageGenerator;
 import com.boe.epd.scp.repository.bo.card.IdMacBo;
+import com.boe.epd.scp.repository.bo.card.RefreshCardBo;
 import com.boe.epd.scp.repository.bo.template.TemplateTypeBo;
 import com.boe.epd.scp.repository.entity.ConferenceCardsEntity;
 import com.boe.epd.scp.repository.entity.ConferenceCardsFlushEntity;
@@ -106,44 +107,46 @@ public class RefreshCardsPictureJob extends QuartzJobBean {
                 log.warn("Failed to generate cards image file : ap not found cards");
                 return;
             }
-            List<String> cardMacs = new ArrayList<>(labelEntities.size());
+            List<RefreshCardBo> cardBos = new ArrayList<>(labelEntities.size());
             Map<String, LabelEntity> labelEntityMap = new HashMap<>(labelEntities.size());
             for (LabelEntity labelEntity : labelEntities) {
-                cardMacs.add(labelEntity.getImei());
+                cardBos.add(RefreshCardBo.builder().mac(labelEntity.getImei()).cardType(labelEntity.getScreenType()).build());
                 labelEntityMap.put(labelEntity.getImei(), labelEntity);
             }
             try {
                 String serId = apCardAllcation.size() == 1 ?
                         "sc-" + messageId : "sc" + MessageUtils.getMsgPrefix(index.getAndIncrement()) + "-" + messageId;
-                List<String> finalCardMacList = new ArrayList<>(cardMacs);
+                List<RefreshCardBo> finalCardBoList = new ArrayList<>(cardBos);
                 //generate bin files
-                cardMacs.forEach(cardMac -> {
+                cardBos.forEach(cardBo -> {
+                    String cardMac = cardBo.getMac();
                     LabelEntity labelEntity = labelEntityMap.get(cardMac);
                     String cardType = labelEntity.getScreenType();
                     TemplateTypeBo templateTypeBo = templateTypeBoList.stream().filter(o -> o.getCardType().equals(cardType)).findFirst().orElse(null);
+                    cardBo.setPackLen(templateTypeBo == null ? 0 : templateTypeBo.getPackLen());
                     if (!standardImageGenerator.generateFromTemplate(templateSize, templateEntity.getBlocks(), templateEntity.getUserId(),
                             macConferenceCardsMap.get(cardMac).getStringBlocks(), templateEntity.getPath(),
                             binPath + File.separator + MacUtils.format(cardMac, true, "") + ".bin",
                             EpdCategory.BLUETOOTH, templateTypeBo)) {
-                        finalCardMacList.remove(cardMac);
+                        finalCardBoList.remove(cardBo);
                         log.warn("Failed to generate card image file : " + cardMac);
                     }
                 });
-                if (CollectionUtils.isEmpty(finalCardMacList)) {
+                if (CollectionUtils.isEmpty(finalCardBoList)) {
                     StringBuilder builder = new StringBuilder();
-                    cardMacs.forEach(cardMac -> builder.append(cardMac).append(" "));
+                    cardBos.forEach(cardMac -> builder.append(cardMac).append(" "));
                     log.warn("Failed to generate card image files : " + builder);
                     return;
                 }
-                List<ConferenceCardsFlushEntity> entities = finalCardMacList.stream().map(cardMac -> ConferenceCardsFlushEntity.builder()
-                        .conferenceId(conferenceId).cardMac(cardMac).serId(serId).status(CardRefreshStatusEnum.START.getStatus())
-                        .createTime(LocalDateTime.now()).build()).collect(Collectors.toCollection(() -> new ArrayList<>(cardMacs.size())));
+                List<ConferenceCardsFlushEntity> entities = finalCardBoList.stream().map(cardBo -> ConferenceCardsFlushEntity.builder()
+                        .conferenceId(conferenceId).cardMac(cardBo.getMac()).serId(serId).status(CardRefreshStatusEnum.START.getStatus())
+                        .createTime(LocalDateTime.now()).build()).collect(Collectors.toCollection(() -> new ArrayList<>(cardBos.size())));
                 conferenceCardsFlushMapper.insertList(entities);
-                apBroker.refreshCardPicture(apMac, finalCardMacList, side, serId);
+                apBroker.refreshCardPicture(apMac, finalCardBoList, side, serId);
             } catch (Exception ex) {
                 StringBuilder builder = new StringBuilder();
                 builder.append("[");
-                cardMacs.forEach(cardMac -> builder.append(cardMac).append(","));
+                cardBos.forEach(cardBo -> builder.append(cardBo.getMac()).append(" "));
                 builder.append("]");
                 log.error("Ap[" + apMac + "] refresh cards" + builder + " picture error", ex);
             }

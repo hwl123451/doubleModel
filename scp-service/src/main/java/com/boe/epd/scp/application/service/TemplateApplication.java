@@ -75,6 +75,17 @@ public class TemplateApplication {
         return templateTypeService.list();
     }
 
+    private String getColorValue(String colorName) {
+        if (colorName == null) {
+            return null;
+        }
+        return templateTypeService.list().stream()
+                .filter(type -> type.getColorName().equals(colorName))
+                .map(TemplateTypeDto::getColorValue)
+                .findFirst()
+                .orElse(null);
+    }
+
     @Transactional(rollbackFor = Exception.class)
     public String add(TemplateCriteria criteria) {
         //处理screenType字段
@@ -82,26 +93,29 @@ public class TemplateApplication {
             criteria.setScreenType(SCREEN_PREFIX + criteria.getScreenType());
         }
         String id = templateService.add(criteria);
+        String colorValue = getColorValue(criteria.getColorName());
         fileService.copyBgToTemplate(criteria.getPath(), criteria.getUserId(), criteria.getIsShared() == 1,
-                criteria.getWidth(), criteria.getHeight(), id);
+                criteria.getWidth(), criteria.getHeight(), id, colorValue);
         return id;
     }
 
     @Transactional(rollbackFor = Exception.class)
     public void update(TemplateCriteria criteria) {
+        String templateId = criteria.getId();
         if (criteria.getIsUpdated()) {
+            TemplateDetailDto detail = templateService.detail(templateId);
+            String colorName = detail.getColorName();
+            String colorValue = getColorValue(colorName);
             PictureLibraryQo qo = PictureLibraryQo.builder().path(criteria.getPath()).build();
             if (pictureLibraryMapper.isExist(qo) != null) {
                 criteria.setPath(fileService.copyBgToTemplate(criteria.getPath(), criteria.getUserId(), criteria.getIsShared() == 1,
-                        criteria.getWidth(), criteria.getHeight(), criteria.getId()));
+                        criteria.getWidth(), criteria.getHeight(), templateId, colorValue));
             }
         }
         templateService.update(criteria);
-
         //cxh 更新模板后，要同步更新wifi刷新的模板预览图
-        String id = criteria.getId();
         String blocks = criteria.getBlocks();
-        doorplateService.updatePreviewPath(id, blocks);
+        doorplateService.updatePreviewPath(templateId, blocks);
     }
 
     @Transactional(rollbackFor = Exception.class)

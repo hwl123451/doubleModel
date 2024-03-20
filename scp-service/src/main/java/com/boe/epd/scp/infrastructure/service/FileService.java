@@ -1,5 +1,8 @@
 package com.boe.epd.scp.infrastructure.service;
 
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
 import com.boe.epd.scp.domain.common.BusinessException;
 import com.boe.epd.scp.image.engine.ImageEngine;
 import com.boe.epd.scp.infrastructure.config.file.UploadConfig;
@@ -16,11 +19,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.awt.*;
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.text.MessageFormat;
 import java.util.Base64;
+import java.util.stream.Collectors;
 
 /**
  * @Description: 文件上传
@@ -92,8 +97,8 @@ public class FileService {
         return path + fileName;
     }
 
-    private String generateFilePathDocument(String fileName,String lang) {
-        String path = uploadConfig.getDocumentPath() + File.separator+lang+File.separator;
+    private String generateFilePathDocument(String fileName, String lang) {
+        String path = uploadConfig.getDocumentPath() + File.separator + lang + File.separator;
         File dir = new File(path);
         if (!dir.exists()) {
             dir.mkdirs();
@@ -183,17 +188,17 @@ public class FileService {
         }
     }
 
-    public String copyBgToTemplate(String filename, String userId, boolean shareBg, int bgWidth, int bgHeight, String templateId) {
+    public String copyBgToTemplate(String filename, String userId, boolean shareBg, int bgWidth, int bgHeight, String templateId, String colorValue) {
         String srcPicPath = shareBg ? generateFilePathShareBg(filename) : generateFilePathUserBg(filename, userId == null ? RequestHeaderContextHolder.getUserId() : userId);
-        return copyBgToTemplate(srcPicPath, filename, bgWidth, bgHeight, templateId);
+        return copyBgToTemplate(srcPicPath, filename, bgWidth, bgHeight, templateId, colorValue);
     }
 
-    public String copyBgToTemplate(String srcPath, String fileName, int bgWidth, int bgHeight, String templateId) {
+    public String copyBgToTemplate(String srcPath, String fileName, int bgWidth, int bgHeight, String templateId, String colorValue) {
         // 目标文件地址
         String destFileName = templateId + "-" + fileName;
         String desPicPath = generateFilePathBg(destFileName, RequestHeaderContextHolder.getUserId());
         try {
-            imageEngine.resizeImage(new File(srcPath), new File(desPicPath), bgHeight, bgWidth);
+            imageEngine.resizeImage(new File(srcPath), new File(desPicPath), bgHeight, bgWidth, colorValue);
             return destFileName;
         } catch (Exception e) {
             log.error(e.getMessage(), e);
@@ -279,7 +284,7 @@ public class FileService {
      *
      * @param file
      */
-    public String uploadDocument(MultipartFile file,String lang) {
+    public String uploadDocument(MultipartFile file, String lang) {
         String originalFilename = file.getOriginalFilename();
         if (StringUtils.isEmpty(originalFilename)) {
             throw new BusinessException(ResultCode.UPLOAD_FILE_TYPE_ERROR);
@@ -290,7 +295,7 @@ public class FileService {
             throw new BusinessException(ResultCode.UPLOAD_FILE_TYPE_ERROR);
         }
         try {
-            String path = generateFilePathDocument(originalFilename,lang);
+            String path = generateFilePathDocument(originalFilename, lang);
             write(path, file.getInputStream());
             return originalFilename;
         } catch (Exception e) {
@@ -299,8 +304,8 @@ public class FileService {
         }
     }
 
-    public void deleteDocument(String filename,String lang) {
-        String path = generateFilePathDocument(filename,lang);
+    public void deleteDocument(String filename, String lang) {
+        String path = generateFilePathDocument(filename, lang);
         try {
             Files.delete(Paths.get(path));
         } catch (IOException e) {

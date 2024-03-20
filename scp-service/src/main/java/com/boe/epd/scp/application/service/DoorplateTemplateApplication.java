@@ -6,6 +6,7 @@ import com.boe.epd.scp.application.criteria.DoorplateTemplatePageCriteria;
 import com.boe.epd.scp.domain.authorization.AuthorizationDomainService;
 import com.boe.epd.scp.domain.common.BusinessException;
 import com.boe.epd.scp.domain.doorplatetemplate.service.DoorplateTemplateService;
+import com.boe.epd.scp.domain.template.service.TemplateTypeService;
 import com.boe.epd.scp.image.engine.block.Block;
 import com.boe.epd.scp.image.engine.block.BlockParser;
 import com.boe.epd.scp.image.engine.block.BlockType;
@@ -16,6 +17,7 @@ import com.boe.epd.scp.interfaces.rest.common.PageResponseDto;
 import com.boe.epd.scp.interfaces.rest.common.ResultCode;
 import com.boe.epd.scp.interfaces.rest.dto.DoorplateTemplateDetailDto;
 import com.boe.epd.scp.interfaces.rest.dto.DoorplateTemplateDto;
+import com.boe.epd.scp.interfaces.rest.dto.TemplateTypeDto;
 import com.boe.epd.scp.repository.entity.ConferenceRoomTemplateEntity;
 import com.boe.epd.scp.repository.entity.DoorplateTemplateEntity;
 import com.boe.epd.scp.repository.mapper.AuthorizationMapper;
@@ -65,13 +67,19 @@ public class DoorplateTemplateApplication {
     private BlockParser blockParser;
     @Autowired
     private PictureLibraryMapper pictureLibraryMapper;
-    private final static int MAX_CNT=50;
+    @Autowired
+    private TemplateTypeService templateTypeService;
+
+    private static final int MAX_CNT = 50;
+    private static final String DOORPLATE_COLOR_NAME = "BWR";
+
     @Transactional(rollbackFor = Exception.class)
     public int add(DoorplateTemplateCriteria criteria) {
         int id = doorplateTemplateService.add(criteria);
         doorplateTemplateMapper.updatePathById(id, id + "-" + criteria.getPath());
-        fileService.copyBgToTemplate(criteria.getPath(), criteria.getUserId(),criteria.getIsShared() == 1,
-                criteria.getWidth(), criteria.getHeight(), String.valueOf(id));
+        String colorValue = getColorValue();
+        fileService.copyBgToTemplate(criteria.getPath(), criteria.getUserId(), criteria.getIsShared() == 1,
+                criteria.getWidth(), criteria.getHeight(), String.valueOf(id), colorValue);
         return id;
     }
 
@@ -80,8 +88,9 @@ public class DoorplateTemplateApplication {
         if (criteria.getIsUpdated()) {
             PictureLibraryQo qo = PictureLibraryQo.builder().path(criteria.getPath()).build();
             if (pictureLibraryMapper.isExist(qo) != null) {
-                criteria.setPath(fileService.copyBgToTemplate(criteria.getPath(),criteria.getUserId(), criteria.getIsShared() == 1,
-                        criteria.getWidth(), criteria.getHeight(), String.valueOf(criteria.getId())));
+                String colorValue = getColorValue();
+                criteria.setPath(fileService.copyBgToTemplate(criteria.getPath(), criteria.getUserId(), criteria.getIsShared() == 1,
+                        criteria.getWidth(), criteria.getHeight(), String.valueOf(criteria.getId()), colorValue));
             }
         }
         doorplateTemplateService.update(criteria);
@@ -127,7 +136,7 @@ public class DoorplateTemplateApplication {
                     } else {
                         finalUserIds.addAll(userIds);
                     }
-                }else{
+                } else {
                     finalUserIds.add(userId);
                 }
             }
@@ -191,17 +200,26 @@ public class DoorplateTemplateApplication {
         userIds.add(RequestHeaderContextHolder.getUserId());
         return userIds;
     }
+
+    private String getColorValue() {
+        return templateTypeService.list().stream()
+                .filter(type -> type.getColorName().equals(DoorplateTemplateApplication.DOORPLATE_COLOR_NAME))
+                .map(TemplateTypeDto::getColorValue)
+                .findFirst()
+                .orElse(null);
+    }
+
     public boolean isExceed() {
-        String userId=RequestHeaderContextHolder.getUserId();
-        return doorplateTemplateMapper.count(userId)>=MAX_CNT;
+        String userId = RequestHeaderContextHolder.getUserId();
+        return doorplateTemplateMapper.count(userId) >= MAX_CNT;
     }
 
     public boolean share(String id) {
-        return doorplateTemplateMapper.share(id)>0;
+        return doorplateTemplateMapper.share(id) > 0;
     }
 
     public boolean unshare(String id) {
-        return doorplateTemplateMapper.unshare(id)>0;
+        return doorplateTemplateMapper.unshare(id) > 0;
     }
 
 }

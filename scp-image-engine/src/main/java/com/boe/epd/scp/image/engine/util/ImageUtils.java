@@ -109,7 +109,7 @@ public class ImageUtils {
         byte[] imageBytes;
         switch (colorType) {
             case COLOR_7:
-                imageBytes = getImageBytes7Color(bufferedImage, mode);
+                imageBytes = getImageBytesE6(bufferedImage, mode);
                 break;
             case COLOR_BWRY:
                 imageBytes = getImageBytesBwry(bufferedImage, mode);
@@ -149,6 +149,68 @@ public class ImageUtils {
             index++;
         }
         return rawData;
+    }
+
+    private static byte[] getImageBytesE6(BufferedImage image, int mode) {
+        int w = image.getWidth();
+        int h = image.getHeight();
+        int size = w * h;
+        byte[] rawData = new byte[size / 2];
+        int[] pixels = new int[size];
+        image.getRGB(0, 0, w, h, pixels, 0, w);
+
+        int index = 0;
+        for (int i = 0; i < size; i += 2) {
+            byte rgb1 = getE6Color(pixels[i]);
+            byte rgb2 = getE6Color(pixels[i + 1]);
+            rawData[index] = (byte) (rgb1 << 4 | rgb2);
+            index++;
+        }
+        return rawData;
+    }
+
+    private static byte getE6Color(int pixel) {
+        int r = (pixel & 0xff0000) >> 16;
+        int g = (pixel & 0xff00) >> 8;
+        int b = pixel & 0xff;
+
+        int rr = r * r;
+        int gg = g * g;
+        int bb = b * b;
+
+        int rr_ = (r - 255) * (r - 255);
+        int gg_ = (g - 255) * (g - 255);
+        int bb_ = (b - 255) * (b - 255);
+
+        int dWhite = rr_ + gg_ + bb_;
+        int dBlack = rr + gg + bb;
+        int dRed = rr_ + gg + bb;
+        int dGreen = rr + gg_ + bb;
+        int dBlue = rr + gg + bb_;
+        int dYellow = rr_ + gg_ + bb;
+
+        int[] colors = {dWhite, dBlack, dRed, dGreen, dBlue, dYellow};
+
+        int desColor = dWhite;
+        for (int color : colors) {
+            desColor = Math.min(desColor, color);
+        }
+
+        if (desColor == dBlack) {
+            return 0;
+        } else if (desColor == dWhite) {
+            return 1;
+        } else if (desColor == dGreen) {
+            return 6;
+        } else if (desColor == dBlue) {
+            return 5;
+        } else if (desColor == dRed) {
+            return 3;
+        } else if (desColor == dYellow) {
+            return 2;
+        } else {
+            return 0;
+        }
     }
 
     private static byte getRGB7Color(int pixel) {

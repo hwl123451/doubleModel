@@ -34,7 +34,7 @@ public class DitherImageUtil {
                 int bDiff = b - nearestColor.getBlue();
                 pixels[index] = nearestColor.getRGB();
 
-                int total = calculateSum(coefficients) * 50 / RandomUtil.randomInt(30, 50);
+                int total = calculateSum(coefficients) * 50 / RandomUtil.randomInt(36, 45);
 
                 int[] rightDiff = coefficients[0];
                 for (int i = 0; i < rightDiff.length; i++) {

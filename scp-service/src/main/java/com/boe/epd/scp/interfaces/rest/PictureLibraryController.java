@@ -1,5 +1,6 @@
 package com.boe.epd.scp.interfaces.rest;
 
+import com.boe.epd.scp.application.criteria.OptimizeImageCriteria;
 import com.boe.epd.scp.application.criteria.PictureLibraryCriteria;
 import com.boe.epd.scp.application.criteria.PictureLibraryPageCriteria;
 import com.boe.epd.scp.application.service.PictureLibraryApplication;
@@ -20,6 +21,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+
+import javax.servlet.http.HttpServletResponse;
 
 /**
  * @author panhong
@@ -100,4 +103,9 @@ public class PictureLibraryController {
         return ResultBody.ok().data(num);
     }
 
+    @ApiOperation("图片优化处理")
+    @PostMapping("/optimize")
+    public void optimizeImage(@RequestBody OptimizeImageCriteria criteria, HttpServletResponse response) {
+        pictureLibraryApplication.optimizeImage(criteria, response);
+    }
 }

@@ -1,9 +1,14 @@
 package com.boe.epd.scp.application.service;
 
+import ai.onnxruntime.OrtException;
+import com.alibaba.fastjson.JSON;
 import com.boe.epd.scp.application.assembler.PictureLibraryAssembler;
+import com.boe.epd.scp.application.criteria.OptimizeImageCriteria;
 import com.boe.epd.scp.application.criteria.PictureLibraryCriteria;
 import com.boe.epd.scp.application.criteria.PictureLibraryPageCriteria;
 import com.boe.epd.scp.domain.common.BusinessException;
+import com.boe.epd.scp.image.engine.ImageEngine;
+import com.boe.epd.scp.image.engine.ImageEngineException;
 import com.boe.epd.scp.infrastructure.interceptor.RequestHeaderContextHolder;
 import com.boe.epd.scp.infrastructure.service.FileService;
 import com.boe.epd.scp.interfaces.rest.common.PageResponseDto;
@@ -18,12 +23,22 @@ import com.github.pagehelper.PageInfo;
 import com.github.pagehelper.page.PageMethod;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.jboss.marshalling.ByteInputStream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.imageio.ImageIO;
+import javax.servlet.ServletOutputStream;
+import javax.servlet.http.HttpServletResponse;
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.net.URL;
 import java.time.LocalDateTime;
+import java.util.Base64;
 import java.util.List;
 
 /**
@@ -41,6 +56,9 @@ public class PictureLibraryApplication {
 
     @Autowired
     private PictureLibraryMapper pictureLibraryMapper;
+
+    @Autowired
+    private ImageEngine imageEngine;
 
 
     @Transactional(rollbackFor = Exception.class)
@@ -159,6 +177,30 @@ public class PictureLibraryApplication {
      */
     public int count() {
         return pictureLibraryMapper.count(RequestHeaderContextHolder.getUserId());
+    }
+
+    public void optimizeImage(OptimizeImageCriteria criteria, HttpServletResponse response) {
+        String image = criteria.getImage();
+        String colorValue = JSON.toJSONString(criteria.getColors());
+        BufferedImage src;
+        try {
+            if (image.startsWith("http")) {
+                src = ImageIO.read(new URL(image));
+            } else {
+                byte[] decode = Base64.getDecoder().decode(image);
+                ByteArrayInputStream inputStream = new ByteArrayInputStream(decode);
+                src = ImageIO.read(inputStream);
+                inputStream.close();
+            }
+            if (src != null) {
+                BufferedImage dst = imageEngine.optimizeImage(src, colorValue);
+                ServletOutputStream outputStream = response.getOutputStream();
+                ImageIO.write(dst, "png", outputStream);
+                outputStream.close();
+            }
+        } catch (IOException | OrtException e) {
+            log.error("optimize image error:", e);
+        }
     }
 
     private boolean isExist(Integer id, String name) {

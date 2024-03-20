@@ -123,7 +123,13 @@ public interface MeetingMapper {
             " and meeting_id = #{meetingId} " +
             "</if>" +
             "</where>" +
-            " order by create_time asc" +
+            " order by " +
+            "  ltrim(regexp_replace(card_name, '[0-9]',''))," +
+            "  regexp_substr(card_name, '[0-9]+',1,1)+0," +
+            "  regexp_substr(card_name, '[0-9]+',1,2)+0," +
+            "  regexp_substr(card_name, '[0-9]+',1,3)+0," +
+            "  regexp_substr(card_name, '[0-9]+',1,4)+0," +
+            "  regexp_substr(card_name, '[0-9]+',1,5)+0" +
             "</script>"
     )
     List<MeetingCardsEntity> listCards(MeetingCardsQo qo);

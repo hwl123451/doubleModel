@@ -1,5 +1,6 @@
 package com.boe.epd.scp.image.engine;
 
+import ai.onnxruntime.OrtException;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
@@ -7,18 +8,13 @@ import com.boe.epd.scp.image.engine.block.*;
 import com.boe.epd.scp.image.engine.draw.BlockDrawer;
 import com.boe.epd.scp.image.engine.util.DitherImageUtil;
 import com.boe.epd.scp.image.engine.util.ImageUtils;
+import com.boe.epd.scp.image.engine.util.SmartImage;
 import com.boe.epd.scp.repository.bo.template.TemplateTypeBo;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.io.FileUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.tensorflow.Session;
-import org.tensorflow.Tensor;
-import org.tensorflow.ndarray.FloatNdArray;
-import org.tensorflow.ndarray.NdArrays;
-import org.tensorflow.ndarray.Shape;
-import org.tensorflow.types.TFloat32;
 
 import javax.annotation.Resource;
 import javax.imageio.ImageIO;
@@ -50,8 +46,9 @@ public class ImageEngine {
     private BlockDrawer<BufferedImageBlock> logoBlockDrawer;
     @Resource
     private BlockDrawer<TableBlock> tableBlockDrawer;
+
     @Resource
-    TfRunnerProvider tfRunnerProvider;
+    private SmartImage smartImage;
 
     /**
      * fill blocks and generate bin file
@@ -73,7 +70,7 @@ public class ImageEngine {
         }
         //fill blocks and generate new image
 
-        BufferedImage image = generateImage(bgBlock, subBlocks, templateTypeBo);
+        BufferedImage image = generateImage(bgBlock, subBlocks);
         if (image == null) {
             throw new ImageEngineException("Failed to generate image");
         }
@@ -110,19 +107,11 @@ public class ImageEngine {
      * @throws ImageEngineException exception thrown by image engine
      */
     public BufferedImage generateImage(BufferedImageBlock bgBlock,
-                                       List<Block> subBlocks, TemplateTypeBo templateTypeBo) throws ImageEngineException {
+                                       List<Block> subBlocks) throws ImageEngineException {
         BufferedImage img = null;
         try {
             BufferedImage bgImage = bgBlock.getBufferedImage();
-            boolean needDither = needDither(bgImage);
-            if (needDither) {
-                String colorValue = templateTypeBo.getColorValue();
-                JSONArray jsonArray = JSON.parseArray(colorValue);
-                Color[] palette = jsonArray.stream().map(o -> ((JSONObject) o).getInteger("value")).map(Color::new).collect(Collectors.toList()).toArray(new Color[]{});
-                img = DitherImageUtil.ditherImage(bgImage, palette);
-            } else {
-                img = copy(bgImage);
-            }
+            img = copy(bgImage);
             if (CollectionUtils.isEmpty(subBlocks)) {
                 return img;
             }
@@ -143,45 +132,6 @@ public class ImageEngine {
         return img;
     }
 
-    private boolean needDither(BufferedImage image) {
-        BufferedImage resize = resizeImage(image);
-        Session.Runner runner = tfRunnerProvider.getBinaryRunner();
-        int width = resize.getWidth();
-        int height = resize.getHeight();
-        FloatNdArray floatNdArray = NdArrays.ofFloats(org.tensorflow.ndarray.Shape.of(1, 160, 160, 3));
-        FloatNdArray floatNdArray1 = NdArrays.ofFloats(org.tensorflow.ndarray.Shape.of(160, 160, 3));
-        for (int i = 0; i < height; i++) {
-            FloatNdArray floatNdArray2 = NdArrays.ofFloats(org.tensorflow.ndarray.Shape.of(160, 3));
-            for (int j = 0; j < width; j++) {
-                int rgb = resize.getRGB(j, i);
-                int rx = (rgb & 0xff0000) >> 16;
-                int gx = (rgb & 0xff00) >> 8;
-                int bx = (rgb & 0xff);
-                FloatNdArray floatNdArray3 = NdArrays.ofFloats(Shape.of(3));
-                floatNdArray3.setFloat(rx * 1f / 255, 0);
-                floatNdArray3.setFloat(gx * 1f / 255, 1);
-                floatNdArray3.setFloat(bx * 1f / 255, 2);
-                floatNdArray2.set(floatNdArray3, j);
-            }
-            floatNdArray1.set(floatNdArray2, i);
-        }
-        floatNdArray.set(floatNdArray1, 0);
-        Tensor<TFloat32> x = TFloat32.tensorOf(floatNdArray);
-        Tensor y = runner
-                .feed("serving_default_conv2d_input:0", x)
-                .fetch("StatefulPartitionedCall:0")
-                .run()
-                .get(0);
-        return y.rawData().asFloats().getFloat(0) > 0.5;
-    }
-
-    private BufferedImage resizeImage(BufferedImage image) {
-        BufferedImage bufferedImage = new BufferedImage(160, 160, BufferedImage.TYPE_INT_RGB);
-        Graphics graphics = bufferedImage.getGraphics();
-        graphics.drawImage(image, 0, 0, 160, 160, null);
-        graphics.dispose();
-        return bufferedImage;
-    }
 
     /**
      * generate bin file for image
@@ -197,10 +147,11 @@ public class ImageEngine {
         }
     }
 
-    public void resizeImage(File source, File target, Integer height, Integer width) throws ImageEngineException {
+    public void resizeImage(File source, File target, Integer height, Integer width, String colorValue) throws ImageEngineException {
         try (FileOutputStream stream = new FileOutputStream(target)) {
             BufferedImage sourceImg = ImageIO.read(source);
             BufferedImage targetImg = copy(sourceImg, width, height);
+            targetImg = optimizeImage(targetImg, colorValue);
             String format = target.getName().contains(".") ?
                     target.getName().substring(target.getName().lastIndexOf(".") + 1) :
                     DEFAULT_IMAGE_FORMAT;
@@ -209,6 +160,16 @@ public class ImageEngine {
             log.error("Resize image error", e);
             throw new ImageEngineException(e);
         }
+    }
+
+    public BufferedImage optimizeImage(BufferedImage src, String colorValue) throws OrtException {
+        if (colorValue == null || !smartImage.needDither(src)) {
+            return src;
+        }
+        JSONArray jsonArray = JSON.parseArray(colorValue);
+        Color[] palette = jsonArray.stream().map(o -> ((JSONObject) o).getInteger("value")).map(Color::new).collect(Collectors.toList()).toArray(new Color[]{});
+        BufferedImage image = smartImage.segmentImage(src, palette);
+        return DitherImageUtil.ditherImage(image, palette);
     }
 
     private BufferedImage copy(BufferedImage src) {

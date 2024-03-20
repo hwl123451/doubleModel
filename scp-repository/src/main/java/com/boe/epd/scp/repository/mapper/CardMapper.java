@@ -30,6 +30,7 @@ public interface CardMapper {
 
     @Update("update card set status = #{status} where mac = #{mac}")
     int updateStatusByMac(String mac, String status);
+
     @Update("<script>" +
             "update card " +
             "<set>" +
@@ -81,7 +82,13 @@ public interface CardMapper {
             " and l.report_time &lt; DATE_SUB(NOW(), interval 15 minute)" +
             "</if>" +
             "</where>" +
-            " order by c.create_time asc " +
+            " order by " +
+            "  ltrim(regexp_replace(c.name, '[0-9]',''))," +
+            "  regexp_substr(c.name, '[0-9]+',1,1)+0," +
+            "  regexp_substr(c.name, '[0-9]+',1,2)+0," +
+            "  regexp_substr(c.name, '[0-9]+',1,3)+0," +
+            "  regexp_substr(c.name, '[0-9]+',1,4)+0," +
+            "  regexp_substr(c.name, '[0-9]+',1,5)+0" +
             "</script>"
     )
     List<CardAllBo> list(CardQo qo);
@@ -144,7 +151,13 @@ public interface CardMapper {
             " and c.mac like concat('%', #{mac,jdbcType=VARCHAR}, '%') " +
             "</if>" +
             "</where>" +
-            " order by c.create_time asc " +
+            " order by " +
+            "  ltrim(regexp_replace(c.name, '[0-9]',''))," +
+            "  regexp_substr(c.name, '[0-9]+',1,1)+0," +
+            "  regexp_substr(c.name, '[0-9]+',1,2)+0," +
+            "  regexp_substr(c.name, '[0-9]+',1,3)+0," +
+            "  regexp_substr(c.name, '[0-9]+',1,4)+0," +
+            "  regexp_substr(c.name, '[0-9]+',1,5)+0" +
             "</script>"
     )
     List<CardAllBo> listConference(CardQo qo);
@@ -193,7 +206,13 @@ public interface CardMapper {
     int deletebyIds(@Param("ids") List<String> ids);
 
     @Select(" select c.id, c.`name`, c.mac, c.`status`, c.screen_type as screenType, mc.string_blocks as stringBlocks from card c left join meeting_cards mc " +
-            " on c.id = mc.card_id where mc.meeting_id = #{meetingId} order by mc.create_time")
+            " on c.id = mc.card_id where mc.meeting_id = #{meetingId} order by " +
+            "  ltrim(regexp_replace(name, '[0-9]',''))," +
+            "  regexp_substr(name, '[0-9]+',1,1)+0," +
+            "  regexp_substr(name, '[0-9]+',1,2)+0," +
+            "  regexp_substr(name, '[0-9]+',1,3)+0," +
+            "  regexp_substr(name, '[0-9]+',1,4)+0," +
+            "  regexp_substr(name, '[0-9]+',1,5)+0")
     List<CardBo> listByMeetingId(String meetingId);
 
     @Select("select id, `name`, mac, battery, `status`, screen_type as screenType, version from card where id in (" +

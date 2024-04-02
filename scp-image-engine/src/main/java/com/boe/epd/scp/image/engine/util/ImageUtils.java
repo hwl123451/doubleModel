@@ -60,7 +60,12 @@ public class ImageUtils {
         /**
          * 7色
          */
-        COLOR_7("7-COLOR");
+        COLOR_7("7-COLOR"),
+
+        /**
+         * E6
+         */
+        COLOR_E6("E6");
 
         private final String colorName;
 
@@ -108,8 +113,11 @@ public class ImageUtils {
         CompressType compressType = CompressType.getInstance(compressVer);
         byte[] imageBytes;
         switch (colorType) {
-            case COLOR_7:
+            case COLOR_E6:
                 imageBytes = getImageBytesE6(bufferedImage, mode);
+                break;
+            case COLOR_7:
+                imageBytes = getImageBytes7Color(bufferedImage, mode);
                 break;
             case COLOR_BWRY:
                 imageBytes = getImageBytesBwry(bufferedImage, mode);

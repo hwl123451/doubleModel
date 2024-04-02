@@ -20,6 +20,7 @@ public class DitherImageUtil {
         int[] errors = new int[pixels.length * 3];
         for (int y = 0; y < height; y++) {
             int x = 0;
+            int factor = 0;
             while (x < width) {
                 int[][] coefficients = getCoefficients();
                 int index = width * y + x;
@@ -34,7 +35,12 @@ public class DitherImageUtil {
                 int bDiff = b - nearestColor.getBlue();
                 pixels[index] = nearestColor.getRGB();
 
-                int total = calculateSum(coefficients) * 50 / RandomUtil.randomInt(36, 45);
+                int rand = RandomUtil.randomInt(40, 46);
+                while (rand == factor) {
+                    rand = RandomUtil.randomInt(40, 46);
+                }
+                factor = rand;
+                int total = calculateSum(coefficients) * 50 / rand;
 
                 int[] rightDiff = coefficients[0];
                 for (int i = 0; i < rightDiff.length; i++) {
@@ -80,7 +86,7 @@ public class DitherImageUtil {
     }
 
     public static int[][] getCoefficients() {
-        int i = Math.abs(RANDOM.nextInt() % 3);
+        int i = Math.abs(RANDOM.nextInt() % 2);
         if (i == 0) {
             return new int[][]
                     {
@@ -88,7 +94,7 @@ public class DitherImageUtil {
                             new int[]{2, 4, 8, 4, 2},
                             new int[]{1, 2, 4, 2, 1},
                     };
-        } else if (i == 1) {
+        } else {
             return new int[][]
                     {
                             new int[]{7, 5},
@@ -96,12 +102,6 @@ public class DitherImageUtil {
                             new int[]{1, 3, 5, 3, 1}
                     };
         }
-        return new int[][]
-                {
-                        new int[]{5, 3},
-                        new int[]{2, 4, 5, 4, 2},
-                        new int[]{2, 3, 2}
-                };
     }
 
     private static Color findNearestColor(Color color, Color[] palette) {

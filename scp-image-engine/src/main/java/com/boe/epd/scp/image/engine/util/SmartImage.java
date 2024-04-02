@@ -38,6 +38,10 @@ public class SmartImage {
 
     @Value("${application.image-segment-model}")
     private String imageSegmentModel;
+
+    @Value("${application.face-detect-model}")
+    private String faceDetectModel;
+
     private byte[] imageBinaryData;
     private byte[] imageSegmentData;
 
@@ -163,7 +167,7 @@ public class SmartImage {
     private boolean detectedFace(BufferedImage image) {
         Mat face = bufferedImageToMat(image);
         MatOfRect faceDetections = new MatOfRect();
-        CascadeClassifier classifier = new CascadeClassifier("D:\\code\\2023\\java\\inner-test\\lbpcascade_frontalface.xml");
+        CascadeClassifier classifier = new CascadeClassifier(faceDetectModel);
         classifier.detectMultiScale(face, faceDetections);
         return faceDetections.elemSize() > 0;
     }

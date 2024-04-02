@@ -39,7 +39,7 @@ public class RefreshCardPictureMessageEncoder extends AbstractDownlinkMessageEnc
             }
             Integer packLen = cardBo.getPackLen();
             String packInfo = packLen == null ? " 00 00 00 " :
-                    " 00 " + Integer.toHexString(packLen >> 8 & 0xFF).toUpperCase() + " " + Integer.toHexString(packLen & 0xFF).toUpperCase() + " ";
+                    " 00 " + Integer.toHexString(packLen >> 8 & 0xFF).toUpperCase() + " " + Integer.toHexString(packLen & 0xFF).toUpperCase();
             cardBuilder.append(MacUtils.format(cardBo.getMac(), false, " "))
                     .append(" ").append(MessageUtils.getCardType(side)).append(packInfo);
         }

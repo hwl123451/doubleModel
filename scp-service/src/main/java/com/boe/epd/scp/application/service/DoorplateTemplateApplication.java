@@ -85,7 +85,7 @@ public class DoorplateTemplateApplication {
 
     @Transactional(rollbackFor = Exception.class)
     public void update(DoorplateTemplateCriteria criteria) {
-        if (criteria.getIsUpdated()) {
+        if (Boolean.TRUE.equals(criteria.getIsUpdated())) {
             PictureLibraryQo qo = PictureLibraryQo.builder().path(criteria.getPath()).build();
             if (pictureLibraryMapper.isExist(qo) != null) {
                 String colorValue = getColorValue();

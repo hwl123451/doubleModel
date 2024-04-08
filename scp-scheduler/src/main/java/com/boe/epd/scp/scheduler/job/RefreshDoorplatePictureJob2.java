@@ -119,7 +119,7 @@ public class RefreshDoorplatePictureJob2 extends QuartzJobBean {
                         + "schedule" + File.separator + conferenceRoomId + ".bin";
                 try {
                     TemplateTypeBo templateTypeBo = TemplateTypeBo.builder()
-                            .compressVer(0)
+                            .compressVer(1)
                             .colorValue("[{\"name\":\"白色;White\",\"value\":-1},{\"name\":\"黑色;Black\",\"value\":-16777216},{\"name\":\"红色;Red\",\"value\":-65536}]")
                             .build();
                     if (!conferenceRoomDoorplateImageGenerator.generate(templateSize, finalDoorplateTemplateEntity.getBlocks(),

@@ -15,6 +15,7 @@ import com.boe.epd.scp.infrastructure.util.ResultCodeUtils;
 import com.boe.epd.scp.infrastructure.util.TemplateUtils;
 import com.boe.epd.scp.interfaces.rest.common.ResultCode;
 import com.boe.epd.scp.repository.bo.doorplate.DoorplateflushInfoBo;
+import com.boe.epd.scp.repository.bo.template.TemplateTypeBo;
 import com.boe.epd.scp.repository.entity.DoorplateEntity;
 import com.boe.epd.scp.repository.entity.DoorplateFlushDoorplatesEntity;
 import com.boe.epd.scp.repository.entity.DoorplateFlushEntity;
@@ -75,10 +76,10 @@ public class DoorplateService implements DoorplateHook {
      */
     public static String changeReportTime2Status(LocalDateTime reportTime) {
         if (reportTime == null || reportTime.isBefore(LocalDateTime.now().minusMinutes(10))) {
-            return WifiDeviceStatusEnum.OFF_LINE.getCode()+"";
+            return WifiDeviceStatusEnum.OFF_LINE.getCode() + "";
         }
 
-        return WifiDeviceStatusEnum.ON_LINE.getCode()+"";
+        return WifiDeviceStatusEnum.ON_LINE.getCode() + "";
     }
 
 /*****************************************************************************************
@@ -286,9 +287,12 @@ public class DoorplateService implements DoorplateHook {
 
                 //下发刷新任务
                 String doorplatePath = picturePathUtils.getDoorplatePathManual(mac, doorplateFlushId);
-
+                TemplateTypeBo templateTypeBo = TemplateTypeBo.builder()
+                        .compressVer(1)
+                        .colorValue("[{\"name\":\"白色;White\",\"value\":-1},{\"name\":\"黑色;Black\",\"value\":-16777216},{\"name\":\"红色;Red\",\"value\":-65536}]")
+                        .build();
                 standardImageGenerator.generateFromTemplate(picValue, templateBlocks, templateUserId,
-                        stringBlocks, templateBgPath, doorplatePath, EpdCategory.WIFI,null);
+                        stringBlocks, templateBgPath, doorplatePath, EpdCategory.WIFI, templateTypeBo);
 
             } catch (Exception e) {
                 log.error("门牌刷新失败mac:{}, 异常:{}", mac, e);
@@ -305,20 +309,21 @@ public class DoorplateService implements DoorplateHook {
 
     /**
      * 删除门牌前的回调
+     *
      * @param doorplateId
      */
-    public void beforeDeleteDoorplateCallback(int doorplateId){
+    public void beforeDeleteDoorplateCallback(int doorplateId) {
         //删门牌刷新任务中的设备，需要更新刷新任务的统计数量
         List<Integer> doorplateIds = doorplateflushDoorplatesMapper.selectDoorplateFlushIdByDoorplateId(doorplateId);
-        if(!CollectionUtils.isEmpty(doorplateIds)) {
+        if (!CollectionUtils.isEmpty(doorplateIds)) {
             doorplateIdsTL.set(doorplateIds);
         }
     }
 
-    public void afterDeleteDoorplateCallback(int doorplateId){
+    public void afterDeleteDoorplateCallback(int doorplateId) {
         //删门牌刷新任务中的设备，需要更新刷新任务的统计数量
         List<Integer> doorplateIds = doorplateIdsTL.get();
-        if(!CollectionUtils.isEmpty(doorplateIds)) {
+        if (!CollectionUtils.isEmpty(doorplateIds)) {
             doorplateIds.forEach(id -> doorplateFlushMapper.updateCardsAndOkCards(id));
             doorplateIdsTL.remove();
         }
@@ -326,10 +331,11 @@ public class DoorplateService implements DoorplateHook {
 
     /**
      * 更新预览图
+     *
      * @param templateId
      * @param previewPath
      */
-    public void updatePreviewPath(String templateId, String previewPath){
+    public void updatePreviewPath(String templateId, String previewPath) {
         doorplateFlushMapper.updatePreviewPath(templateId, previewPath);
     }
 

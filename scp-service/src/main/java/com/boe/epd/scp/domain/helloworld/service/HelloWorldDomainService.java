@@ -84,7 +84,7 @@ public class HelloWorldDomainService {
         String mac = MacUtils.format(doorplateEntity.getMac(), true, "");
         String binPath = this.binPath + File.separator + mac + ".bin";
         TemplateTypeBo templateTypeBo = TemplateTypeBo.builder()
-                .compressVer(0)
+                .compressVer(1)
                 .colorValue("[{\"name\":\"白色;White\",\"value\":-1},{\"name\":\"黑色;Black\",\"value\":-16777216},{\"name\":\"红色;Red\",\"value\":-65536}]")
                 .build();
         conferenceRoomDoorplateImageGenerator.generate(screenSize, blocks, userId,

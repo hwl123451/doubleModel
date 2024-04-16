@@ -23,6 +23,7 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -33,7 +34,7 @@ import java.util.stream.Collectors;
 @Component
 @Slf4j
 public class ImageEngine {
-    private static final String DEFAULT_IMAGE_FORMAT = "jpg";
+    private static final String DEFAULT_IMAGE_FORMAT = "png";
     private static final int IMAGE_74 = 74;
     private static final int IMAGE_42 = 42;
     private static final int BLE_PACK_LEN = 4800;
@@ -151,11 +152,8 @@ public class ImageEngine {
         try (FileOutputStream stream = new FileOutputStream(target)) {
             BufferedImage sourceImg = ImageIO.read(source);
             BufferedImage targetImg = copy(sourceImg, width, height);
-            targetImg = optimizeImage(targetImg, colorValue);
-            String format = target.getName().contains(".") ?
-                    target.getName().substring(target.getName().lastIndexOf(".") + 1) :
-                    DEFAULT_IMAGE_FORMAT;
-            ImageIO.write(targetImg, format, stream);
+//            targetImg = optimizeImage(targetImg, colorValue);
+            ImageIO.write(targetImg, DEFAULT_IMAGE_FORMAT, stream);
         } catch (Exception e) {
             log.error("Resize image error", e);
             throw new ImageEngineException(e);
@@ -167,7 +165,11 @@ public class ImageEngine {
             return src;
         }
         JSONArray jsonArray = JSON.parseArray(colorValue);
-        Color[] palette = jsonArray.stream().map(o -> ((JSONObject) o).getInteger("value")).map(Color::new).collect(Collectors.toList()).toArray(new Color[]{});
+        List<Color> colors = jsonArray.stream().map(o -> ((JSONObject) o).getInteger("value")).map(Color::new).collect(Collectors.toList());
+        if (colors.size() == 7) {
+            colors.remove(new Color(-32768));
+        }
+        Color[] palette = colors.toArray(new Color[]{});
         BufferedImage image = smartImage.segmentImage(src, palette);
         return DitherImageUtil.ditherImage(image, palette);
     }

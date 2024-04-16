@@ -1,6 +1,7 @@
 package com.boe.epd.scp.image.engine.util;
 
 import com.boe.epd.scp.repository.bo.template.TemplateTypeBo;
+import org.apache.commons.lang3.StringUtils;
 
 import java.awt.image.BufferedImage;
 import java.util.Arrays;
@@ -111,13 +112,18 @@ public class ImageUtils {
         ColorType colorType = ColorType.getInstance(colorName);
         Integer compressVer = templateTypeBo.getCompressVer();
         CompressType compressType = CompressType.getInstance(compressVer);
+        String cardType = templateTypeBo.getCardType();
         byte[] imageBytes;
         switch (colorType) {
             case COLOR_E6:
                 imageBytes = getImageBytesE6(bufferedImage, mode);
                 break;
             case COLOR_7:
-                imageBytes = getImageBytes7Color(bufferedImage, mode);
+                if (!StringUtils.isEmpty(cardType) && cardType.contains("CR")) {
+                    imageBytes = getImageBytesE6(bufferedImage, mode);
+                } else {
+                    imageBytes = getImageBytes7Color(bufferedImage, mode);
+                }
                 break;
             case COLOR_BWRY:
                 imageBytes = getImageBytesBwry(bufferedImage, mode);

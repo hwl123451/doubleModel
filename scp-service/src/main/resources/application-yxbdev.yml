@@ -44,6 +44,7 @@ application:
   document-url: http://${PICTURE_HOST:10.10.26.123}:${PICTURE_PORT:80}/file/document/
   image-binary-model: ${WEB_APP_PATH:F:/webApp}/file/ai/image-binary/binary_model.onnx
   image-segment-model: ${WEB_APP_PATH:F:/webApp}/file/ai/image-segment/modnet.onnx
+  face-detect-model: ${WEB_APP_PATH:F:/webApp}/file/ai/face-detect/lbpcascade_frontalface.xml
   job:
     daily-refresh-doorplate-cron: 0 0 5  * * ?
     cards-status-check-cron: 0 0/15 * * * ?

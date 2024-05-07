@@ -1,6 +1,8 @@
 package com.boe.epd.scp.device.broker.ap;
 
+import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
+import com.alibaba.fastjson.serializer.SerializerFeature;
 import com.boe.epd.scp.device.broker.Device;
 import com.boe.epd.scp.device.broker.message.AbstractDownlinkMessageEncoder;
 import com.boe.epd.scp.device.broker.util.MacUtils;
@@ -54,7 +56,7 @@ public class RefreshCardPictureMessageEncoder extends AbstractDownlinkMessageEnc
         input.put("freq", 2);
         input.put("picture_path", payload.getPictureUrl());
         String msgJson = msg.toJSONString();
-        log.info("Encoded refreshing card message : " + msgJson);
+        log.info("Encoded refreshing card message : " + System.lineSeparator() + JSON.toJSONString(msgJson, SerializerFeature.PrettyFormat));
         return MessageUtils.jsonStr2ApDownlinkMessage(msgJson);
     }
 }

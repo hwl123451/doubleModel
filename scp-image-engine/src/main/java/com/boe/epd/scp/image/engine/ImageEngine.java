@@ -152,7 +152,7 @@ public class ImageEngine {
         try (FileOutputStream stream = new FileOutputStream(target)) {
             BufferedImage sourceImg = ImageIO.read(source);
             BufferedImage targetImg = copy(sourceImg, width, height);
-//            targetImg = optimizeImage(targetImg, colorValue);
+            targetImg = optimizeImage(targetImg, colorValue);
             ImageIO.write(targetImg, DEFAULT_IMAGE_FORMAT, stream);
         } catch (Exception e) {
             log.error("Resize image error", e);

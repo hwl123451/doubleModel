@@ -42,9 +42,10 @@ public class UpgradePackageController {
     @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN, SysRoleEnum.ROOT})
     @PostMapping("/upload")
     public ResultBody<String> upload(@RequestParam("file") MultipartFile file) {
-        String path  = upgradePackageApplication.upload(file);
+        String path = upgradePackageApplication.upload(file);
         return ResultBody.ok().data(path);
     }
+
     @ApiOperation("新增升级文件")
     @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN, SysRoleEnum.ROOT})
     @PostMapping("/add")
@@ -56,6 +57,7 @@ public class UpgradePackageController {
         Integer res = upgradePackageApplication.add(upgradePackageCriteria);
         return ResultBody.ok().data(res);
     }
+
     @ApiOperation("升级文件列表")
     @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN, SysRoleEnum.ROOT})
     @PostMapping("/list")
@@ -79,18 +81,27 @@ public class UpgradePackageController {
         upgradePackageApplication.valid(criteria);
         return ResultBody.ok();
     }
+
     @ApiOperation("单个设备升级")
     @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN, SysRoleEnum.ROOT})
     @GetMapping("/upgrade")
-    public ResultBody<Void> upgrade(@RequestParam Integer id,@RequestParam String mac) {
-        upgradePackageApplication.upgrade(id,mac);
+    public ResultBody<Void> upgrade(@RequestParam Integer id, @RequestParam String mac) {
+        upgradePackageApplication.upgrade(id, mac);
         return ResultBody.ok();
     }
+
     @ApiOperation("设备批量升级")
     @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN, SysRoleEnum.ROOT})
     @PostMapping("/upgrade/batch")
     public ResultBody<Void> upgradeBatch(@RequestBody UpgradeBatchCriteria criteria) {
         upgradePackageApplication.upgradeBatch(criteria);
+        return ResultBody.ok();
+    }
+
+    @ApiOperation("AP设备升级")
+    @GetMapping("/upgrade/ap")
+    public ResultBody<Void> upgradeAp(@RequestParam String mac) {
+        upgradePackageApplication.upgradeAp(mac);
         return ResultBody.ok();
     }
 }

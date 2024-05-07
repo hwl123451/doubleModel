@@ -152,17 +152,17 @@ public class TextBlockDrawer implements BlockDrawer<TextBlock> {
 
     private void drawTextWidthDefaultFont(Graphics graphics, Font font, String text, int style, int size, int x, int y) {
         FontMetrics fontMetrics = graphics.getFontMetrics(font);
-        graphics.drawString(text, x, y);
         int length = text.length();
         Font defaultFont = new Font(null, style, size);
-        graphics.setFont(defaultFont);
         for (int i = 0; i < length; i++) {
             char c = text.charAt(i);
+            String substring = text.substring(0, i);
+            int x1 = fontMetrics.stringWidth(substring) + x;
             if (!font.canDisplay(c)) {
-                String substring = text.substring(0, i);
-                int x1 = fontMetrics.stringWidth(substring) + x;
-                graphics.drawString(String.valueOf(c), x1, y);
+                graphics.setFont(defaultFont);
             }
+            graphics.drawString(String.valueOf(c), x1, y);
+            graphics.setFont(font);
         }
         graphics.setFont(font);
     }

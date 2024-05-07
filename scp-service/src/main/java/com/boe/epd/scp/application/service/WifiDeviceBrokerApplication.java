@@ -110,7 +110,7 @@ public class WifiDeviceBrokerApplication {
             response(response, headers, content, null);
             log.info("Wifi device[{}] network success", criteria.getMac());
         } catch (IOException e) {
-            log.error("Wifi device[{}] network error : {}", criteria.getMac(), e);
+            log.error("Wifi device[{}] network error : ", criteria.getMac(), e);
         }
     }
 

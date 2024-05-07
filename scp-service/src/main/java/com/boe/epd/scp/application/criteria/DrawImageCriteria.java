@@ -22,7 +22,7 @@ public class DrawImageCriteria {
 
     @Data
     public static class Item {
-        @ApiModelProperty("元素类型，0：文字，1：矩形，2：圆形")
+        @ApiModelProperty("元素类型，0：文字，1：矩形，2：圆形，3：图片")
         private Integer type;
         private Integer color;
         private Integer border;
@@ -32,6 +32,7 @@ public class DrawImageCriteria {
         private Integer w;
         private Integer h;
         private Integer radius;
+        private String image;
         private String text;
         private Integer fontSize;
         private String fontName;

@@ -1,6 +1,6 @@
 spring:
   profiles:
-    active: pre
+    active: yxbdev
   application:
     name: scp-service
   jackson:

@@ -46,6 +46,8 @@ public class ApBroker extends AbstractBroker {
     private static final Integer REFRESH_GROUP_INTERVAL = 100;
     @Value("${application.image-bin-url}")
     public String imageBinUrl;
+    @Value("${application.ap-ota-url}")
+    private String apOtaUrl;
     @Resource
     private MqttGateway mqttGateway;
     @Resource(name = MqttConfig.UPLINK)
@@ -144,6 +146,22 @@ public class ApBroker extends AbstractBroker {
             DefaultDownlinkMessage<RefreshCardPicturePayload, String> message = new DefaultDownlinkMessage<>(messageId, device, update);
             this.send(message, encoder);
         }
+    }
+
+    public void upgradeApBle(String apMac, String messageId) {
+        if (!MacUtils.isMac(apMac)) {
+            throw new IllegalArgumentException("Ap mac is illegal : " + StringUtils.trimToEmpty(apMac));
+        }
+        if (StringUtils.isEmpty(messageId)) {
+            throw new IllegalArgumentException("Message id not be null");
+        }
+        Device device = new Device(MacUtils.format(apMac, true, " "), Device.Category.AP);
+        UpgradeApBleMessageEncoder encoder = new UpgradeApBleMessageEncoder();
+        UpgradeApBlePayload update = UpgradeApBlePayload.builder()
+                .firmwareUrl(apOtaUrl)
+                .build();
+        DefaultDownlinkMessage<UpgradeApBlePayload, String> message = new DefaultDownlinkMessage<>(messageId, device, update);
+        this.send(message, encoder);
     }
 
     /**

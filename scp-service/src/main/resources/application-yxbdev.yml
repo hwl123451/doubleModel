@@ -28,6 +28,7 @@ mqtt:
   password: ${MQTT_PASSWORD:}
 application:
   image-bin-url: http://${PICTURE_HOST:10.16.26.123}:${PICTURE_PORT:8621}/file/bin/
+  ap-ota-url: http://${PICTURE_HOST:10.16.26.123}:${PICTURE_PORT:8621}/file/fw/AP/OTA.bin
   bin-path: ${WEB_APP_PATH:F:/webApp}/file/bin
   template-path: ${WEB_APP_PATH:F:/webApp}/file/{0}
   template-bg-path: ${WEB_APP_PATH:F:/webApp}/file/{0}/templates

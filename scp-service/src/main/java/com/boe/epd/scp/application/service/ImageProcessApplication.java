@@ -2,18 +2,24 @@ package com.boe.epd.scp.application.service;
 
 import com.boe.epd.scp.application.criteria.DrawImageCriteria;
 import com.boe.epd.scp.image.engine.block.*;
+import com.boe.epd.scp.image.engine.block.TextArea;
 import com.boe.epd.scp.image.engine.draw.CircleBlockDrawer;
 import com.boe.epd.scp.image.engine.draw.RectangleBlockDrawer;
 import com.boe.epd.scp.image.engine.draw.TextBlockDrawer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.ObjectUtils;
 import org.springframework.util.StringUtils;
 
 import javax.imageio.ImageIO;
 import javax.servlet.http.HttpServletResponse;
+import java.awt.*;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.net.URL;
+import java.util.Base64;
 import java.util.List;
 
 /**
@@ -50,7 +56,10 @@ public class ImageProcessApplication {
                     drawRectangle(image, item);
                     break;
                 case 2:
-                    drawCircle(image,item);
+                    drawCircle(image, item);
+                    break;
+                case 3:
+                    drawImage(image, item);
                     break;
                 default:
                     break;
@@ -105,5 +114,29 @@ public class ImageProcessApplication {
                 .borderWidth(item.getBorder())
                 .build();
         circleBlockDrawer.draw(image, circleBlock);
+    }
+
+
+    private void drawImage(BufferedImage image, DrawImageCriteria.Item item) {
+        try {
+            BufferedImage icon;
+            if (item.getImage().startsWith("http")) {
+                icon = ImageIO.read(new URL(item.getImage()));
+            } else {
+                byte[] decoded = Base64.getDecoder().decode(item.getImage());
+                ByteArrayInputStream inputStream = new ByteArrayInputStream(decoded);
+                icon = ImageIO.read(inputStream);
+                inputStream.close();
+            }
+            Graphics graphics = image.getGraphics();
+            if (ObjectUtils.isEmpty(item.getW()) || ObjectUtils.isEmpty(item.getH())) {
+                graphics.drawImage(icon, item.getX(), item.getY(), null);
+            } else {
+                graphics.drawImage(icon, item.getX(), item.getY(), item.getH(), item.getW(), null);
+            }
+            graphics.dispose();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
 }

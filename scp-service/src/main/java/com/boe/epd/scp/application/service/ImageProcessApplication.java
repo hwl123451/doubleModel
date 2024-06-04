@@ -1,8 +1,12 @@
 package com.boe.epd.scp.application.service;
 
+import ai.onnxruntime.OrtException;
+import com.alibaba.fastjson.JSON;
 import com.boe.epd.scp.application.criteria.DrawImageCriteria;
-import com.boe.epd.scp.image.engine.block.*;
+import com.boe.epd.scp.application.criteria.OptimizeImageCriteria;
+import com.boe.epd.scp.image.engine.ImageEngine;
 import com.boe.epd.scp.image.engine.block.TextArea;
+import com.boe.epd.scp.image.engine.block.*;
 import com.boe.epd.scp.image.engine.draw.CircleBlockDrawer;
 import com.boe.epd.scp.image.engine.draw.RectangleBlockDrawer;
 import com.boe.epd.scp.image.engine.draw.TextBlockDrawer;
@@ -13,6 +17,7 @@ import org.springframework.util.ObjectUtils;
 import org.springframework.util.StringUtils;
 
 import javax.imageio.ImageIO;
+import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -37,6 +42,8 @@ public class ImageProcessApplication {
     RectangleBlockDrawer rectangleBlockDrawer;
     @Autowired
     CircleBlockDrawer circleBlockDrawer;
+    @Autowired
+    ImageEngine imageEngine;
 
     public void drawImage(DrawImageCriteria criteria, HttpServletResponse response) throws IOException {
         Integer width = criteria.getWidth();
@@ -68,6 +75,28 @@ public class ImageProcessApplication {
         ImageIO.write(image, "png", response.getOutputStream());
     }
 
+    public void optimizeImage(OptimizeImageCriteria criteria, HttpServletResponse response) {
+        String image = criteria.getImage();
+        String colorValue = JSON.toJSONString(criteria.getColors());
+        BufferedImage src;
+        try {
+            if (image.startsWith("http")) {
+                src = ImageIO.read(new URL(image));
+            } else {
+                byte[] decode = Base64.getDecoder().decode(image);
+                ByteArrayInputStream inputStream = new ByteArrayInputStream(decode);
+                src = ImageIO.read(inputStream);
+                inputStream.close();
+            }
+            if (src != null) {
+//                BufferedImage dst = imageEngine.optimizeImage(src, colorValue);
+                ImageIO.write(src, "png", response.getOutputStream());
+            }
+        } catch (IOException e) {
+            log.error("optimize image error:", e);
+        }
+    }
+
     private void drawText(BufferedImage image, DrawImageCriteria.Item item) {
         String text = item.getText();
         if (!StringUtils.hasText(text)) {
@@ -78,7 +107,7 @@ public class ImageProcessApplication {
         CommonTextBlock textBlock = CommonTextBlock.commonTextBlockBuilder()
                 .type(BlockType.TEXT).x(x).y(y)
                 .textColor(TextColor.getInstance(item.getColor()))
-                .area(TextArea.HORIZONTAL)
+                .area(TextArea.getInstance(item.getArea()))
                 .font(item.getFontName())
                 .fontSize(item.getFontSize())
                 .text(text).build();

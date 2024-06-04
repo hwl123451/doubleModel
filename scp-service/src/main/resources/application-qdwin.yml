@@ -18,27 +18,31 @@ spring:
     database: 1
 
 log:
-  path: ${APP_LOGS_PATH:D:\webApp}\logs
+  path: ${APP_LOGS_PATH:C:\webApp}\logs
 mqtt:
   server-uri: tcp://${MQTT_HOST:127.0.0.1}:${MQTT_PORT:1883}
   username: ${MQTT_USER:ble_user}
   password: ${MQTT_PASSWORD:ble_user}
 application:
-  image-bin-url: http://${PICTURE_HOST:192.168.1.2}:${PICTURE_PORT:80}/file/bin/
-  bin-path: ${WEB_APP_PATH:D:\webApp}\file\bin
-  template-path: ${WEB_APP_PATH:D:\webApp}\file\{0}
-  template-bg-path: ${WEB_APP_PATH:D:\webApp}\file\{0}\templates
-  template-share-bg-path: ${WEB_APP_PATH:D:\webApp}\file\share\bg
-  template-user-bg-path: ${WEB_APP_PATH:D:\webApp}\file\{0}\bg
-  template-logo-path: ${WEB_APP_PATH:D:\webApp}\file\{0}\templates\beans
-  network-success-dir: ${WEB_APP_PATH:D:\webApp}\file\bin\
-  ttf-zh-path: ${WEB_APP_PATH:D:\webApp}\file\fonts\zh
-  platform-logo-path: ${WEB_APP_PATH:D:\webApp}\file\platform
+  image-bin-url: http://${PICTURE_HOST:192.168.1.3}:${PICTURE_PORT:80}/file/bin/
+  ap-ota-url: http://${PICTURE_HOST:192.168.1.3}:${PICTURE_PORT:80}/file/bin/
+  bin-path: ${WEB_APP_PATH:C:\webApp}\file\bin
+  template-path: ${WEB_APP_PATH:C:\webApp}\file\{0}
+  template-bg-path: ${WEB_APP_PATH:C:\webApp}\file\{0}\templates
+  template-share-bg-path: ${WEB_APP_PATH:C:\webApp}\file\share\bg
+  template-user-bg-path: ${WEB_APP_PATH:C:\webApp}\file\{0}\bg
+  template-logo-path: ${WEB_APP_PATH:C:\webApp}\file\{0}\templates\beans
+  network-success-dir: ${WEB_APP_PATH:C:\webApp}\file\bin\
+  ttf-zh-path: ${WEB_APP_PATH:C:\webApp}\file\fonts\zh
+  platform-logo-path: ${WEB_APP_PATH:C:\webApp}\file\platform
   bin-source-keep: false
   local-addr: ${LOCAL_ADDR:172.30.0.15}/${LOCAL_ADDR_MASK:255.255.240.0}
-  upgrade-path: ${WEB_APP_PATH:D:\webApp}/file/upgrade
-  document-path: ${WEB_APP_PATH:D:\webApp}/file/document
-  document-url: https://${PICTURE_HOST:192.168.1.2}:${PICTURE_PORT:80}/file/document/
+  upgrade-path: ${WEB_APP_PATH:C:\webApp}/file/upgrade
+  document-path: ${WEB_APP_PATH:C:\webApp}/file/document
+  document-url: https://${PICTURE_HOST:192.168.1.3}:${PICTURE_PORT:80}/file/document/
+  image-binary-model: ${WEB_APP_PATH:D:/webApp}/file/ai/image-binary/binary_model.onnx
+  image-segment-model: ${WEB_APP_PATH:D:/webApp}/file/ai/image-segment/modnet.onnx
+  face-detect-model: ${WEB_APP_PATH:D:/webApp}/file/ai/face-detect/lbpcascade_frontalface.xml
   job:
     daily-refresh-doorplate-cron: 0 0 5  * * ?
     cards-status-check-cron: 0 0/15 * * * ?

@@ -27,6 +27,7 @@ public class DrawImageCriteria {
         private Integer color;
         private Integer border;
         private Integer fillColor;
+        private Integer area;
         private Integer x;
         private Integer y;
         private Integer w;

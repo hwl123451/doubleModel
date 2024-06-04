@@ -102,10 +102,4 @@ public class PictureLibraryController {
         Integer num = pictureLibraryApplication.count();
         return ResultBody.ok().data(num);
     }
-
-    @ApiOperation("图片优化处理")
-    @PostMapping("/optimize")
-    public void optimizeImage(@RequestBody OptimizeImageCriteria criteria, HttpServletResponse response) {
-        pictureLibraryApplication.optimizeImage(criteria, response);
-    }
 }

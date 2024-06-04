@@ -179,30 +179,6 @@ public class PictureLibraryApplication {
         return pictureLibraryMapper.count(RequestHeaderContextHolder.getUserId());
     }
 
-    public void optimizeImage(OptimizeImageCriteria criteria, HttpServletResponse response) {
-        String image = criteria.getImage();
-        String colorValue = JSON.toJSONString(criteria.getColors());
-        BufferedImage src;
-        try {
-            if (image.startsWith("http")) {
-                src = ImageIO.read(new URL(image));
-            } else {
-                byte[] decode = Base64.getDecoder().decode(image);
-                ByteArrayInputStream inputStream = new ByteArrayInputStream(decode);
-                src = ImageIO.read(inputStream);
-                inputStream.close();
-            }
-            if (src != null) {
-                BufferedImage dst = imageEngine.optimizeImage(src, colorValue);
-                ServletOutputStream outputStream = response.getOutputStream();
-                ImageIO.write(dst, "png", outputStream);
-                outputStream.close();
-            }
-        } catch (IOException | OrtException e) {
-            log.error("optimize image error:", e);
-        }
-    }
-
     private boolean isExist(Integer id, String name) {
         PictureLibraryQo qo = PictureLibraryQo.builder()
                 .id(id)

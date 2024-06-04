@@ -30,7 +30,7 @@ import static org.opencv.imgproc.Imgproc.resize;
 @Component
 public class SmartImage {
     static {
-        System.loadLibrary(Core.NATIVE_LIBRARY_NAME);
+//        System.loadLibrary(Core.NATIVE_LIBRARY_NAME);
     }
 
     @Value("${application.image-binary-model}")
@@ -47,8 +47,8 @@ public class SmartImage {
 
     @PostConstruct
     void initModel() {
-        imageBinaryData = FileUtil.readBytes(imageBinaryModel);
-        imageSegmentData = FileUtil.readBytes(imageSegmentModel);
+//        imageBinaryData = FileUtil.readBytes(imageBinaryModel);
+//        imageSegmentData = FileUtil.readBytes(imageSegmentModel);
     }
 
     public boolean needDither(BufferedImage src) throws OrtException {

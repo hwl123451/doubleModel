@@ -1,6 +1,6 @@
 spring:
   profiles:
-    active: yxbdev
+    active: qdwin
   application:
     name: scp-service
   jackson:

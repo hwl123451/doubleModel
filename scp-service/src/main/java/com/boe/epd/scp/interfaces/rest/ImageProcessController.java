@@ -1,7 +1,9 @@
 package com.boe.epd.scp.interfaces.rest;
 
 import com.boe.epd.scp.application.criteria.DrawImageCriteria;
+import com.boe.epd.scp.application.criteria.OptimizeImageCriteria;
 import com.boe.epd.scp.application.service.ImageProcessApplication;
+import com.boe.epd.scp.application.service.PictureLibraryApplication;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,5 +30,11 @@ public class ImageProcessController {
     @PostMapping("/draw")
     public void draw(@RequestBody DrawImageCriteria criteria, HttpServletResponse response) throws IOException {
         imageProcessApplication.drawImage(criteria, response);
+    }
+
+    @ApiOperation("图片优化处理")
+    @PostMapping("/optimize")
+    public void optimizeImage(@RequestBody OptimizeImageCriteria criteria, HttpServletResponse response) {
+        imageProcessApplication.optimizeImage(criteria, response);
     }
 }

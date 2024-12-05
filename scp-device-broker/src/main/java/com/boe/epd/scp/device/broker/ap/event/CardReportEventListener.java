@@ -51,6 +51,12 @@ public class CardReportEventListener implements ReportEventListener<ReportEvent>
         List<List<String>> reportHistoryList = new ArrayList<>();
         List<String> reportHistory = Arrays.asList(apMac, extend.getRssi(), now.toInstant(ZoneOffset.of("+8")).toEpochMilli() + "");
         reportHistoryList.add(reportHistory);
+        String labelScreenType;
+        if (extend.getScreenType() != null) {
+            labelScreenType = extend.getScreenType().replace("BLE", "CB");
+        } else {
+            labelScreenType = "CB_074";
+        }
         LabelEntity labelEntity = LabelEntity.builder()
                 .apMac(apMac)
                 .battery(extend.getBattery())
@@ -58,7 +64,7 @@ public class CardReportEventListener implements ReportEventListener<ReportEvent>
                 .rssi(extend.getRssi())
                 .imei(imei)
                 .reportTime(now)
-                .screenType(extend.getScreenType())
+                .screenType(labelScreenType)
                 .version(extend.getVersion())
                 .reportHistory(JSONObject.toJSONString(reportHistoryList))
                 .build();

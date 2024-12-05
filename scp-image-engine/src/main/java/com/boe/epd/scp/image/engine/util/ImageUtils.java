@@ -119,10 +119,10 @@ public class ImageUtils {
                 imageBytes = getImageBytesE6(bufferedImage, mode);
                 break;
             case COLOR_7:
-                if (!StringUtils.isEmpty(cardType) && cardType.contains("CR")) {
-                    imageBytes = getImageBytesE6(bufferedImage, mode);
-                } else {
+                if ("CK_074".equals(cardType) || "CK_040".equals(cardType)) {
                     imageBytes = getImageBytes7Color(bufferedImage, mode);
+                } else {
+                    imageBytes = getImageBytesE6(bufferedImage, mode);
                 }
                 break;
             case COLOR_BWRY:

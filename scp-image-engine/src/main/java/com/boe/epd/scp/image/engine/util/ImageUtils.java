@@ -126,7 +126,7 @@ public class ImageUtils {
                 }
                 break;
             case COLOR_BWRY:
-                imageBytes = getImageBytesBwry(bufferedImage, mode);
+                imageBytes = getImageBytesE5(bufferedImage, mode);
                 break;
             case COLOR_BWR:
             default:
@@ -143,9 +143,76 @@ public class ImageUtils {
         }
     }
 
-    private static byte[] getImageBytesBwry(BufferedImage image, int mode) {
-        return getImageBytes(image, mode);
+    public static byte[] getImageBytesE5(BufferedImage image, Integer mode) {
+        if (mode == 5) {
+            rotateImage(image);
+        }
+        int w = image.getWidth();
+        int h = image.getHeight();
+        int size = w * h;
+        byte[] rawData = new byte[size / 4];
+        int[] pixels = new int[size];
+        image.getRGB(0, 0, w, h, pixels, 0, w);
+
+        int index = 0;
+        for (int i = 0; i < size; i += 4) {
+            byte rgb1 = getE5Color(pixels[i]);
+            byte rgb2 = getE5Color(pixels[i + 1]);
+            byte rgb3 = getE5Color(pixels[i + 2]);
+            byte rgb4 = getE5Color(pixels[i + 3]);
+            rawData[index] = (byte) (rgb1 << 6 | rgb2 << 4 | rgb3 << 2 | rgb4);
+            index++;
+        }
+        return rawData;
     }
+
+    private static byte getE5Color(int pixel) {
+        int r = (pixel & 0xff0000) >> 16;
+        int g = (pixel & 0xff00) >> 8;
+        int b = pixel & 0xff;
+
+        int rr = r * r;
+        int gg = g * g;
+        int bb = b * b;
+
+        int rr_ = (r - 255) * (r - 255);
+        int gg_ = (g - 255) * (g - 255);
+        int bb_ = (b - 255) * (b - 255);
+
+        int dWhite = rr_ + gg_ + bb_;
+        int dBlack = rr + gg + bb;
+        int dRed = rr_ + gg + bb;
+        int dYellow = rr_ + gg_ + bb;
+
+        int[] colors = {dWhite, dBlack, dRed, dYellow};
+
+        int desColor = dWhite;
+        for (int color : colors) {
+            desColor = Math.min(desColor, color);
+        }
+
+        if (desColor == dBlack) {
+            return 0;
+        } else if (desColor == dWhite) {
+            return 1;
+        } else if (desColor == dRed) {
+            return 3;
+        } else if (desColor == dYellow) {
+            return 2;
+        }
+        return 0;
+    }
+
+    private static void rotateImage(BufferedImage origin) {
+        int[] pixels = origin.getRGB(0, 0, origin.getWidth(), origin.getHeight(), null, 0, origin.getWidth());
+        for (int i = 0; i < pixels.length / 2; i++) {
+            int pixel = pixels[i];
+            pixels[i] = pixels[pixels.length - 1 - i];
+            pixels[pixels.length - 1 - i] = pixel;
+        }
+        origin.setRGB(0, 0, origin.getWidth(), origin.getHeight(), pixels, 0, origin.getWidth());
+    }
+
 
     private static byte[] getImageBytes7Color(BufferedImage image, int mode) {
         int w = image.getWidth();

@@ -33,14 +33,14 @@ public class SmartImage {
 //        System.loadLibrary(Core.NATIVE_LIBRARY_NAME);
     }
 
-    @Value("${application.image-binary-model}")
-    private String imageBinaryModel;
+//    @Value("${application.image-binary-model}")
+//    private String imageBinaryModel;
 
-    @Value("${application.image-segment-model}")
-    private String imageSegmentModel;
+//    @Value("${application.image-segment-model}")
+//    private String imageSegmentModel;
 
-    @Value("${application.face-detect-model}")
-    private String faceDetectModel;
+//    @Value("${application.face-detect-model}")
+//    private String faceDetectModel;
 
     private byte[] imageBinaryData;
     private byte[] imageSegmentData;
@@ -78,7 +78,8 @@ public class SmartImage {
     }
 
     public BufferedImage segmentImage(BufferedImage src, Color[] palette) throws OrtException {
-        boolean detectedFace = detectedFace(src);
+        //boolean detectedFace = detectedFace(src);
+        boolean detectedFace = false;
         if (!detectedFace) {
             return src;
         }
@@ -164,13 +165,13 @@ public class SmartImage {
         }
     }
 
-    private boolean detectedFace(BufferedImage image) {
-        Mat face = bufferedImageToMat(image);
-        MatOfRect faceDetections = new MatOfRect();
-        CascadeClassifier classifier = new CascadeClassifier(faceDetectModel);
-        classifier.detectMultiScale(face, faceDetections);
-        return faceDetections.elemSize() > 0;
-    }
+//    private boolean detectedFace(BufferedImage image) {
+//        Mat face = bufferedImageToMat(image);
+//        MatOfRect faceDetections = new MatOfRect();
+//        CascadeClassifier classifier = new CascadeClassifier(faceDetectModel);
+//        classifier.detectMultiScale(face, faceDetections);
+//        return faceDetections.elemSize() > 0;
+//    }
 
 
     private double grayVariance(BufferedImage src) {

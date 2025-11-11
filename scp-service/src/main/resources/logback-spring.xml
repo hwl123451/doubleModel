@@ -64,7 +64,7 @@
         </encoder>
     </appender>
 
-    <logger name="com.boe.epd.scp.device.broker" level="info" additivity="false">
+    <logger name="com.boe.epd.scp.device.broker" level="info" additivity="true">
         <appender-ref ref="device-broker"/>
     </logger>
     <logger name="com.boe.epd.scp.application.service.WifiDeviceBrokerApplication" level="info" additivity="false">

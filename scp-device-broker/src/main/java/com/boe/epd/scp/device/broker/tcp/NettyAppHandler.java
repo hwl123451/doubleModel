@@ -12,6 +12,7 @@ import java.util.Optional;
 import com.boe.epd.scp.device.broker.tcp.redis.RedissonUtil;
 
 
+import com.boe.epd.scp.repository.mapper.WifiAndBluetoothDeviceMapper;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelId;
@@ -79,12 +80,14 @@ public class NettyAppHandler {
     NettySendCallback nettySendCallback;
     TaskSchedulerData taskSchedulerData;
 
+    WifiAndBluetoothDeviceMapper wifiAndBluetoothDeviceMapper;
+
     // ✅ 显式构造函数（确保依赖注入）
     @Autowired
     public NettyAppHandler(NettyChannel nettyChannel,
                            RedissonUtil redissonUtil,
                            NettySendCallback nettySendCallback,
-                           TaskSchedulerData taskSchedulerData) {
+                           TaskSchedulerData taskSchedulerData,WifiAndBluetoothDeviceMapper wifiAndBluetoothDeviceMapper) {
         log.info("🔧 NettyAppHandler 构造函数开始注入依赖...");
 
         // ✅ 防御性检查
@@ -96,8 +99,8 @@ public class NettyAppHandler {
         this.redissonUtil = redissonUtil;
         this.nettySendCallback = nettySendCallback;
         this.taskSchedulerData = taskSchedulerData;
-        nettyChannel.handlerMap.put("DEVICE_ONLINE", new DeviceOnlineHandler(this, nettySendCallback, host,nginxPort,sslMessage));
-        nettyChannel.handlerMap.put("HEART_BEAT", new DeviceHeartBeatHandler(this, nettySendCallback));
+        nettyChannel.handlerMap.put("DEVICE_ONLINE", new DeviceOnlineHandler(this, nettySendCallback, wifiAndBluetoothDeviceMapper));
+        nettyChannel.handlerMap.put("HEART_BEAT", new DeviceHeartBeatHandler(this, nettySendCallback,wifiAndBluetoothDeviceMapper));
         nettyChannel.handlerMap.put("IMAGE_DISTRIBUTION", new ImageUpdateReplyHandler(this,  redissonUtil,    taskSchedulerData, host, nginxPort, sslMessage, cron,nettySendCallback));
         nettyChannel.handlerMap.put("OTA_DISTRIBUTION", new OTADistributionReplyHandler(nettySendCallback,this, redissonUtil,taskSchedulerData,host,nginxPort,sslMessage));
 

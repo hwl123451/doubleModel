@@ -13,6 +13,8 @@ import com.boe.epd.scp.device.broker.tcp.message.up.DeviceHeartbeatMessage;
 //import com.boe.signage.repository.entity.DeviceEntity;
 //import com.boe.signage.repository.mapper.DeviceBindMapper;
 //import com.boe.signage.repository.mapper.DeviceMapper;
+import com.boe.epd.scp.repository.entity.WifiAndBluetoothDeviceEntity;
+import com.boe.epd.scp.repository.mapper.WifiAndBluetoothDeviceMapper;
 import io.netty.channel.ChannelHandlerContext;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.util.StringUtils;
@@ -30,19 +32,21 @@ import java.time.ZonedDateTime;
 @Slf4j
 public class DeviceHeartBeatHandler extends SignageNettyHandler {
     private static final String MAC_PATTERN = "^(([0-9a-fA-F]{2} ){5})([0-9a-fA-F]{2})$";
-//    private final DeviceMapper deviceMapper;
-//    private final DeviceBindMapper deviceBindMapper;
+
 
     private final NettyAppHandler nettyAppHandler;
 
 
     private final NettySendCallback nettySendCallback;
 
+    private final WifiAndBluetoothDeviceMapper deviceMapper;
 
-    public DeviceHeartBeatHandler(NettyAppHandler nettyAppHandler, NettySendCallback nettySendCallback) {
+
+    public DeviceHeartBeatHandler(NettyAppHandler nettyAppHandler, NettySendCallback nettySendCallback,WifiAndBluetoothDeviceMapper deviceMapper) {
 
         this.nettyAppHandler =nettyAppHandler;
         this.nettySendCallback=nettySendCallback;
+        this.deviceMapper=deviceMapper;
     }
 
     @Override
@@ -57,20 +61,20 @@ public class DeviceHeartBeatHandler extends SignageNettyHandler {
         String clientIp = ipSocket.getAddress().getHostAddress();
         String messageWifiName = heartbeatMessage.getWifi_name();
         String messageWifiNameDb =   messageWifiName.replace("/1","#");
-//        DeviceEntity deviceEntity = DeviceEntity.builder()
-//                .battery(String.valueOf(heartbeatMessage.getBattery()))
-//                .mac(mac)
-//                .ipAddress(clientIp)
-//                .rssi(String.valueOf(heartbeatMessage.getRssi()))
-//                .fwVersion(heartbeatMessage.getFw_version())
-//                .reportTime(LocalDateTime.now())
-//                .dip(heartbeatMessage.getDip())
-//                .wifiName(messageWifiNameDb)
-//                .fwType(heartbeatMessage.getFw_type())
-//                .keepAlive(heartbeatMessage.getKeep_alive())
-//                .offlineState(0)
-//                .build();
-//        deviceMapper.updateByMac(deviceEntity);
+        WifiAndBluetoothDeviceEntity deviceEntity =WifiAndBluetoothDeviceEntity.builder()
+                .battery(String.valueOf(heartbeatMessage.getBattery()))
+                .mac(mac)
+                .ipAddress(clientIp)
+                .rssi(String.valueOf(heartbeatMessage.getRssi()))
+                .fwVersion(heartbeatMessage.getFw_version())
+                .reportTime(LocalDateTime.now())
+                .dip(heartbeatMessage.getDip())
+                .wifiName(messageWifiNameDb)
+                .fwType(heartbeatMessage.getFw_type())
+                .keepAlive(heartbeatMessage.getKeep_alive())
+                .build();
+
+        deviceMapper.updateByMac(deviceEntity);
         LocalDateTime now = LocalDateTime.now();
         ZoneId zoneId = ZoneId.systemDefault();
         ZonedDateTime zonedDateTime = now.atZone(zoneId);

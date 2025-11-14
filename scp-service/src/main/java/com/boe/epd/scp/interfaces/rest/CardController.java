@@ -3,15 +3,13 @@ package com.boe.epd.scp.interfaces.rest;
 import com.boe.epd.scp.application.criteria.CardConferenceCriteria;
 import com.boe.epd.scp.application.criteria.CardCriteria;
 import com.boe.epd.scp.application.criteria.CardPageCriteria;
+import com.boe.epd.scp.application.criteria.DeviceBindCriteria;
 import com.boe.epd.scp.application.service.CardApplication;
 import com.boe.epd.scp.infrastructure.authorization.AuthorizationCheck;
 import com.boe.epd.scp.infrastructure.authorization.PrivilegeCheck;
 import com.boe.epd.scp.interfaces.rest.common.PageResponseDto;
 import com.boe.epd.scp.interfaces.rest.common.ResultBody;
-import com.boe.epd.scp.interfaces.rest.dto.CardBindAo;
-import com.boe.epd.scp.interfaces.rest.dto.CardConferenceDto;
-import com.boe.epd.scp.interfaces.rest.dto.CardDto;
-import com.boe.epd.scp.interfaces.rest.dto.LabelDto;
+import com.boe.epd.scp.interfaces.rest.dto.*;
 import com.boe.epd.scp.repository.enums.SysRoleEnum;
 import com.boe.epd.scp.repository.mapper.ConferenceBookingMapper;
 import io.swagger.annotations.Api;
@@ -58,12 +56,23 @@ public class CardController {
         return ResultBody.ok().data(res);
     }
 
+    //TODO 兼容蓝牙和WIFI设备
     @PostMapping("/all")
     @ApiOperation("全部设备列表")
     @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN, SysRoleEnum.PLATFORM_ADMIN, SysRoleEnum.ROOT})
     @AuthorizationCheck
     public ResultBody<PageResponseDto<CardDto>> pageAll(@RequestBody CardPageCriteria criteria) {
         PageResponseDto<CardDto> page = cardApplication.pageAll(criteria);
+        return ResultBody.ok().data(page);
+    }
+
+
+    @PostMapping("/all1")
+    @ApiOperation("全部设备列表")
+    @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN, SysRoleEnum.PLATFORM_ADMIN, SysRoleEnum.ROOT})
+    @AuthorizationCheck
+    public ResultBody<PageResponseDto<CardWithDualModeDto>> pageAllNew(@RequestBody CardPageCriteria criteria) {
+        PageResponseDto<CardWithDualModeDto> page = cardApplication.pageAllNew(criteria);
         return ResultBody.ok().data(page);
     }
 
@@ -80,22 +89,22 @@ public class CardController {
     @ApiOperation("新设备列表")
     @AuthorizationCheck
     @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN, SysRoleEnum.PLATFORM_ADMIN, SysRoleEnum.ROOT})
-    public ResultBody<PageResponseDto<LabelDto>> pageNew(@RequestBody CardPageCriteria criteria) {
-        PageResponseDto<LabelDto> page = cardApplication.pageNew(criteria);
+    public ResultBody<PageResponseDto<NewDeviceDto>> pageNew(@RequestBody CardPageCriteria criteria) {
+        PageResponseDto<NewDeviceDto> page = cardApplication.pageNew(criteria);
         return ResultBody.ok().data(page);
     }
 
     @PostMapping("/bind/{id}")
     @ApiOperation("新设备绑定")
     @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN, SysRoleEnum.PLATFORM_ADMIN, SysRoleEnum.ROOT})
-    public ResultBody<Integer> bindLabelToCard(@PathVariable Integer id) {
-        return ResultBody.ok().data(cardApplication.bindLabelToCard(id));
+    public ResultBody<Integer> bindLabelToCard(@RequestBody DeviceBindCriteria criteria) {
+        return ResultBody.ok().data(cardApplication.bindLabelToCard(criteria));
     }
 
-    @PostMapping("/binding/{ids}")
-    @ApiOperation("新设备一键绑定")
-    @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN, SysRoleEnum.PLATFORM_ADMIN, SysRoleEnum.ROOT})
-    public ResultBody<CardBindAo> bindLabelToCards(@PathVariable String ids) {
-        return ResultBody.ok().data(cardApplication.bindLabelToCards(ids));
-    }
+//    @PostMapping("/binding/{ids}")
+//    @ApiOperation("新设备一键绑定")
+//    @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN, SysRoleEnum.PLATFORM_ADMIN, SysRoleEnum.ROOT})
+//    public ResultBody<CardBindAo> bindLabelToCards(@PathVariable String ids) {
+//        return ResultBody.ok().data(cardApplication.bindLabelToCards(ids));
+//    }
 }

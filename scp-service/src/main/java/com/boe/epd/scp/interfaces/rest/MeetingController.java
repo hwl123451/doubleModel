@@ -85,6 +85,7 @@ public class MeetingController {
         return ResultBody.ok().data(res);
     }
 
+    //TODO 兼容双模任务
     @ApiOperation("获取刷新任务(分页)")
     @AuthorizationCheck
     @PostMapping("/card/flush/page")
@@ -118,6 +119,8 @@ public class MeetingController {
         return ResultBody.ok().data(dto);
     }
 
+
+    //TODO 发布任务
     @ApiOperation("ap刷新")
     @PostMapping("/meeting/cards/sync")
     public ResultBody cardsSyncByAp(@RequestBody CardsSyncDto dto, HttpServletRequest request) throws Exception {

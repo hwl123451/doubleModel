@@ -1,0 +1,74 @@
+#10.10.239.115
+server:
+  port: 8620
+  undertow:
+    io-threads: 4
+    worker-threads: 32
+
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3307}/s04_ser3?serverTimezone=Asia/Shanghai&useUnicode=true@characterEncoding=UTF-8
+      &autoReconnect=true&useSSL=FALSE&zeroDateTimeBehavior=convertToNull&allowPublicKeyRetrieval=true&allowMultiQueries=true
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:361784}
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    #password: ${REDIS_PASSWORD:s04redis12345}
+    database: 1
+netty:
+  #正式版端口
+  #port: ${NETTY_PORT:8301}
+  #胡文龙本地允许端口
+  port: ${NETTY_PORT:8401}
+
+
+mybatis:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+
+mqtt:
+  server-uri: tcp://${MQTT_HOST:10.16.26.231}:${MQTT_PORT:1883}
+  #server-uri: tcp://${MQTT_HOST:10.16.2.18}:${MQTT_PORT:1883}
+  username: ${MQTT_USER:admin}
+  password: ${MQTT_PASSWORD:123456}
+application:
+  #192.168.10.2
+  #10.06.26.2
+  signage-host: ${SIGNAGE_HOST:192.168.31.131}
+  signage-port: ${SIGNAGE_PORT:8988}
+  picture-pack-num: ${PICTURE_PACK_NUM:1}
+  ssl: ${ssl:0}
+  #image-bin-url: http://${PICTURE_HOST:10.16.26.123}:${PICTURE_PORT:8621}/file/bin/
+  #image-bin-url: http://${PICTURE_HOST:localhost}:${PICTURE_PORT:80}/file/bin/
+  image-bin-url: http://${PICTURE_HOST:localhost}:${PICTURE_PORT:8621}/file/bin/
+  ap-ota-url: http://${PICTURE_HOST:localhost}:${PICTURE_PORT:8621}/file/fw/AP/OTA.bin
+  bin-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/bin
+  template-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/{0}
+  template-bg-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/{0}/templates
+  template-share-bg-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/share/bg
+  template-user-bg-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/{0}/bg
+  template-logo-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/{0}/templates/beans
+  network-success-dir: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/bin/
+  ttf-zh-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/fonts/zh
+  platform-logo-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/platform
+  bin-source-keep: false
+  local-addr: ${LOCAL_ADDR:10.16.26.31}/${LOCAL_ADDR_MASK:255.255.255.0}
+  upgrade-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/upgrade
+  document-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/document
+  document-url: http://${PICTURE_HOST:1localhost}:${PICTURE_PORT:80}/file/document/
+
+  job:
+    daily-refresh-doorplate-cron: 0 0 5  * * ?
+    cards-status-check-cron: 0 0/15 * * * ?
+    cards-refresh-timeout-check-cron: 0 0/15 * * * ?
+
+cron:
+  taskReSend:  0 0/2 * * * ?
+
+logging:
+  level:
+    #配置log打印
+    com.boe.productmanageplatform: debug

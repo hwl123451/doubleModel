@@ -79,7 +79,7 @@
     <logger name="com.boe.epd.scp.image.engine" level="info" additivity="false">
         <appender-ref ref="image-engine"/>
     </logger>
-    <logger name="com.boe.epd.scp" level="info">
+    <logger name="com.boe.epd.scp" level="info" additivity="true">
         <appender-ref ref="service"/>
     </logger>
 

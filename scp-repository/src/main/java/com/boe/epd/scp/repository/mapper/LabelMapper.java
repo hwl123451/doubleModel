@@ -1,5 +1,6 @@
 package com.boe.epd.scp.repository.mapper;
 
+import com.boe.epd.scp.repository.bo.card.DualModeBO;
 import com.boe.epd.scp.repository.entity.LabelEntity;
 import com.boe.epd.scp.repository.qo.LabelQo;
 import org.apache.ibatis.annotations.*;
@@ -20,7 +21,7 @@ public interface LabelMapper {
             " select id, imei, ap_mac as apMac, battery, " +
             "screen_type as screenType, v as version, cur_rssi as rssi, report_time as reportTime from label " +
             "<where>" +
-            " not exists (select * from card where label.imei = card.mac) and TIMESTAMPDIFF(MINUTE,report_time,now())<![CDATA[<=]]>15" +
+            " not exists (select * from card where label.imei = card.mac) and TIMESTAMPDIFF(SECOND,report_time,now())<![CDATA[<=]]>900" +
             " <if test=\"apMacs != null\">" +
             "   and ap_mac in " +
             "   <foreach item='item' index='index' collection='apMacs' open='(' separator=', ' close=')'>" +
@@ -38,6 +39,24 @@ public interface LabelMapper {
             "</script>"
     )
     List<LabelEntity> list(LabelQo qo);
+
+
+    @Select("<script>" +
+            " select id, battery, mac, " +
+            "epd_size as screenType, rssi, report_time as reportTime from wifi_and_bluetooth_device wb " +
+            "<where>" +
+            " not exists (select * from card where wb.mac = card.mac) and TIMESTAMPDIFF(SECOND,report_time,now())<![CDATA[<=]]>3000" +
+            "<if test=\"screenType != null and screenType != ''\">" +
+            " and epd_size like concat('%', #{screenType,jdbcType=VARCHAR}, '%') " +
+            "</if>" +
+            "<if test=\"imei != null and imei != ''\">" +
+            " and mac like concat('%', #{imei,jdbcType=VARCHAR}, '%') " +
+            "</if>" +
+            "</where>" +
+            " group by mac order by report_time desc " +
+            "</script>"
+    )
+    List<DualModeBO> listDual(LabelQo qo);
 
     @Select("<script>" +
             " select id, ap_mac, battery, cur_rssi, imei, report_time, screen_type, v, report_history" +

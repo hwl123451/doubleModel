@@ -1,9 +1,6 @@
 package com.boe.epd.scp.repository.mapper;
 
-import com.boe.epd.scp.repository.bo.card.CardAllBo;
-import com.boe.epd.scp.repository.bo.card.CardBo;
-import com.boe.epd.scp.repository.bo.card.DeviceInfoBo;
-import com.boe.epd.scp.repository.bo.card.IdMacBo;
+import com.boe.epd.scp.repository.bo.card.*;
 import com.boe.epd.scp.repository.entity.CardEntity;
 import com.boe.epd.scp.repository.qo.CardQo;
 import org.apache.ibatis.annotations.*;
@@ -93,6 +90,62 @@ public interface CardMapper {
     )
     List<CardAllBo> list(CardQo qo);
 
+
+    @Select("<script>" +
+            "SELECT " +
+            "    c.id, " +
+            "    c.name, " +
+            "    c.mac, " +
+            "    l.battery AS bleBattery, " +
+            "    wb.battery AS wifiBattery, " +
+            "    c.status, " +
+            "    c.screen_type AS screenType, " +
+            "    c.fw_type AS fwType, " +
+            "    c.version, " +
+            "    u.username AS createBy, " +
+            "    l.ap_mac AS apMac, " +
+            "    l.cur_rssi AS bleSignal, " +
+            "    wb.rssi AS wifiSignal, " +
+            "    l.report_time AS bleReportTime, " +
+            "    wb.report_time AS wifiReportTime " +
+            "FROM card c " +
+            "LEFT JOIN `user` u ON c.user_id = u.id " +
+            "LEFT JOIN `label` l ON l.imei = c.mac " +
+            "LEFT JOIN `wifi_and_bluetooth_device` wb ON wb.mac = c.mac " +
+            "<where>" +
+            " <if test=\"userIds != null and userIds.size()>0\">" +
+            "   and c.user_id in " +
+            "   <foreach item='item' index='index' collection='userIds' open='(' separator=', ' close=')'>" +
+            "     #{item}" +
+            "   </foreach> " +
+            " </if>" +
+            "<if test=\"name != null and name != ''\">" +
+            " and c.`name` like concat('%', #{name,jdbcType=VARCHAR}, '%') " +
+            "</if>" +
+            "<if test=\"screenType != null and screenType != ''\">" +
+            " and c.screen_type = #{screenType,jdbcType=VARCHAR} " +
+            "</if>" +
+            "<if test=\"fwTypes != null and fwTypes.size()>0\">" +
+            " and c.fw_type in " +
+            "   <foreach item='item' collection='fwTypes' open='(' separator=', ' close=')'>" +
+            "     #{item}" +
+            "   </foreach> " +
+            "</if>" +
+            "<if test=\"mac != null and mac != ''\">" +
+            " and c.mac like concat('%', #{mac,jdbcType=VARCHAR}, '%') " +
+            "</if>" +
+            "</where>" +
+            " order by " +
+            "  ltrim(regexp_replace(c.name, '[0-9]',''))," +
+            "  regexp_substr(c.name, '[0-9]+',1,1)+0," +
+            "  regexp_substr(c.name, '[0-9]+',1,2)+0," +
+            "  regexp_substr(c.name, '[0-9]+',1,3)+0," +
+            "  regexp_substr(c.name, '[0-9]+',1,4)+0," +
+            "  regexp_substr(c.name, '[0-9]+',1,5)+0" +
+            "</script>"
+    )
+    List<CardWithDualModeBO> listNew(CardQo qo);
+
     @Select("<script>" +
             " select c.id, c.`name`, c.mac, l.battery, c.`status`, c.screen_type as screenType, c.fw_type as fwType," +
             " c.version, u.username as createBy, l.ap_mac as apMac, l.cur_rssi as `signal`, l.report_time as reportTime " +
@@ -124,6 +177,56 @@ public interface CardMapper {
             "</script>"
     )
     List<CardAllBo> listPlatform(CardQo qo);
+
+
+    @Select("<script>" +
+            "SELECT " +
+            "    c.id, " +
+            "    c.name, " +
+            "    c.mac, " +
+            "    l.battery AS bleBattery, " +
+            "    wb.battery AS wifiBattery, " +
+            "    c.status, " +
+            "    c.screen_type AS screenType, " +
+            "    c.fw_type AS fwType, " +
+            "    c.version, " +
+            "    u.username AS createBy, " +
+            "    l.ap_mac AS apMac, " +
+            "    l.cur_rssi AS bleSignal, " +
+            "    wb.rssi AS wifiSignal, " +
+            "    l.report_time AS bleReportTime, " +
+            "    wb.report_time AS wifiReportTime " +
+            "FROM card c " +
+            "LEFT JOIN `user` u ON c.user_id = u.id " +
+            "LEFT JOIN `label` l ON l.imei = c.mac " +
+            "LEFT JOIN `wifi_and_bluetooth_device` wb ON wb.mac = c.mac " +
+            "<where>" +
+            " <if test=\"userIds != null and userIds.size()>0\">" +
+            "   and c.user_id in " +
+            "   <foreach item='item' index='index' collection='userIds' open='(' separator=', ' close=')'>" +
+            "     #{item}" +
+            "   </foreach> " +
+            " </if>" +
+            "<if test=\"name != null and name != ''\">" +
+            " and c.`name` like concat('%', #{name,jdbcType=VARCHAR}, '%') " +
+            "</if>" +
+            "<if test=\"screenType != null and screenType != ''\">" +
+            " and c.screen_type = #{screenType,jdbcType=VARCHAR} " +
+            "</if>" +
+            "<if test=\"fwTypes != null and fwTypes.size()>0\">" +
+            " and c.fw_type in #{fwTypes} " +
+            "</if>" +
+            "<if test=\"mac != null and mac != ''\">" +
+            " and c.mac = #{mac,jdbcType=VARCHAR} " +
+            "</if>" +
+            "<if test=\"status != null and status != ''\">" +
+            " and c.status = #{status,jdbcType=VARCHAR} " +
+            "</if>" +
+            "</where>" +
+            " order by c.create_time asc " +
+            "</script>"
+    )
+    List<CardWithDualModeBO> listPlatformNew(CardQo qo);
 
     @Select("<script>" +
             " select c.id, c.`name`, c.mac, c.`status` " +

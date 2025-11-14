@@ -26,6 +26,7 @@ import com.boe.epd.scp.interfaces.rest.dto.UserDto;
 import com.boe.epd.scp.interfaces.rest.dto.UserLoginDto;
 import com.boe.epd.scp.repository.bo.ap.ApBo;
 import com.boe.epd.scp.repository.bo.card.CardAllBo;
+import com.boe.epd.scp.repository.bo.card.CardWithDualModeBO;
 import com.boe.epd.scp.repository.bo.conference.DoorplateBo;
 import com.boe.epd.scp.repository.bo.user.UserBindingBo;
 import com.boe.epd.scp.repository.bo.user.UserBo;
@@ -640,7 +641,7 @@ public class UserApplication {
         if (bo == null) {
             throw new BusinessException(ResultCode.USER_NOT_EXIST);
         }
-        List<CardAllBo> cardList = cardMapper.list(CardQo.builder().mac(mac).userIds(Collections.singletonList(bo.getId())).build());
+        List<CardWithDualModeBO> cardList = cardMapper.listNew(CardQo.builder().mac(mac).userIds(Collections.singletonList(bo.getId())).build());
         List<DoorplateBo> doorplateList = doorplateMapper.selectList(WifiDeviceListQo.builder().mac(mac).userIds(Collections.singletonList(bo.getId())).build());
         if (cardList.size() > 0 || doorplateList.size() > 0) {
             return UserAssembler.INSTANCE.convert2BindingDto(bo);

@@ -62,6 +62,7 @@ public class StandardImageGenerator {
             }
             //parse blocks
             List<Block> blocks = blockParser.parseFromBlockJson(templateBlocks, bgImgName);
+            log.error("进入模板产生");
             return generateFromTemplate(templateSize, templateOwner,
                     blocks, textBlockStrings, new File(binFilePath), category,templateTypeBo);
         } catch (Exception ex) {

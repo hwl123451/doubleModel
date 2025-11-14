@@ -38,5 +38,7 @@ public class CardsSyncDto {
         private String screenType;
         @ApiModelProperty("刷新面: A, B, AB")
         private String side;
+        @ApiModelProperty("刷新方式: AP,WIFI")
+        private String sendType;
     }
 }

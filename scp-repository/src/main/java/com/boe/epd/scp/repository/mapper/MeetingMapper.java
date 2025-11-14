@@ -279,10 +279,32 @@ public interface MeetingMapper {
     )
     List<MeetingCardsEntity> selectMeetingCardsByIds(List<String> ids);
 
+
+    @ResultMap("MeetingCardsMap")
+    @Select("<script>" +
+            "select id, meeting_id, card_id, card_mac, ser_id, user_id, string_blocks, card_name, status, update_time from meeting_cards where meeting_id =#{meetingId} " +
+            "</script>"
+    )
+    List<MeetingCardsEntity> selectMeetingCardsByMeetingIds(String meetingId);
+
+    @ResultMap("MeetingCardsMap")
+    @Select("<script>" +
+            "select id, meeting_id, card_id, card_mac, ser_id, user_id, string_blocks, card_name, status, update_time from meeting_cards where meeting_id =#{meetingId}  and card_mac =#{mac}" +
+            "</script>"
+    )
+    MeetingCardsEntity selectMeetingCardsByMeetingIdsAndMac(String meetingId,String mac);
+
+
+
     @Update("update meeting_cards set status = #{status} " +
             "where update_time ${operator} #{checkpointTime} and ser_id is not NULL and status in ('start','refreshing')")
     int updateMeetingCardsStatusByTimeout(String status, LocalDateTime checkpointTime, String operator);
 
     @Select("select count(id) from meeting where user_id=#{userId}")
     int count(String userId);
+
+
+    @Select("select  meeting_id from `meeting_cards`  where card_mac = #{mac} order by create_time DESC limit 1")
+    String selectUUIDNewInDb(String mac);
+
 }

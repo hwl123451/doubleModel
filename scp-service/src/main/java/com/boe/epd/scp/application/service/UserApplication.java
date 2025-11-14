@@ -164,7 +164,8 @@ public class UserApplication {
             roleId = SysRoleEnum.NORMAL_ADMIN;
         }
         //当前登录用户id
-        String parentId = RequestHeaderContextHolder.getUserId();
+        //String parentId = RequestHeaderContextHolder.getUserId();
+        String parentId = userId;
         authorizationMapper.insert(AuthorizationEntity.builder().userId(userId).parentUserId(parentId)
                 .roleId(roleId).createTime(LocalDateTime.now()).build());
     }
@@ -529,13 +530,14 @@ public class UserApplication {
         userEntity.setPassword(hashPass);
 
         userEntity.setId("h" + sequence.nextId());
-        userEntity.setUserId(RequestHeaderContextHolder.getUserId());
-        userEntity.setCreateBy(RequestHeaderContextHolder.getUserName());
+       // userEntity.setUserId(RequestHeaderContextHolder.getUserId());
+        // serEntity.setCreateBy(RequestHeaderContextHolder.getUserName());
         userEntity.setCreateTime(LocalDateTime.now());
 
         //计算角色
         //获取当前登录人的角色id
-        Integer roleId = RequestHeaderContextHolder.getRoleId();
+        //Integer roleId = RequestHeaderContextHolder.getRoleId();
+        Integer roleId =null;
         if (roleId == null) {
             roleId = SysRoleEnum.NORMAL_ADMIN;
         }

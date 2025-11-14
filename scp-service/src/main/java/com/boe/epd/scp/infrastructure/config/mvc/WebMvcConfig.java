@@ -24,7 +24,7 @@ public class WebMvcConfig extends WebSecurityConfigurerAdapter implements WebMvc
         // 自定义拦截器，添加拦截路径和排除拦截路径
         registry.addInterceptor(requestHeaderInterceptor).addPathPatterns("/**")
                 .excludePathPatterns("/doc.html", "/webjars/**", "/swagger-resources", "/favicon.ico", "/error","/v2/api-docs"
-                        ,"/user/login", "/user/h5Login","/user/validateCode/**", "/user/showValidateCode/**","/wifi/report");
+                        ,"/user/login", "/user/h5Login","/user/validateCode/**", "/user/showValidateCode/**","/wifi/report","/meeting/cards/sync");
     }
 
     @Override

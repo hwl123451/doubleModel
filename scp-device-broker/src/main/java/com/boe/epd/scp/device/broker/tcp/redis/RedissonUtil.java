@@ -3,7 +3,10 @@ package com.boe.epd.scp.device.broker.tcp.redis;
 import org.redisson.api.*;
 import org.redisson.client.codec.StringCodec;
 import org.redisson.codec.JsonJacksonCodec;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
+import javax.annotation.Resource;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
@@ -12,8 +15,12 @@ import java.util.stream.Stream;
  * @author 10064858
  * @date 2024/11/22 16:53
  */
+
 public class RedissonUtil {
+
     private final RedissonClient redissonClient;
+
+
 
     public RedissonUtil(RedissonClient redissonClient) {
         this.redissonClient = redissonClient;

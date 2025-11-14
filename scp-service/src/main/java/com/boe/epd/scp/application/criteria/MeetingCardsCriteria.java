@@ -23,4 +23,7 @@ public class MeetingCardsCriteria {
     @ApiModelProperty(value = "刷新面 0-A面 1-B面 2-AB面", example = "0")
     private Integer flushType;
 
+    @ApiModelProperty("刷新方式: AP,WIFI")
+    private String sendType;
+
 }

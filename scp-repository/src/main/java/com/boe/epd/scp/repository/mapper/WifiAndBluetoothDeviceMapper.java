@@ -4,6 +4,8 @@ import com.boe.epd.scp.repository.entity.WifiAndBluetoothDeviceEntity;
 import org.apache.ibatis.annotations.*;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 @Repository
 @Mapper
 public interface WifiAndBluetoothDeviceMapper {
@@ -24,6 +26,31 @@ public interface WifiAndBluetoothDeviceMapper {
             })
     @Select("select * from `wifi_and_bluetooth_device` where mac = #{mac}")
     WifiAndBluetoothDeviceEntity getByMac(String mac);
+
+    @Results(
+            id = "wifiAndBluetoothDeviceMap1",
+            value = {
+                    @Result(column = "fw_version", property = "fwVersion"),
+                    @Result(column = "fw_type", property = "fwType"),
+                    @Result(column = "epd_size", property = "epdSize"),
+                    @Result(column = "wifi_name", property = "wifiName"),
+                    @Result(column = "ip_address", property = "ipAddress"),
+                    @Result(column = "create_time", property = "createTime"),
+                    @Result(column = "update_time", property = "updateTime"),
+                    @Result(column = "keep_alive", property = "keepAlive"),
+                    @Result(column = "report_time", property = "reportTime")
+
+            }
+            )
+    @Select("<script>" +
+            "select * " +
+            "from `wifi_and_bluetooth_device` " +
+            "where mac in " +
+            "<foreach collection='macList' item='mac'  open='(' close=')' separator='),('>" +
+            "#{mac}" +
+            "</foreach>" +
+            "</script>")
+    List<WifiAndBluetoothDeviceEntity> selectByImeiList(List<String> macList);
 
 
     @Update("<script>" +
@@ -48,4 +75,8 @@ public interface WifiAndBluetoothDeviceMapper {
     @Insert("INSERT INTO `wifi_and_bluetooth_device` (mac, battery, fw_version, fw_type, epd_size, dip, rssi, wifi_name, ip_address,keep_alive,create_time, report_time) VALUES " +
             "(#{mac},#{battery},#{fwVersion},#{fwType},#{epdSize},#{dip},#{rssi},#{wifiName},#{ipAddress},#{keepAlive},#{createTime},#{reportTime})")
     int insert(WifiAndBluetoothDeviceEntity entity);
+
+
+    @Select("select exists(select id from `wifi_and_bluetooth_device` where mac=#{mac}) ")
+    Boolean exists(String mac);
 }

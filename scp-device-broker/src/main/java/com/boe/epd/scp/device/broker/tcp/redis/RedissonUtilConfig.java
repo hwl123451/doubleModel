@@ -11,10 +11,9 @@ import org.springframework.context.annotation.Configuration;
  */
 @Configuration
 public class RedissonUtilConfig {
-    @Resource
-    RedissonClient redissonClient;
+
     @Bean
-    RedissonUtil redissonUtil() {
+    RedissonUtil redissonUtil(RedissonClient redissonClient) {
         return new RedissonUtil(redissonClient);
     }
 }

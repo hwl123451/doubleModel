@@ -51,6 +51,7 @@ public class TemplateService {
         entity.setCreateTime(LocalDateTime.now());
         entity.setUserId(RequestHeaderContextHolder.getUserId());
         entity.setPath(entity.getId() + "-" + entity.getPath());
+        log.info(entity.toString());
         templateMapper.insert(entity);
         return entity.getId();
     }

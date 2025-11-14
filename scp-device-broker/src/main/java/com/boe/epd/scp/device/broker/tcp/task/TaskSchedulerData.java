@@ -33,4 +33,10 @@ public class TaskSchedulerData {
         return false;
     }
 
+    public Set<String> getAllTaskIdsByMac(String mac) {
+        return scheduledTasks.keySet()
+                .stream()
+                .filter(key -> key.startsWith(mac + "-"))
+                .collect(Collectors.toSet());
+    }
 }

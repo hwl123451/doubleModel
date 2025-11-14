@@ -130,6 +130,13 @@ public class ImageEngine {
                 img.getGraphics().dispose();
             }
         }
+        try {
+            log.error("开始绘图");
+            ImageIO.write(img,"PNG",new File("C:\\Users\\10934849\\Desktop\\新建文件夹\\hwl.png"));
+        }catch (IOException e){
+            log.warn("绘图失败");
+        }
+
         return img;
     }
 
@@ -143,6 +150,9 @@ public class ImageEngine {
      */
     public void generateBinFile(BufferedImage image, File binFile, TemplateTypeBo templateTypeBo) throws IOException {
         byte[] imageBytes = ImageUtils.getCompressImage(image, templateTypeBo);
+        if(imageBytes==null){
+            log.error("图片数据为空");
+        }
         try (FileOutputStream stream = new FileOutputStream(binFile)) {
             stream.write(imageBytes);
         }

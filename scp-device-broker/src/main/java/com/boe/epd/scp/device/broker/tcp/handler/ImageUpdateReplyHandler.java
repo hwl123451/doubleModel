@@ -8,6 +8,7 @@ import com.boe.epd.scp.device.broker.tcp.NettyAppHandler;
 import com.boe.epd.scp.device.broker.tcp.NettySendCallback;
 
 import com.boe.epd.scp.device.broker.tcp.comconfig.CmdMessageEnum;
+import com.boe.epd.scp.device.broker.tcp.constant.DeviceReplyMessageResultEnum;
 import com.boe.epd.scp.device.broker.tcp.message.down.ImageDistributionMessage;
 import com.boe.epd.scp.device.broker.tcp.message.up.reply.ImageUpdateReply;
 //import com.boe.signage.repository.entity.DeviceEntity;
@@ -24,6 +25,12 @@ import com.boe.epd.scp.device.broker.tcp.redis.RedissonUtil;
 
 
 import com.boe.epd.scp.device.broker.tcp.task.TaskSchedulerData;
+import com.boe.epd.scp.device.broker.util.MacUtils;
+import com.boe.epd.scp.repository.entity.MeetingCardsEntity;
+import com.boe.epd.scp.repository.entity.MeetingEntity;
+import com.boe.epd.scp.repository.enums.CardRefreshStatusEnum;
+import com.boe.epd.scp.repository.mapper.MeetingMapper;
+import com.boe.epd.scp.repository.mapper.WifiAndBluetoothDeviceMapper;
 import io.netty.channel.ChannelHandlerContext;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RBucket;
@@ -43,7 +50,7 @@ import java.util.concurrent.TimeUnit;
  */
 @Slf4j
 public class ImageUpdateReplyHandler extends SignageNettyHandler {
-    static final String PICTURE_PATH = "/file/outBin/";
+    static final String PICTURE_PATH = "/file/bin/";
     private static final String MAC_PATTERN = "^(([0-9a-fA-F]{2} ){5})([0-9a-fA-F]{2})$";
     private final NettyAppHandler nettyAppHandler;
 //    private final DeviceMapper deviceMapper;
@@ -52,7 +59,9 @@ public class ImageUpdateReplyHandler extends SignageNettyHandler {
 //    private final TaskMergeTemplateMapper taskMergeTemplateMapper;
     private final RedissonUtil redissonUtil;
 
+    private final WifiAndBluetoothDeviceMapper wifiAndBluetoothDeviceMapper;
 
+    private final MeetingMapper meetingMapper;
 
 
     private final TaskSchedulerData taskSchedulerData;
@@ -71,14 +80,15 @@ public class ImageUpdateReplyHandler extends SignageNettyHandler {
 
     public ImageUpdateReplyHandler(NettyAppHandler nettyAppHandler, RedissonUtil redissonUtil,
                                     TaskSchedulerData taskSchedulerData, String host, String port, String sslm,
-                                   String cron, NettySendCallback nettySendCallback
+                                   String cron, NettySendCallback nettySendCallback,WifiAndBluetoothDeviceMapper wifiAndBluetoothDeviceMapper,
+                                   MeetingMapper meetingMapper
     ) {
         this.nettyAppHandler = nettyAppHandler;
 
         this.redissonUtil = redissonUtil;
 
-//        this.outBinPath = outBinPath;
-
+        this.meetingMapper=meetingMapper;
+        this.wifiAndBluetoothDeviceMapper=wifiAndBluetoothDeviceMapper;
         this.taskSchedulerData=taskSchedulerData;
         this.host=host;
         this.port=port;
@@ -99,123 +109,108 @@ public class ImageUpdateReplyHandler extends SignageNettyHandler {
             log.warn("设备mac不合法：{}", mac);
         }
 
-//
-//        Boolean state = deviceMapper.exists(imageUpdateReply.getMac());
-//        if (!state) {
-//            return;
-//        }
-//
-//        if(imageUpdateReply.getCmdReceiveOK()!=null&&imageUpdateReply.getCmdReceiveOK().equals(1)){
-//            taskMergeDeviceMapper.updateOKCmdReceiveState(mac, imageUpdateReply.getCmd_id());
-//            taskSchedulerData.cancelTask(imageUpdateReply.getMac()+"-"+imageUpdateReply.getCmd_id());
-//            return;
-//        }
-//
-//        if(receive_BUSY(imageUpdateReply)){
-//            return;
-//        }
-//
-//
-//        Integer taskId = taskMapper.existsByCmdId(imageUpdateReply.getCmd_id());
-//        String keyT = RedisKey.IMAGE_DISTRIBUTION + imageUpdateReply.getCmd() + "_" + imageUpdateReply.getCmd_id();
-//        RLock lock = redissonUtil.getRLock(imageUpdateReply.getCmd_id());
-//        TaskMergeDeviceEntity taskMergeDeviceEntity = taskMergeDeviceMapper.selectByCMDId(imageUpdateReply.getCmd_id(), imageUpdateReply.getMac(), taskId);
-//        Integer count;
-//        try {
-//            lock.lock();
-//            redissonUtil.setRBucket(imageUpdateReply.getCmd_id()+"######"+"TASK_TIME_OUT", 1, 240, TimeUnit.SECONDS);
-//            if (redissonUtil.getRBucket(keyT).get() != null) {
-//                count = (Integer) redissonUtil.getRBucket(keyT).get();
-//                if (count > 0) {
-//                    if(Objects.equals(String.valueOf(imageUpdateReply.getResult()), DeviceReplyMessageResultEnum.PICTURE_UPDATE_OK.getCodeName())){
-//                        count--;
-//                        //多任务cout计数
-//                        redissonUtil.setRBucket(keyT, count, 1, TimeUnit.DAYS);
-//                        taskMergeDeviceEntity.setFinishState(1);
-//                        taskMergeDeviceMapper.updateByDeviceReply(taskMergeDeviceEntity);
-//                        TaskEntity taskEntity = taskMapper.selectByCmdId(imageUpdateReply.getCmd_id());
-//                        if (taskEntity.getState().equals(String.valueOf(TaskResultEnum.TASK_IS_NOT_FINISH.getCode())) || taskEntity.getState().equals(String.valueOf(TaskResultEnum.DEVICE_DOWNLOADING.getCode())) || taskEntity.getState().equals(String.valueOf(TaskResultEnum.TASK_IS_AUDIT.getCode()))){
-//                            taskMapper.updateTaskByRDeviceReply(imageUpdateReply.getCmd_id(), String.valueOf(TaskResultEnum.DEVICE_DOWNLOADING.getCode()));
-//                        }
-//                    }else {
-//                        //todo 新增回复
-//                        List<String> binPath=taskMergeTemplateMapper.getFileBinPath(taskId);
-//                        if(binPath.size()==1&&
-//                                (
-//                                        Objects.equals(String.valueOf(imageUpdateReply.getResult()),DeviceReplyMessageResultEnum.DEVICE_OUTLINE.getCodeName())
-//                                        || Objects.equals(String.valueOf(imageUpdateReply.getResult()),DeviceReplyMessageResultEnum.PICTURE_BIN_ERROR.getCodeName()))
-//                                        || Objects.equals(String.valueOf(imageUpdateReply.getResult()),DeviceReplyMessageResultEnum.HTTP_DOWNLOAD_SIZE_ERROR.getCodeName())
-//                                        || Objects.equals(String.valueOf(imageUpdateReply.getResult()),DeviceReplyMessageResultEnum.PICTURE_HTTP_TIME_OUT.getCodeName())
-//                        ){
-//
-//                            ImageDistributionMessage imageDistributionMessage = ImageDistributionMessage.builder()
-//                                    .mac(mac)
-//                                    .cmd(CmdMessageEnum.IMAGE_DISTRIBUTION_SEND.getCMD())
-//                                    .direction(CmdMessageEnum.IMAGE_DISTRIBUTION_SEND.getDirection())
-//                                    .version("1.0")
-//                                    .cmd_id(imageUpdateReply.getCmd_id())
-//                                    .host(host)
-//                                    .port(port)
-//                                    .side(1)
-//                                    .ssl(sslm)
-//                                    //这里是测试图片
-//                                    .path(PICTURE_PATH + binPath.get(0))
-//                                    .build();
-//                            String jsonStr = JSON.toJSONString(imageDistributionMessage);
-//                            //String key = mac + "-" + imageUpdateReply.getCmd_id();
-//                            log.info("设备{}回复:  {}",mac,jsonStr);
-//                            //ctx.writeAndFlush(jsonStr+"#");
-//                            nettyAppHandler.sendMsg(mac, jsonStr, nettySendCallback);
-//                            //nettyAppHandler.sendMsg(mac, jsonStr);
-//
-//                           // nettyAppHandler.createDynamicTask(key, cron, jsonStr, mac,imageUpdateReply.getCmd_id());
-//                        }
-//                        taskMapper.updateByImageCarouseReply(String.valueOf(TaskResultEnum.TASK_IS_ERROR.getCode()), taskId);
-//                        taskMergeDeviceEntity.setFinishState(Integer.valueOf(imageUpdateReply.getResult()));
-//                        taskMergeDeviceMapper.updateByDeviceReply(taskMergeDeviceEntity);
-//                    }
-//                }
-//                if (count == 0) {
-//                    //任务已完成
-//                    taskMergeDeviceEntity.setFinishState(Integer.valueOf(imageUpdateReply.getResult()));
-//                    if(imageUpdateReply.getResult().equals(DeviceReplyMessageResultEnum.PICTURE_UPDATE_OK.getCodeName()))
-//                        taskMapper.updateByImageCarouseReply(String.valueOf(TaskResultEnum.TASK_IS_OVER.getCode()), taskId);
-//                    else
-//                        taskMapper.updateByImageCarouseReply(String.valueOf(TaskResultEnum.TASK_IS_ERROR.getCode()), taskId);
-//                    //删除bin文件
-//                   // taskMergeDeviceEntity.setFinishState(DeviceReplyMessageResultEnum.PICTURE_UPDATE_OK.getCodeFromCodes(imageUpdateReply.getResult()));
-//                    LocalDateTime now1 = LocalDateTime.now();
-//                    taskMergeDeviceEntity.setFinishTime(now1);
-//                    taskMergeDeviceMapper.updateByDeviceReply(taskMergeDeviceEntity);
-//                }
-//
-//            }
-//        }catch (Exception e){
-//            //log.error(ResultCode.MINIO_DELETE_ERROR.getMessage() + e);
-//        }finally {
-//            lock.unlock();
-//        }
-//        DeviceEntity deviceEntity = DeviceEntity.builder()
-//                .mac(imageUpdateReply.getMac())
-//                .reportTime(now)
-//                .build();
-//        deviceMapper.updateByMac(deviceEntity);
+        Boolean state = wifiAndBluetoothDeviceMapper.exists(imageUpdateReply.getMac());
+        if (!state) {
+            return;
+        }
+
+
+
+
+        if(imageUpdateReply.getCmdReceiveOK()!=null&&imageUpdateReply.getCmdReceiveOK().equals(1)){
+            final MeetingCardsEntity cardEntity = MeetingCardsEntity.builder()
+                    .meetingId(imageUpdateReply.getCmd_id())
+                    .updateTime(LocalDateTime.now())
+                    .build();
+            cardEntity.setStatus(CardRefreshStatusEnum.REFRESHING.getStatus());
+            cardEntity.setCardMac(imageUpdateReply.getMac());
+            meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
+            taskSchedulerData.cancelTask(imageUpdateReply.getMac()+"-"+imageUpdateReply.getCmd_id());
+            return;
+        }
+
+        if(receive_BUSY(imageUpdateReply)){
+            return;
+        }
+
+        if(imageUpdateReply.getResult().equals(DeviceReplyMessageResultEnum.PICTURE_UPDATE_OK.getCodeName())){
+            final MeetingCardsEntity cardEntity = MeetingCardsEntity.builder()
+                    .meetingId(imageUpdateReply.getCmd_id())
+                    .updateTime(LocalDateTime.now())
+                    .build();
+            cardEntity.setStatus(CardRefreshStatusEnum.OK.getStatus());
+            cardEntity.setCardMac(imageUpdateReply.getMac());
+            meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
+            meetingMapper.updateMeetingCardsCountTimeByMeetingId(imageUpdateReply.getCmd_id(),now);
+
+
+        } else {
+            if(Objects.equals(String.valueOf(imageUpdateReply.getResult()),DeviceReplyMessageResultEnum.DEVICE_OUTLINE.getCodeName())
+                    || Objects.equals(String.valueOf(imageUpdateReply.getResult()),DeviceReplyMessageResultEnum.PICTURE_BIN_ERROR.getCodeName())
+                    || Objects.equals(String.valueOf(imageUpdateReply.getResult()),DeviceReplyMessageResultEnum.HTTP_DOWNLOAD_SIZE_ERROR.getCodeName())
+                    || Objects.equals(String.valueOf(imageUpdateReply.getResult()),DeviceReplyMessageResultEnum.PICTURE_HTTP_TIME_OUT.getCodeName()))
+            {
+                String binName  =MacUtils.format(imageUpdateReply.getMac(), true, "") + ".bin";
+                ImageDistributionMessage imageDistributionMessage = ImageDistributionMessage.builder()
+                        .mac(mac)
+                        .cmd(CmdMessageEnum.IMAGE_DISTRIBUTION_SEND.getCMD())
+                        .direction(CmdMessageEnum.IMAGE_DISTRIBUTION_SEND.getDirection())
+                        .version("1.0")
+                        .cmd_id(imageUpdateReply.getCmd_id())
+                        .host(host)
+                        .port(port)
+                        .side(1)
+                        .ssl(sslm)
+                        //这里是测试图片
+                        .path(PICTURE_PATH + binName)
+                        .build();
+                String jsonStr = JSON.toJSONString(imageDistributionMessage);
+                log.info("设备{}回复:  {}",mac,jsonStr);
+                nettyAppHandler.sendMsg(mac, jsonStr, nettySendCallback);
+                final MeetingCardsEntity cardEntity = MeetingCardsEntity.builder()
+                        .meetingId(imageUpdateReply.getCmd_id())
+                        .updateTime(LocalDateTime.now())
+                        .build();
+                cardEntity.setStatus(CardRefreshStatusEnum.RETRY.getStatus());
+                cardEntity.setCardMac(imageUpdateReply.getMac());
+                meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
+
+            }else {
+                final MeetingCardsEntity cardEntity = MeetingCardsEntity.builder()
+                        .meetingId(imageUpdateReply.getCmd_id())
+                        .updateTime(LocalDateTime.now())
+                        .build();
+                cardEntity.setStatus(CardRefreshStatusEnum.NG.getStatus());
+                cardEntity.setCardMac(imageUpdateReply.getMac());
+                meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
+                //meetingMapper.updateMeetingCardsCountTimeByMeetingId(imageUpdateReply.getCmd_id(),now);
+            }
+        }
+
+
+
 
     }
 
     private boolean receive_BUSY(ImageUpdateReply reply){
         String cmdKeyT = RedisKey.IMAGE_DEVICE_COUNT + "_" + reply.getMac() + "_" + reply.getCmd_id() + "#######";
-//        redissonUtil.setRBucket(cmdKeyT, 1, 120, TimeUnit.SECONDS);
         RBucket<Integer> bucket = redissonUtil.getRBucket(cmdKeyT);
-        Integer count = bucket.get();
 
-        if(count>=3){
-            return true;
+        Integer count =bucket.get();
+        if(count!=null){
+            if(count>=10){
+                redissonUtil.setRBucket(cmdKeyT, count, 4, TimeUnit.MINUTES);
+                return true;
+            }else {
+                count++;
+            }
+            redissonUtil.setRBucket(cmdKeyT, count, 4, TimeUnit.MINUTES);
+            return false;
         }else {
-            count++;
+            log.info("未进入");
+            return true;
         }
-        redissonUtil.setRBucket(cmdKeyT, count, 120, TimeUnit.SECONDS);
-        return false;
+
     }
 
 

@@ -191,7 +191,7 @@ public class MeetingApplication {
                 .total(pageInfo.getTotal()).list(dtos).current(criteria.getPageNum()).build();
     }
 
-    public Integer flush(MeetingCardsCriteria criteria) {
+    public Integer flush(MeetingCardsCriteria criteria,String type) {
         if (StringUtils.isEmpty(criteria.getId())) {
             throw new BusinessException(ResultCode.CARD_FLUSH_ID_IS_NULL);
         }
@@ -212,7 +212,9 @@ public class MeetingApplication {
                     .build();
             syncList.add(sync);
         }
-        meetingService.cardsAsyncByAp(syncList);
+        String sendType = type;
+
+        meetingService.cardsAsyncByAp(syncList,sendType);
         return syncList.size();
     }
 
@@ -245,7 +247,16 @@ public class MeetingApplication {
 
     public void cardsSyncByAp(List<CardsSyncDto.Content> contentList) {
         List<MeetingCardSync> syncList = MeetingCardsAssembler.INSTANCE.convertSyncDtos2Syncs(contentList);
-        meetingService.cardsAsyncByAp(syncList);
+
+        String type1 = syncList.get(0).getSendType();
+        if(type1==null||type1.equals("AP")){
+            type1 ="AP";
+        }else {
+            type1="WIFI";
+        }
+        log.info("contentList :"+syncList);
+        log.error("type :"+type1);
+        meetingService.cardsAsyncByAp(syncList,type1);
     }
 
     private String getPreviewPath(String blocks) {

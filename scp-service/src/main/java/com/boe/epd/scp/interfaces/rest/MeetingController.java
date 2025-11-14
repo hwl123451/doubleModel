@@ -50,6 +50,7 @@ public class MeetingController {
     @PostMapping("/card/flush")
     public ResultBody<String> add(@Valid @RequestBody MeetingTemplateCriteria criteria, BindingResult results) {
         //进行信息校验
+        log.info("走1");
         if (results.hasErrors()) {
             throw new BusinessException(ResultCodeUtils.appendMessage(ResultCode.PARAMS_ERROR, results.getAllErrors().get(0).getDefaultMessage()));
         }
@@ -72,7 +73,9 @@ public class MeetingController {
 
     @ApiOperation("编辑刷新任务")
     @PutMapping("/card/flush")
+
     public ResultBody<Integer> edit(@Valid @RequestBody MeetingTemplateCriteria criteria, BindingResult results) {
+        log.info("走2");
         //进行信息校验
         if (results.hasErrors()) {
             throw new BusinessException(ResultCodeUtils.appendMessage(ResultCode.PARAMS_ERROR, results.getAllErrors().get(0).getDefaultMessage()));
@@ -85,7 +88,6 @@ public class MeetingController {
         return ResultBody.ok().data(res);
     }
 
-    //TODO 兼容双模任务
     @ApiOperation("获取刷新任务(分页)")
     @AuthorizationCheck
     @PostMapping("/card/flush/page")
@@ -105,7 +107,18 @@ public class MeetingController {
     @ApiOperation("手动刷新")
     @PostMapping("/card/flush/flush")
     public ResultBody<Integer> flush(@RequestBody MeetingCardsCriteria criteria) {
-        int res = meetingApplication.flush(criteria);
+        log.info("走3");
+        String type = criteria.getSendType();
+        if(type==null||type.equals("AP")){
+            type="AP";
+        }else
+            type="WIFI";
+
+
+        int res = meetingApplication.flush(criteria,type);
+
+
+
         return ResultBody.ok().data(res);
     }
 
@@ -119,17 +132,18 @@ public class MeetingController {
         return ResultBody.ok().data(dto);
     }
 
-
-    //TODO 发布任务
+    //todo wifi刷新走这里
     @ApiOperation("ap刷新")
     @PostMapping("/meeting/cards/sync")
     public ResultBody cardsSyncByAp(@RequestBody CardsSyncDto dto, HttpServletRequest request) throws Exception {
+
         String remoteAddr = request.getRemoteAddr();
         String[] localAddrMask = localAddr.split("/");
-        if (!Ipv4Utils.isSameSegment(localAddrMask[0], remoteAddr, Ipv4Utils.getIpValue(localAddrMask[1]))) {
-            log.warn("Remote[" + remoteAddr + "] and local[" + localAddr + "] are not same ip segment ");
-            return ResultBody.failed(ResultCode.INVALID_AUTHORIZATION);
-        }
+//        if (!Ipv4Utils.isSameSegment(localAddrMask[0], remoteAddr, Ipv4Utils.getIpValue(localAddrMask[1]))) {
+//            log.warn("Remote[" + remoteAddr + "] and local[" + localAddr + "] are not same ip segment ");
+//            return ResultBody.failed(ResultCode.INVALID_AUTHORIZATION);
+//        }
+
         meetingApplication.cardsSyncByAp(dto.getContents());
         return ResultBody.ok();
     }

@@ -2,6 +2,7 @@ package com.boe.epd.scp.domain.meeting.service;
 
 import com.boe.epd.scp.application.criteria.MeetingCriteria;
 import com.boe.epd.scp.application.criteria.MeetingTemplateCriteria;
+import com.boe.epd.scp.application.service.DistributionTask;
 import com.boe.epd.scp.device.broker.ap.ApBroker;
 import com.boe.epd.scp.device.broker.util.MacUtils;
 import com.boe.epd.scp.device.broker.util.MessageUtils;
@@ -20,12 +21,12 @@ import com.boe.epd.scp.infrastructure.util.TemplateUtils;
 import com.boe.epd.scp.repository.bo.card.RefreshCardBo;
 import com.boe.epd.scp.repository.bo.meeting.MeetingTemplateBo;
 import com.boe.epd.scp.repository.bo.template.TemplateTypeBo;
-import com.boe.epd.scp.repository.entity.LabelEntity;
-import com.boe.epd.scp.repository.entity.MeetingCardsEntity;
-import com.boe.epd.scp.repository.entity.MeetingEntity;
+import com.boe.epd.scp.repository.entity.*;
 import com.boe.epd.scp.repository.enums.CardRefreshStatusEnum;
+import com.boe.epd.scp.repository.mapper.LabelMapper;
 import com.boe.epd.scp.repository.mapper.MeetingMapper;
 import com.boe.epd.scp.repository.mapper.TemplateTypeMapper;
+import com.boe.epd.scp.repository.mapper.WifiAndBluetoothDeviceMapper;
 import com.boe.epd.scp.repository.qo.MeetingCardsQo;
 import com.boe.epd.scp.repository.qo.MeetingQo;
 import com.boe.epd.scp.repository.qo.MeetingTemplateQo;
@@ -70,12 +71,18 @@ public class MeetingService {
     @Value("${application.bin-path}")
     private String binPath;
 
+    @Resource
+    DistributionTask distributionTask;
+
     @Autowired
     private Sequence sequence;
     @Autowired
     private QuartzSchedulerAdapter quartzSchedulerAdapter;
     @Value("${application.job.cards-refresh-timeout-check-cron}")
     private String cardsRefreshTimeoutCheckCron;
+
+    @Autowired
+    private WifiAndBluetoothDeviceMapper wifiAndBluetoothDeviceMapper;
 
     @PostConstruct
     public void cardsStatusCheck() {
@@ -201,12 +208,19 @@ public class MeetingService {
     }
 
     @Async
-    public void cardsAsyncByAp(List<MeetingCardSync> syncList) {
+    public void cardsAsyncByAp(List<MeetingCardSync> syncList,String type) {
         if (CollectionUtils.isEmpty(syncList)) {
             throw new BusinessException("Sync cards must not be null");
         }
-        cardsSyncByAp(syncList);
+        if(type.equals("WIFI"))
+            cardsSyncByWifi(syncList);
+        else
+            cardsSyncByAp(syncList);
     }
+
+    @Resource
+    private LabelMapper labelMapper;
+
 
     public void cardsSyncByAp(List<MeetingCardSync> syncList) {
         if (CollectionUtils.isEmpty(syncList)) {
@@ -304,6 +318,7 @@ public class MeetingService {
                         log.warn("Failed to generate card image files : " + builder);
                     } else {
                         apBroker.refreshCardPicture(apMac, finalCardBoList, side, serId);
+
                     }
                 } catch (Exception ex) {
                     StringBuilder builder = new StringBuilder();
@@ -316,4 +331,133 @@ public class MeetingService {
         });
     }
 
+
+    public void cardsSyncByWifi(List<MeetingCardSync> syncList) {
+        log.error("进入wifi刷图");
+        if (CollectionUtils.isEmpty(syncList)) {
+            throw new BusinessException("Sync cards must not be null");
+        }
+        List<String> meetingCardIdList = new ArrayList<>(syncList.size());
+        Map<String, MeetingCardSync> cardMacSyncMap = new HashMap<>(syncList.size());
+        syncList.forEach(cardSync -> {
+            meetingCardIdList.add(cardSync.getMeetingCardId());
+            cardMacSyncMap.put(cardSync.getCardMac(), cardSync);
+        });
+        List<MeetingCardsEntity> meetingCardsEntities = meetingMapper.selectMeetingCardsByIds(meetingCardIdList);
+        if (CollectionUtils.isEmpty(meetingCardsEntities)) {
+            log.warn("Sync cards not found");
+            return;
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        //把所有待更新的状态重置到失败状态
+        meetingMapper.updateMeetingCardsStatusByIds(meetingCardIdList, CardRefreshStatusEnum.NG.getStatus(), now);
+        Map<String, List<MeetingCardsEntity>> meetingIdCardsMap = new HashMap<>();
+
+        for (MeetingCardsEntity entity : meetingCardsEntities) {
+            if (!meetingIdCardsMap.containsKey(entity.getMeetingId())) {
+                meetingIdCardsMap.put(entity.getMeetingId(), new ArrayList<>());
+                meetingMapper.updateMeetingCardsCountTimeByMeetingId(entity.getMeetingId(), now);
+            }
+            meetingIdCardsMap.get(entity.getMeetingId()).add(entity);
+        }
+        meetingIdCardsMap.forEach((meetingId, meetingCardEntities) -> {
+            List<String> cardMacList = meetingCardEntities.stream().map(MeetingCardsEntity::getCardMac).collect(Collectors.toCollection(() -> new ArrayList<>(meetingCardEntities.size())));
+
+            List<String> finalCardMacList = cardMacList.stream().map(cardMac -> MacUtils.format(cardMac, false, " ")).collect(Collectors.toList());
+            List<WifiAndBluetoothDeviceEntity> labels = wifiAndBluetoothDeviceMapper.selectByImeiList(finalCardMacList);
+           // List<LabelEntity> labels = labelMapper.selectByImeiList(finalCardMacList);
+
+            String side = cardMacSyncMap.get(meetingCardEntities.get(0).getCardMac()).getSide().toLowerCase();
+            String messageId = side + "-" + System.currentTimeMillis() / 1000;
+            String userId = meetingCardEntities.get(0).getUserId();
+            final MeetingCardsEntity cardEntity = MeetingCardsEntity.builder()
+                    .meetingId(meetingId)
+                    .updateTime(LocalDateTime.now())
+                    .build();
+
+            List<TemplateTypeBo> templateTypeBoList = templateTypeMapper.list();
+            AtomicInteger index = new AtomicInteger();
+            List<RefreshCardBo> cardBos = new ArrayList<>(labels.size());
+            Map<String, WifiAndBluetoothDeviceEntity> labelEntityMap = new HashMap<>(labels.size());
+            // 构建设备列表和映射
+            for (WifiAndBluetoothDeviceEntity labelEntity : labels) {
+                cardBos.add(RefreshCardBo.builder()
+                        .mac(labelEntity.getMac())
+                        .cardType(labelEntity.getEpdSize())
+                        .build());
+                labelEntityMap.put(labelEntity.getMac(), labelEntity);
+            }
+
+            String serId = "r-" + messageId; // 简化serId，不再需要AP前缀
+            List<RefreshCardBo> finalCardBoList = new ArrayList<>(cardBos);
+
+            cardBos.forEach(cardBo -> {
+                String cardMac = cardBo.getMac();
+                MeetingCardSync cardSync = cardMacSyncMap.get(cardMac);
+                if (cardSync == null) {
+                    log.error("设备[{}]同步数据不存在，跳过", cardMac);
+                    return;
+                }
+
+
+                WifiAndBluetoothDeviceEntity labelEntity = labelEntityMap.get(cardMac);
+                String cardType = labelEntity.getEpdSize();
+
+                TemplateTypeBo templateTypeBo = templateTypeBoList.stream()
+                        .filter(o -> o.getCardType().equals(cardType))
+                        .findFirst()
+                        .orElse(null);
+
+                cardBo.setPackLen(templateTypeBo == null ? 0 : templateTypeBo.getPackLen());
+
+                String screenType = cardSync.getScreenType();
+                Integer templateSize = screenType.contains("_") ?
+                        Integer.parseInt(screenType.split("_")[1]) : Integer.parseInt(screenType);
+                String binName =MacUtils.format(cardSync.getCardMac(), true, "") + ".bin";
+                OrderEntity orderEntity = new OrderEntity(meetingId,side,serId,binName);
+                // 生成图片文件
+                if (!standardImageGenerator.generateFromTemplate(templateSize, cardSync.getBlocks(),
+                        userId, cardSync.getStringBlocks(),
+                        cardSync.getBackgroundPath(),
+                        binPath + File.separator + MacUtils.format(cardSync.getCardMac(), true, "") + ".bin",
+                        EpdCategory.BLUETOOTH, templateTypeBo)) {
+
+                    // 生成失败，更新状态并移除
+                    cardEntity.setCardMac(cardMac);
+                    cardEntity.setStatus(CardRefreshStatusEnum.NG.getStatus());
+                    meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
+                    finalCardBoList.remove(cardBo);
+                    log.warn("生成图片失败，设备MAC: {}", cardBo);
+
+                } else {
+                    // 生成成功，更新状态
+                    cardEntity.setStatus(CardRefreshStatusEnum.START.getStatus());
+                    cardEntity.setCardMac(cardMac);
+                    meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
+                    //发送
+                    distributionTask.sendMessage2Device(orderEntity,cardBo);
+                }
+            });
+
+//            // TCP批量下发（不再按AP分组）
+//            if (CollectionUtils.isEmpty(finalCardBoList)) {
+//                StringBuilder builder = new StringBuilder();
+//                cardBos.forEach(cardBo -> builder.append(cardBo.getMac()).append(" "));
+//                log.warn("所有设备图片生成失败: {}", builder);
+//            } else {
+//                // TODO: TCP下发逻辑
+//                // 假设你有类似这样的TCP发送器
+//                // tcpNettyHandler.sendBatchRefresh(finalCardBoList, serId);
+//           //     log.info("TCP批量下发成功，设备数量: {}, serId: {},{}", finalCardBoList.size(), serId,finalCardBoList.get(0));
+//
+//                // 或者逐个下发
+//                finalCardBoList.forEach(cardBo -> {
+//
+//                });
+//            }
+
+
+        });
+    }
 }

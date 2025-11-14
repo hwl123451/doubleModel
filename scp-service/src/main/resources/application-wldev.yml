@@ -8,7 +8,7 @@ server:
 spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/s04_ser3?serverTimezone=Asia/Shanghai&useUnicode=true@characterEncoding=UTF-8
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/s04_ser2?serverTimezone=Asia/Shanghai&useUnicode=true@characterEncoding=UTF-8
       &autoReconnect=true&useSSL=FALSE&zeroDateTimeBehavior=convertToNull&allowPublicKeyRetrieval=true&allowMultiQueries=true
     username: ${MYSQL_USER:root}
     password: ${MYSQL_PASSWORD:root}
@@ -34,11 +34,13 @@ mqtt:
   #server-uri: tcp://${MQTT_HOST:10.16.2.18}:${MQTT_PORT:1883}
   username: ${MQTT_USER:admin}
   password: ${MQTT_PASSWORD:123456}
+
+
+
 application:
   #192.168.10.2
   #10.06.26.2
-  signage-host: ${SIGNAGE_HOST:192.168.31.131}
-  signage-port: ${SIGNAGE_PORT:8988}
+  signage-host: ${PICTURE_HOST:192.168.31.131}
   picture-pack-num: ${PICTURE_PACK_NUM:1}
   ssl: ${ssl:0}
   #image-bin-url: http://${PICTURE_HOST:10.16.26.123}:${PICTURE_PORT:8621}/file/bin/
@@ -54,7 +56,7 @@ application:
   network-success-dir: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/bin/
   ttf-zh-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/fonts/zh
   platform-logo-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/platform
-  bin-source-keep: false
+  bin-source-keep: true
   local-addr: ${LOCAL_ADDR:10.16.26.31}/${LOCAL_ADDR_MASK:255.255.255.0}
   upgrade-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/upgrade
   document-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/document

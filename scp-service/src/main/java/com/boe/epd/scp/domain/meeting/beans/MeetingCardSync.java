@@ -20,4 +20,5 @@ public class MeetingCardSync {
     private String screenType;
     private String side;
     private String stringBlocks;
+    private String sendType;
 }

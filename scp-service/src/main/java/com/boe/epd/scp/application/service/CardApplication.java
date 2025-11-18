@@ -490,6 +490,7 @@ public class CardApplication {
 		entity.setName(label.getImei());
 		String version = String.valueOf(Integer.parseInt(label.getVersion().replaceAll("[^0-9]", "")));
 		entity.setVersion(version);
+		entity.setEpdsize(3);
 
 
 		return doorplateMapper.insert(entity);

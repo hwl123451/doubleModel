@@ -295,7 +295,7 @@ public class DoorplateService implements DoorplateHook {
             }
             String mac = doorplateEntity.getMac();
             //wifi 处理
-            if(doorplateEntity.getEpdsize().equals(3)){
+            if(doorplateEntity.getEpdsize().equals(WifiDeviceEpdSizeEnum.)){
                 RefreshCardBo cardBo =RefreshCardBo.builder()
                         .mac(mac)
                         .cardType("CB_074")

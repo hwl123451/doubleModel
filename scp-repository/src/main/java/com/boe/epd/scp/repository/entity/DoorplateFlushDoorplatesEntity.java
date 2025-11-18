@@ -37,4 +37,7 @@ public class DoorplateFlushDoorplatesEntity extends BaseEntitiy{
     /** 刷新状态 0刷新中 1成功 2失败*/
     private Integer status;
 
+
+
+
 }

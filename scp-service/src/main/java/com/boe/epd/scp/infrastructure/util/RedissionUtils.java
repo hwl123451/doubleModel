@@ -4,6 +4,7 @@ import org.redisson.api.*;
 import org.redisson.client.codec.StringCodec;
 import org.redisson.codec.JsonJacksonCodec;
 
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
@@ -237,5 +238,25 @@ public class RedissionUtils {
      */
     public <V> void setRBucket(String key, V value) {
         getRBucket(key).set(value);
+    }
+
+
+    /**
+     * 根据模式删除匹配的多个key（支持通配符*、?）
+     * @param pattern 模式字符串，如 "TASK_SEND_MESSAGE_mac_*"
+     * @return 删除的key数量，失败返回0
+     */
+    public long deleteKeysByPattern(String pattern) {
+        if (pattern == null || pattern.trim().isEmpty()) {
+            return 0L;
+        }
+
+        try {
+            RKeys keys = redissonClient.getKeys();
+            return keys.deleteByPattern(pattern);
+        } catch (Exception e) {
+            // 工具类无日志，调用方可通过返回值0判断是否失败
+            return 0L;
+        }
     }
 }

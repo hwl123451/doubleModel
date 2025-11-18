@@ -191,7 +191,7 @@ public class MeetingApplication {
                 .total(pageInfo.getTotal()).list(dtos).current(criteria.getPageNum()).build();
     }
 
-    public Integer flush(MeetingCardsCriteria criteria,String type) {
+    public Integer flush(MeetingCardsCriteria criteria) {
         if (StringUtils.isEmpty(criteria.getId())) {
             throw new BusinessException(ResultCode.CARD_FLUSH_ID_IS_NULL);
         }
@@ -212,7 +212,7 @@ public class MeetingApplication {
                     .build();
             syncList.add(sync);
         }
-        String sendType = type;
+        String sendType = "AP";
 
         meetingService.cardsAsyncByAp(syncList,sendType);
         return syncList.size();

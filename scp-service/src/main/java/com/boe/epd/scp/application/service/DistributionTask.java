@@ -60,33 +60,60 @@ public class DistributionTask {
     @Resource
     private MeetingMapper meetingMapper;
 
+    /**
+     * 安全删除Redis key（存在时才删除）
+     */
+    private void deleteIfExists(String key) {
+        try {
+            if (Boolean.TRUE.equals(redissonUtil1.isExist(key))) {
+                log.warn("删除已存在的Redis key: {}", key);
+                redissonUtil1.deleteRBucket(key);
+            }
+        } catch (Exception e) {
+            log.error("删除key失败: {}", key, e);
+        }
+    }
+
     @Async("taskReSendThreadPool")
     public void sendMessage2Device(OrderEntity entity, RefreshCardBo cardBo) {
 
+        String mac = cardBo.getMac();
+        String cmdId = entity.getCmdId();
         //设置过期时间
+
+
+
         String cmdKeyT = RedisKey.CMD_RECEIVE + "_" + cardBo.getMac() + "_" + entity.getCmdId() + "#######";
+        deleteIfExists(cmdKeyT); // 先删除已存在的
         redissonUtil1.setRBucket(cmdKeyT, 1, 120, TimeUnit.SECONDS);
 
 
 
-        log.info("进入发送");
+        log.info("进入发送, mac: {}, cmdId: {}", mac, cmdId);
         String keyT = entity.getCmdId();
         redissonUtil1.setRBucket(keyT + "######" + RedisKey.TASK_TIME_OUT, "1", 240, TimeUnit.SECONDS);
-        String ulrWithPath = preBinPath+entity.getBinPath();
-        String host = null;
-        Integer port=null;
-        String path=null;
+
+
+        // ============ 3. 解析图片URL（增强异常处理） ============
+        String ulrWithPath = preBinPath + entity.getBinPath();
+        String host, port, path;
         try {
             host = URLUtils.extractHost(ulrWithPath);
-             port = URLUtils.extractPort(ulrWithPath);
-             path = URLUtils.extractPath(ulrWithPath);
-        }catch (MalformedURLException e){
-           log.error("tfp发送解析url失败,生图的路径问题");
+            port = String.valueOf(URLUtils.extractPort(ulrWithPath));
+            path = URLUtils.extractPath(ulrWithPath);
+        } catch (MalformedURLException e) {
+            log.error("TFTP URL解析失败: {}", ulrWithPath, e);
+            throw new IllegalArgumentException("图片URL格式错误: " + ulrWithPath, e);
         }
+
+
+        // ============ 4. 获取面位信息 ============
         Integer side = Optional.ofNullable(entity.getSide())
                 .map(SIDE_MAP::get)
                 .orElseThrow(() -> new IllegalArgumentException("无效的 side: " + entity.getSide()));
 
+
+        // ============ 5. 构建下发消息 ============
         String sslMessage = ssl == 1 ? "https" : "http";
         ImageDistributionMessage imageDistributionMessage = ImageDistributionMessage.builder()
                 .mac(cardBo.getMac())
@@ -125,8 +152,9 @@ public class DistributionTask {
         String  taskSendMessageResendJson= JSON.toJSONString(taskSendMessageResend);
 
         String keyT1 = RedisKey.TASK_SEND_MESSAGE+ "_"+cardBo.getMac() + "_" +entity.getCmdId()+"_#######_"+taskSendMessageResendJson;
-
+        redissonUtil1.deleteKeysByPattern(RedisKey.TASK_SEND_MESSAGE+ "_"+cardBo.getMac() + "_" +entity.getCmdId()+"_#######_" + "*"); // 删除所有匹配前缀的key
         redissonUtil1.setRBucket(keyT1, 1, 2, TimeUnit.MINUTES);
+
 
         String keyT2 = RedisKey.IMAGE_DEVICE_COUNT+ "_"+cardBo.getMac() + "_" +entity.getCmdId()+"#######";
 
@@ -145,7 +173,7 @@ public class DistributionTask {
             meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
         }
 
-        log.info("任务" + entity.getCmdId() + " 已处理完毕");
+        log.info("任务{} 已处理完毕", cmdId);
     }
 
 

@@ -259,4 +259,12 @@ public class RedissonUtil {
     public <V> void setRBucket(String key, V value) {
         getRBucket(key).set(value);
     }
+
+
+    /**
+     * 根据模式删除匹配的多个key（支持通配符*、?）
+     * @param pattern 模式字符串，如 "TASK_SEND_MESSAGE_mac_*"
+     * @return 删除的key数量
+     */
+
 }

@@ -275,8 +275,29 @@ public class DoorplateService implements DoorplateHook {
             if (doorplateEntity == null) {
                 return;
             }
-
             String mac = doorplateEntity.getMac();
+            //wifi 处理
+            if(doorplateEntity.getEpdsize().equals(97)){
+                int picValue = WifiDeviceEpdSizeEnum.getPicValueByCode(doorplateEntity.getEpdsize());
+                //更新下发状态
+                doorplateflushDoorplatesMapper.updateFlushStatus(doorplateFlushId, doorplateId,
+                        WifiDeviceFlushStatusEnum.FLUSHING.getCode());
+
+                //下发刷新任务
+                String doorplatePath = picturePathUtils.getDoorplatePathManual(mac, doorplateFlushId);
+                TemplateTypeBo templateTypeBo = TemplateTypeBo.builder()
+                        .compressVer(1)
+                        .colorValue("[{\"name\":\"白色;White\",\"value\":-1},{\"name\":\"黑色;Black\",\"value\":-16777216},{\"name\":\"红色;Red\",\"value\":-65536}]")
+                        .build();
+                standardImageGenerator.generateFromTemplate(picValue, templateBlocks, templateUserId,
+                        stringBlocks, templateBgPath, doorplatePath, EpdCategory.WIFI, templateTypeBo);
+
+
+
+
+                return;
+            }
+
             int picValue = WifiDeviceEpdSizeEnum.getPicValueByCode(doorplateEntity.getEpdsize());
 
             try {
@@ -293,6 +314,8 @@ public class DoorplateService implements DoorplateHook {
                         .build();
                 standardImageGenerator.generateFromTemplate(picValue, templateBlocks, templateUserId,
                         stringBlocks, templateBgPath, doorplatePath, EpdCategory.WIFI, templateTypeBo);
+
+
 
             } catch (Exception e) {
                 log.error("门牌刷新失败mac:{}, 异常:{}", mac, e);

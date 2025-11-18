@@ -144,6 +144,7 @@ public class KeyExpireListener extends KeyExpirationEventMessageListener {
             if(uuidInDb==null){
                 return;
             }
+            //判断最新任务机制才会往下走
             if( !uuidInDb.equals(taskSendMessageResend.getUuid())){
                 return;
             }

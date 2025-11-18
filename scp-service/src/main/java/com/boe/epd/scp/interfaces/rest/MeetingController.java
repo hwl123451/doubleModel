@@ -107,18 +107,7 @@ public class MeetingController {
     @ApiOperation("手动刷新")
     @PostMapping("/card/flush/flush")
     public ResultBody<Integer> flush(@RequestBody MeetingCardsCriteria criteria) {
-        log.info("走3");
-        String type = criteria.getSendType();
-        if(type==null||type.equals("AP")){
-            type="AP";
-        }else
-            type="WIFI";
-
-
-        int res = meetingApplication.flush(criteria,type);
-
-
-
+        int res = meetingApplication.flush(criteria);
         return ResultBody.ok().data(res);
     }
 

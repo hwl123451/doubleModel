@@ -3,14 +3,19 @@ package com.boe.epd.scp.infrastructure.config.redis;
 import com.boe.epd.scp.device.broker.tcp.NettyAppHandler;
 import com.boe.epd.scp.device.broker.tcp.constant.TaskSendMessageResend;
 import com.boe.epd.scp.device.broker.tcp.redis.RedisKey;
+import com.boe.epd.scp.repository.bo.conference.DoorplateFlushBo;
 import com.boe.epd.scp.repository.bo.tcp.CmdTimeOutBO;
-import com.boe.epd.scp.repository.entity.MeetingCardsEntity;
+import com.boe.epd.scp.repository.entity.*;
 
-import com.boe.epd.scp.repository.entity.MeetingEntity;
 import com.boe.epd.scp.repository.enums.CardRefreshStatusEnum;
+import com.boe.epd.scp.repository.enums.WifiDeviceFlushStatusEnum;
+import com.boe.epd.scp.repository.mapper.DoorplateFlushMapper;
+import com.boe.epd.scp.repository.mapper.DoorplateMapper;
+import com.boe.epd.scp.repository.mapper.DoorplateflushDoorplatesMapper;
 import com.boe.epd.scp.repository.mapper.MeetingMapper;
 import com.google.gson.Gson;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.connection.Message;
 import org.springframework.data.redis.listener.KeyExpirationEventMessageListener;
@@ -31,6 +36,8 @@ public class KeyExpireListener extends KeyExpirationEventMessageListener {
 
     @Resource
     private MeetingMapper meetingMapper;
+    @Autowired
+    private DoorplateflushDoorplatesMapper doorplateflushDoorplatesMapper;
 
     public KeyExpireListener(RedisMessageListenerContainer listenerContainer) {
         super(listenerContainer);
@@ -70,7 +77,20 @@ public class KeyExpireListener extends KeyExpirationEventMessageListener {
 
                 List<MeetingCardsEntity> meetingCardsEntities = meetingMapper.selectMeetingCardsByMeetingIds(cmdId);
                 if(meetingCardsEntities.isEmpty()){
-                    return matcher.group(1);
+                    List<DoorplateFlushDoorplatesEntity> flushDevices = doorplateflushDoorplatesMapper.selectByDoorplateFlushId(Integer.valueOf(cmdId));
+
+                    if(flushDevices.isEmpty()){
+                        return matcher.group(1);
+                    }
+                    for(DoorplateFlushDoorplatesEntity doorplateFlushDoorplatesEntity:flushDevices){
+                        if(doorplateFlushDoorplatesEntity.getStatus().equals(WifiDeviceFlushStatusEnum.SUCCESS.getCode())){
+                            return null;
+                        }else {
+                            doorplateflushDoorplatesMapper.updateStatus(doorplateFlushDoorplatesEntity.getDoorplateFlushId(),WifiDeviceFlushStatusEnum.FAIL.getCode());
+                        }
+                    }
+
+                    return null;
                 }
                 for(MeetingCardsEntity meetingCardsEntity: meetingCardsEntities){
                     if(meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.NG.getStatus()) || meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.START.getStatus()) ||meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.RETRY.getStatus())){
@@ -90,6 +110,12 @@ public class KeyExpireListener extends KeyExpirationEventMessageListener {
         }
     }
 
+    @Autowired
+    private DoorplateFlushMapper doorplateFlushMapper;
+
+    @Autowired
+    private DoorplateMapper doorplateMapper;
+
     public CmdTimeOutBO extractCmd(String input) {
         CmdTimeOutBO cmdTimeOutBO = new CmdTimeOutBO();
         String regex = RedisKey.CMD_RECEIVE + "_(.*?)_(.*?)#######";
@@ -103,8 +129,25 @@ public class KeyExpireListener extends KeyExpirationEventMessageListener {
 
             if (cmdTimeOutBO.getMac() != null && !cmdTimeOutBO.getMac().equals("no_match") && cmdTimeOutBO.getUuid() != null) {
                 MeetingEntity meetingEntity = meetingMapper.selectMeetingByPrimaryKey(cmdTimeOutBO.getUuid());
-                if (meetingEntity == null) {
-                    return cmdTimeOutBO;
+
+
+                if (meetingEntity == null ) {
+                    DoorplateFlushBo doorplateFlushEntity = doorplateFlushMapper.selectById(Integer.valueOf(cmdTimeOutBO.getUuid()));
+                    if(doorplateFlushEntity!=null){
+                        DoorplateEntity doorplateEntity = doorplateMapper.selectByMac(mac);
+                        if(doorplateEntity==null){
+                            return null;
+                        }
+
+                      DoorplateFlushDoorplatesEntity flushDevices = doorplateflushDoorplatesMapper.selectByDoorplateFlushId1(Integer.valueOf(cmdTimeOutBO.getUuid()),doorplateEntity.getId());
+                      if(flushDevices.getStatus().equals(WifiDeviceFlushStatusEnum.FLUSHING.getCode()) || flushDevices.getStatus().equals(WifiDeviceFlushStatusEnum.FAIL.getCode()) || flushDevices.getStatus().equals(WifiDeviceFlushStatusEnum.WAIT.getCode())) {
+                          doorplateflushDoorplatesMapper.updateStatus(Integer.valueOf(cmdTimeOutBO.getUuid()),WifiDeviceFlushStatusEnum.FAIL.getCode());
+                      }
+
+                    }else {
+                        return cmdTimeOutBO;
+                    }
+
                 }
                 MeetingCardsEntity meetingCardsEntity = meetingMapper.selectMeetingCardsByMeetingIdsAndMac(cmdTimeOutBO.getUuid(), cmdTimeOutBO.getMac());
                 if (meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.NG.getStatus()) || meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.START.getStatus()) || meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.RETRY.getStatus())) {
@@ -142,6 +185,20 @@ public class KeyExpireListener extends KeyExpirationEventMessageListener {
             String uuidInDb =meetingMapper.selectUUIDNewInDb(taskSendMessageResend.getMac());
             //判断是否是最新的uuid
             if(uuidInDb==null){
+
+                DoorplateEntity doorplateEntity = doorplateMapper.selectByMac(taskSendMessageResend.getMac());
+                if(doorplateEntity==null){
+                    return;
+                }
+                String uuid1Indb = doorplateflushDoorplatesMapper.selectUUIDNewInDb(doorplateEntity.getId());
+                if(!uuid1Indb.equals(taskSendMessageResend.getUuid())){
+                    return;
+                }
+                DoorplateFlushDoorplatesEntity flushDevices = doorplateflushDoorplatesMapper.selectByDoorplateFlushId1(Integer.valueOf(uuid1Indb),doorplateEntity.getId());
+                if(flushDevices.getStatus().equals(WifiDeviceFlushStatusEnum.WAIT.getCode()) || flushDevices.getStatus().equals(WifiDeviceFlushStatusEnum.FAIL.getCode()) || flushDevices.getStatus().equals(WifiDeviceFlushStatusEnum.FLUSHING.getCode())) {
+                    nettyAppHandler.createDynamicTask(taskSendMessageResend.getKeyT(), cron, taskSendMessageResend.getMessage(), taskSendMessageResend.getMac(), taskSendMessageResend.getUuid());
+                }
+
                 return;
             }
             //判断最新任务机制才会往下走

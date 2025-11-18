@@ -92,4 +92,9 @@ public interface DoorplateFlushMapper {
 
     @Delete("delete from doorplate_flush where user_id = #{userId}")
     int deleteByUser(String userId);
+
+
+
+
+
 }

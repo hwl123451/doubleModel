@@ -17,7 +17,9 @@ import com.boe.epd.scp.device.broker.tcp.message.up.DeviceOnlineMessage;
 //import com.boe.signage.repository.mapper.TaskMapper;
 //import com.boe.signage.repository.mapper.TaskMergeDeviceMapper;
 //import com.boe.signage.repository.mapper.TaskMergeTemplateMapper;
+import com.boe.epd.scp.repository.entity.DoorplateEntity;
 import com.boe.epd.scp.repository.entity.WifiAndBluetoothDeviceEntity;
+import com.boe.epd.scp.repository.mapper.DoorplateMapper;
 import com.boe.epd.scp.repository.mapper.WifiAndBluetoothDeviceMapper;
 import io.netty.channel.ChannelHandlerContext;
 import lombok.extern.slf4j.Slf4j;
@@ -40,14 +42,14 @@ public class DeviceOnlineHandler extends SignageNettyHandler {
     private final NettyAppHandler nettyAppHandler;
     private final NettySendCallback nettySendCallback;
 
+    private final DoorplateMapper doorplateMapper;
 
 
-
-    public DeviceOnlineHandler(NettyAppHandler nettyAppHandler, NettySendCallback nettySendCallback, WifiAndBluetoothDeviceMapper deviceMapper) {
+    public DeviceOnlineHandler(NettyAppHandler nettyAppHandler, NettySendCallback nettySendCallback, WifiAndBluetoothDeviceMapper deviceMapper, DoorplateMapper doorplateMapper) {
 
         this.nettyAppHandler = nettyAppHandler;
         this.nettySendCallback = nettySendCallback;
-
+        this.doorplateMapper=doorplateMapper;
         this.deviceMapper=deviceMapper;
 
     }
@@ -84,6 +86,7 @@ public class DeviceOnlineHandler extends SignageNettyHandler {
         String messageWifiName = onlineMessage.getWifi_name();
         String messageWifiNameDb =   messageWifiName.replace("/1","#");
         WifiAndBluetoothDeviceEntity deviceInDb= deviceMapper.getByMac(mac);
+        Integer count = doorplateMapper.countByMac(mac);
 
         WifiAndBluetoothDeviceEntity deviceEntity = WifiAndBluetoothDeviceEntity.builder()
                 .battery(String.valueOf(onlineMessage.getBattery()))
@@ -99,6 +102,16 @@ public class DeviceOnlineHandler extends SignageNettyHandler {
                 .fwType(onlineMessage.getFw_type())
                 .build();
 
+        DoorplateEntity entity=DoorplateEntity.builder()
+                .mac(mac)
+                .version(onlineMessage.getFw_version())
+                .rssi(String.valueOf(onlineMessage.getRssi()))
+                .battery(onlineMessage.getBattery())
+                .temperature(onlineMessage.getTemperature())
+                .build();
+        if(count>=0){
+            doorplateMapper.updateDeviceInfoByMac(entity);
+        }
 
         if(deviceInDb!=null){
             deviceEntity.setEpdSize(deviceInDb.getEpdSize()); // 保持原 epdSize 不变

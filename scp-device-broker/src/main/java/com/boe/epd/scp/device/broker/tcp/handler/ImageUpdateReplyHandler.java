@@ -29,6 +29,9 @@ import com.boe.epd.scp.device.broker.util.MacUtils;
 import com.boe.epd.scp.repository.entity.MeetingCardsEntity;
 import com.boe.epd.scp.repository.entity.MeetingEntity;
 import com.boe.epd.scp.repository.enums.CardRefreshStatusEnum;
+import com.boe.epd.scp.repository.enums.WifiDeviceFlushStatusEnum;
+import com.boe.epd.scp.repository.mapper.DoorplateFlushMapper;
+import com.boe.epd.scp.repository.mapper.DoorplateflushDoorplatesMapper;
 import com.boe.epd.scp.repository.mapper.MeetingMapper;
 import com.boe.epd.scp.repository.mapper.WifiAndBluetoothDeviceMapper;
 import io.netty.channel.ChannelHandlerContext;
@@ -76,17 +79,20 @@ public class ImageUpdateReplyHandler extends SignageNettyHandler {
     private final NettySendCallback nettySendCallback;
 
 
+    private final DoorplateFlushMapper doorplateFlushMapper;
 
+    private final DoorplateflushDoorplatesMapper doorplateflushDoorplatesMapper;
 
     public ImageUpdateReplyHandler(NettyAppHandler nettyAppHandler, RedissonUtil redissonUtil,
                                     TaskSchedulerData taskSchedulerData, String host, String port, String sslm,
                                    String cron, NettySendCallback nettySendCallback,WifiAndBluetoothDeviceMapper wifiAndBluetoothDeviceMapper,
-                                   MeetingMapper meetingMapper
+                                   MeetingMapper meetingMapper,DoorplateFlushMapper doorplateFlushMapper,DoorplateflushDoorplatesMapper doorplateflushDoorplatesMapper
     ) {
         this.nettyAppHandler = nettyAppHandler;
 
         this.redissonUtil = redissonUtil;
-
+        this.doorplateflushDoorplatesMapper=doorplateflushDoorplatesMapper;
+        this.doorplateFlushMapper=doorplateFlushMapper;
         this.meetingMapper=meetingMapper;
         this.wifiAndBluetoothDeviceMapper=wifiAndBluetoothDeviceMapper;
         this.taskSchedulerData=taskSchedulerData;
@@ -109,85 +115,147 @@ public class ImageUpdateReplyHandler extends SignageNettyHandler {
             log.warn("设备mac不合法：{}", mac);
         }
 
-        Boolean state = wifiAndBluetoothDeviceMapper.exists(imageUpdateReply.getMac());
-        if (!state) {
-            return;
-        }
-
-
-
-
-        if(imageUpdateReply.getCmdReceiveOK()!=null&&imageUpdateReply.getCmdReceiveOK().equals(1)){
-            final MeetingCardsEntity cardEntity = MeetingCardsEntity.builder()
-                    .meetingId(imageUpdateReply.getCmd_id())
-                    .updateTime(LocalDateTime.now())
-                    .build();
-            cardEntity.setStatus(CardRefreshStatusEnum.REFRESHING.getStatus());
-            cardEntity.setCardMac(imageUpdateReply.getMac());
-            meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
-            taskSchedulerData.cancelTask(imageUpdateReply.getMac()+"-"+imageUpdateReply.getCmd_id());
-            return;
-        }
-
-        if(receive_BUSY(imageUpdateReply)){
-            return;
-        }
-
-        if(imageUpdateReply.getResult().equals(DeviceReplyMessageResultEnum.PICTURE_UPDATE_OK.getCodeName())){
-            final MeetingCardsEntity cardEntity = MeetingCardsEntity.builder()
-                    .meetingId(imageUpdateReply.getCmd_id())
-                    .updateTime(LocalDateTime.now())
-                    .build();
-            cardEntity.setStatus(CardRefreshStatusEnum.OK.getStatus());
-            cardEntity.setCardMac(imageUpdateReply.getMac());
-            meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
-            meetingMapper.updateMeetingCardsCountTimeByMeetingId(imageUpdateReply.getCmd_id(),now);
-
-
-        } else {
-            if(Objects.equals(String.valueOf(imageUpdateReply.getResult()),DeviceReplyMessageResultEnum.DEVICE_OUTLINE.getCodeName())
-                    || Objects.equals(String.valueOf(imageUpdateReply.getResult()),DeviceReplyMessageResultEnum.PICTURE_BIN_ERROR.getCodeName())
-                    || Objects.equals(String.valueOf(imageUpdateReply.getResult()),DeviceReplyMessageResultEnum.HTTP_DOWNLOAD_SIZE_ERROR.getCodeName())
-                    || Objects.equals(String.valueOf(imageUpdateReply.getResult()),DeviceReplyMessageResultEnum.PICTURE_HTTP_TIME_OUT.getCodeName()))
-            {
-                String binName  =MacUtils.format(imageUpdateReply.getMac(), true, "") + ".bin";
-                ImageDistributionMessage imageDistributionMessage = ImageDistributionMessage.builder()
-                        .mac(mac)
-                        .cmd(CmdMessageEnum.IMAGE_DISTRIBUTION_SEND.getCMD())
-                        .direction(CmdMessageEnum.IMAGE_DISTRIBUTION_SEND.getDirection())
-                        .version("1.0")
-                        .cmd_id(imageUpdateReply.getCmd_id())
-                        .host(host)
-                        .port(port)
-                        .side(1)
-                        .ssl(sslm)
-                        //这里是测试图片
-                        .path(PICTURE_PATH + binName)
-                        .build();
-                String jsonStr = JSON.toJSONString(imageDistributionMessage);
-                log.info("设备{}回复:  {}",mac,jsonStr);
-                nettyAppHandler.sendMsg(mac, jsonStr, nettySendCallback);
-                final MeetingCardsEntity cardEntity = MeetingCardsEntity.builder()
-                        .meetingId(imageUpdateReply.getCmd_id())
-                        .updateTime(LocalDateTime.now())
-                        .build();
-                cardEntity.setStatus(CardRefreshStatusEnum.RETRY.getStatus());
-                cardEntity.setCardMac(imageUpdateReply.getMac());
-                meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
-
-            }else {
-                final MeetingCardsEntity cardEntity = MeetingCardsEntity.builder()
-                        .meetingId(imageUpdateReply.getCmd_id())
-                        .updateTime(LocalDateTime.now())
-                        .build();
-                cardEntity.setStatus(CardRefreshStatusEnum.NG.getStatus());
-                cardEntity.setCardMac(imageUpdateReply.getMac());
-                meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
-                //meetingMapper.updateMeetingCardsCountTimeByMeetingId(imageUpdateReply.getCmd_id(),now);
+        if(imageUpdateReply.getType()!=null&&imageUpdateReply.getType().equals("bluetooth")){
+            log.error("进入blue任务");
+            Boolean state = wifiAndBluetoothDeviceMapper.exists(imageUpdateReply.getMac());
+            if (!state) {
+                return;
             }
+
+
+
+
+            if(imageUpdateReply.getCmdReceiveOK()!=null&&imageUpdateReply.getCmdReceiveOK().equals(1)){
+                final MeetingCardsEntity cardEntity = MeetingCardsEntity.builder()
+                        .meetingId(imageUpdateReply.getCmd_id())
+                        .updateTime(LocalDateTime.now())
+                        .build();
+                cardEntity.setStatus(CardRefreshStatusEnum.REFRESHING.getStatus());
+                cardEntity.setCardMac(imageUpdateReply.getMac());
+                meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
+                taskSchedulerData.cancelTask(imageUpdateReply.getMac()+"-"+imageUpdateReply.getCmd_id());
+                return;
+            }
+
+            if(receive_BUSY(imageUpdateReply)){
+                return;
+            }
+
+            if(imageUpdateReply.getResult().equals(DeviceReplyMessageResultEnum.PICTURE_UPDATE_OK.getCodeName())){
+                final MeetingCardsEntity cardEntity = MeetingCardsEntity.builder()
+                        .meetingId(imageUpdateReply.getCmd_id())
+                        .updateTime(LocalDateTime.now())
+                        .build();
+                cardEntity.setStatus(CardRefreshStatusEnum.OK.getStatus());
+                cardEntity.setCardMac(imageUpdateReply.getMac());
+                meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
+                meetingMapper.updateMeetingCardsCountTimeByMeetingId(imageUpdateReply.getCmd_id(),now);
+
+
+            } else {
+                if(Objects.equals(String.valueOf(imageUpdateReply.getResult()),DeviceReplyMessageResultEnum.DEVICE_OUTLINE.getCodeName())
+                        || Objects.equals(String.valueOf(imageUpdateReply.getResult()),DeviceReplyMessageResultEnum.PICTURE_BIN_ERROR.getCodeName())
+                        || Objects.equals(String.valueOf(imageUpdateReply.getResult()),DeviceReplyMessageResultEnum.HTTP_DOWNLOAD_SIZE_ERROR.getCodeName())
+                        || Objects.equals(String.valueOf(imageUpdateReply.getResult()),DeviceReplyMessageResultEnum.PICTURE_HTTP_TIME_OUT.getCodeName()))
+                {
+                    String binName  =MacUtils.format(imageUpdateReply.getMac(), true, "") + ".bin";
+                    ImageDistributionMessage imageDistributionMessage = ImageDistributionMessage.builder()
+                            .mac(mac)
+                            .cmd(CmdMessageEnum.IMAGE_DISTRIBUTION_SEND.getCMD())
+                            .direction(CmdMessageEnum.IMAGE_DISTRIBUTION_SEND.getDirection())
+                            .version("1.0")
+                            .cmd_id(imageUpdateReply.getCmd_id())
+                            .host(host)
+                            .port(port)
+                            .side(1)
+                            .type("bluetooth")
+                            .ssl(sslm)
+                            //这里是测试图片
+                            .path(PICTURE_PATH + binName)
+                            .build();
+                    String jsonStr = JSON.toJSONString(imageDistributionMessage);
+                    log.info("设备{}回复:  {}",mac,jsonStr);
+                    nettyAppHandler.sendMsg(mac, jsonStr, nettySendCallback);
+                    final MeetingCardsEntity cardEntity = MeetingCardsEntity.builder()
+                            .meetingId(imageUpdateReply.getCmd_id())
+                            .updateTime(LocalDateTime.now())
+                            .build();
+                    cardEntity.setStatus(CardRefreshStatusEnum.RETRY.getStatus());
+                    cardEntity.setCardMac(imageUpdateReply.getMac());
+                    meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
+
+                }else {
+                    final MeetingCardsEntity cardEntity = MeetingCardsEntity.builder()
+                            .meetingId(imageUpdateReply.getCmd_id())
+                            .updateTime(LocalDateTime.now())
+                            .build();
+                    cardEntity.setStatus(CardRefreshStatusEnum.NG.getStatus());
+                    cardEntity.setCardMac(imageUpdateReply.getMac());
+                    meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
+                    meetingMapper.updateMeetingCardsCountTimeByMeetingId(imageUpdateReply.getCmd_id(),now);
+                }
+            }
+        }else {
+            Boolean state = wifiAndBluetoothDeviceMapper.exists(imageUpdateReply.getMac());
+            if (!state) {
+                return;
+            }
+            log.error("进入wifi任务");
+
+            if(imageUpdateReply.getCmdReceiveOK()!=null&&imageUpdateReply.getCmdReceiveOK().equals(1)){
+                doorplateflushDoorplatesMapper.updateFlushStatusByMac(mac, Integer.valueOf(imageUpdateReply.getCmd_id()), WifiDeviceFlushStatusEnum.FLUSHING.getCode());
+                taskSchedulerData.cancelTask(imageUpdateReply.getMac()+"-"+imageUpdateReply.getCmd_id());
+                return;
+            }
+            if(receive_BUSY(imageUpdateReply)){
+                return;
+            }
+
+            if(imageUpdateReply.getResult().equals(DeviceReplyMessageResultEnum.PICTURE_UPDATE_OK.getCodeName())){
+
+                doorplateflushDoorplatesMapper.updateFlushStatusByMac(mac, Integer.valueOf(imageUpdateReply.getCmd_id()), WifiDeviceFlushStatusEnum.SUCCESS.getCode());
+                //meetingMapper.updateMeetingCardsCountTimeByMeetingId(imageUpdateReply.getCmd_id(),now);
+                doorplateFlushMapper.updateCardsAndOkCards(Integer.valueOf(imageUpdateReply.getCmd_id()));
+
+            } else {
+                if(Objects.equals(String.valueOf(imageUpdateReply.getResult()),DeviceReplyMessageResultEnum.DEVICE_OUTLINE.getCodeName())
+                        || Objects.equals(String.valueOf(imageUpdateReply.getResult()),DeviceReplyMessageResultEnum.PICTURE_BIN_ERROR.getCodeName())
+                        || Objects.equals(String.valueOf(imageUpdateReply.getResult()),DeviceReplyMessageResultEnum.HTTP_DOWNLOAD_SIZE_ERROR.getCodeName())
+                        || Objects.equals(String.valueOf(imageUpdateReply.getResult()),DeviceReplyMessageResultEnum.PICTURE_HTTP_TIME_OUT.getCodeName()))
+                {
+                    String binName ="WIFI_"+MacUtils.format(mac, true, "") + ".bin";
+                    ImageDistributionMessage imageDistributionMessage = ImageDistributionMessage.builder()
+                            .mac(mac)
+                            .cmd(CmdMessageEnum.IMAGE_DISTRIBUTION_SEND.getCMD())
+                            .direction(CmdMessageEnum.IMAGE_DISTRIBUTION_SEND.getDirection())
+                            .version("1.0")
+                            .cmd_id(imageUpdateReply.getCmd_id())
+                            .host(host)
+                            .port(port)
+                            .side(1)
+                            .ssl(sslm)
+                            .type("wifi")
+                            //这里是测试图片
+                            .path(PICTURE_PATH + binName)
+                            .build();
+                    String jsonStr = JSON.toJSONString(imageDistributionMessage);
+                    log.info("设备{}回复:  {}",mac,jsonStr);
+                    nettyAppHandler.sendMsg(mac, jsonStr, nettySendCallback);
+
+
+
+                    doorplateflushDoorplatesMapper.updateFlushStatusByMac(mac, Integer.valueOf(imageUpdateReply.getCmd_id()), WifiDeviceFlushStatusEnum.FLUSHING.getCode());
+
+                }else {
+
+                    doorplateflushDoorplatesMapper.updateFlushStatusByMac(mac, Integer.valueOf(imageUpdateReply.getCmd_id()), WifiDeviceFlushStatusEnum.FAIL.getCode());
+                    //meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
+                    doorplateFlushMapper.updateCardsAndOkCards(Integer.valueOf(imageUpdateReply.getCmd_id()));
+                }
+            }
+
+
         }
-
-
 
 
     }

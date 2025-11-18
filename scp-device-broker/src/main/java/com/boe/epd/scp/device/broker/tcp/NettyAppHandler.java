@@ -16,8 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import com.boe.epd.scp.device.broker.tcp.redis.RedissonUtil;
 
 
-import com.boe.epd.scp.repository.mapper.MeetingMapper;
-import com.boe.epd.scp.repository.mapper.WifiAndBluetoothDeviceMapper;
+import com.boe.epd.scp.repository.mapper.*;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelId;
@@ -82,29 +81,38 @@ public class NettyAppHandler {
     private WifiAndBluetoothDeviceMapper wifiAndBluetoothDeviceMapper;
 
     private MeetingMapper meetingMapper;
+
+
+    private DoorplateMapper doorplateMapper;
+
+    private DoorplateflushDoorplatesMapper doorplateflushDoorplatesMapper;
+
+    private DoorplateFlushMapper doorplateFlushMapper;
     // ✅ 显式构造函数（确保依赖注入）
     @Autowired
     public NettyAppHandler(NettyChannel nettyChannel,
                            RedissonUtil redissonUtil,
                            NettySendCallback nettySendCallback,
                            TaskSchedulerData taskSchedulerData,WifiAndBluetoothDeviceMapper wifiAndBluetoothDeviceMapper,
-                           TaskScheduler taskScheduler,MeetingMapper meetingMapper) {
+                           TaskScheduler taskScheduler,MeetingMapper meetingMapper,DoorplateMapper doorplateMapper,DoorplateflushDoorplatesMapper doorplateflushDoorplatesMapper,DoorplateFlushMapper doorplateFlushMapper) {
         log.info("🔧 NettyAppHandler 构造函数开始注入依赖...");
 
         // ✅ 防御性检查
         if (nettyChannel == null) {
             throw new IllegalStateException("NettyChannel注入失败！");
         }
-
+        this.doorplateflushDoorplatesMapper=doorplateflushDoorplatesMapper;
+        this.doorplateMapper=doorplateMapper;
         this.nettyChannel = nettyChannel;
         this.redissonUtil = redissonUtil;
         this.nettySendCallback = nettySendCallback;
         this.taskSchedulerData = taskSchedulerData;
         this.taskScheduler=taskScheduler;
         this.meetingMapper=meetingMapper;
-        nettyChannel.handlerMap.put("DEVICE_ONLINE", new DeviceOnlineHandler(this, nettySendCallback, wifiAndBluetoothDeviceMapper));
-        nettyChannel.handlerMap.put("HEART_BEAT", new DeviceHeartBeatHandler(this, nettySendCallback,wifiAndBluetoothDeviceMapper));
-        nettyChannel.handlerMap.put("IMAGE_DISTRIBUTION", new ImageUpdateReplyHandler(this,  redissonUtil,    taskSchedulerData, host, nginxPort, sslMessage, cron,nettySendCallback,wifiAndBluetoothDeviceMapper,meetingMapper));
+        nettyChannel.handlerMap.put("DEVICE_ONLINE", new DeviceOnlineHandler(this, nettySendCallback, wifiAndBluetoothDeviceMapper, doorplateMapper));
+        nettyChannel.handlerMap.put("HEART_BEAT", new DeviceHeartBeatHandler(this, nettySendCallback,wifiAndBluetoothDeviceMapper,doorplateMapper));
+        nettyChannel.handlerMap.put("IMAGE_DISTRIBUTION", new ImageUpdateReplyHandler(this,  redissonUtil,    taskSchedulerData, host, nginxPort, sslMessage,
+                cron,nettySendCallback,wifiAndBluetoothDeviceMapper,meetingMapper,doorplateFlushMapper,doorplateflushDoorplatesMapper));
         nettyChannel.handlerMap.put("OTA_DISTRIBUTION", new OTADistributionReplyHandler(nettySendCallback,this, redissonUtil,taskSchedulerData,host,nginxPort,sslMessage));
 
         log.info("✅ NettyAppHandler 构造函数完成，nettyChannel: {}", nettyChannel.hashCode());

@@ -18,4 +18,8 @@ public class WifiFlushCriteria {
     @ApiModelProperty(value = "wifi设备id列表", required = true, example = "")
     private List<Integer> wifiIds;
 
+
+    @ApiModelProperty("刷新面: A, B, AB")
+    private String side;
+
 }

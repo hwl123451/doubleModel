@@ -3,6 +3,8 @@ package com.boe.epd.scp.domain.wifi.device.service;
 import com.boe.epd.scp.application.criteria.WifiDeviceCriteria;
 import com.boe.epd.scp.application.criteria.WifiDeviceFlushTemplateCriteria;
 import com.boe.epd.scp.application.criteria.WifiFlushCriteria;
+import com.boe.epd.scp.application.service.DistributionTask;
+import com.boe.epd.scp.device.broker.util.MacUtils;
 import com.boe.epd.scp.domain.common.BaseEntitiyTemplate;
 import com.boe.epd.scp.domain.common.BusinessException;
 import com.boe.epd.scp.domain.wifi.device.beans.doorplateFlush.DoorplateFlush;
@@ -14,6 +16,7 @@ import com.boe.epd.scp.infrastructure.util.PicturePathUtils;
 import com.boe.epd.scp.infrastructure.util.ResultCodeUtils;
 import com.boe.epd.scp.infrastructure.util.TemplateUtils;
 import com.boe.epd.scp.interfaces.rest.common.ResultCode;
+import com.boe.epd.scp.repository.bo.card.RefreshCardBo;
 import com.boe.epd.scp.repository.bo.doorplate.DoorplateflushInfoBo;
 import com.boe.epd.scp.repository.bo.template.TemplateTypeBo;
 import com.boe.epd.scp.repository.entity.*;
@@ -25,9 +28,12 @@ import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
+import javax.annotation.Resource;
+import java.io.File;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -42,6 +48,12 @@ import java.util.stream.Collectors;
 @Slf4j
 public class DoorplateService implements DoorplateHook {
 
+    @Resource
+    DistributionTask distributionTask;
+
+    @Resource
+    private TemplateTypeMapper templateTypeMapper;
+
     @Autowired
     private DoorplateMapper doorplateMapper;
 
@@ -53,6 +65,9 @@ public class DoorplateService implements DoorplateHook {
 
     @Autowired
     private PicturePathUtils picturePathUtils;
+
+    @Value("${application.bin-path}")
+    private String binPath;
 
     /*****************************************************************************************
      * 门牌
@@ -280,22 +295,42 @@ public class DoorplateService implements DoorplateHook {
             }
             String mac = doorplateEntity.getMac();
             //wifi 处理
-            if(doorplateEntity.getEpdsize().equals(97)){
+            if(doorplateEntity.getEpdsize().equals(3)){
+                RefreshCardBo cardBo =RefreshCardBo.builder()
+                        .mac(mac)
+                        .cardType("CB_074")
+                        //.cardType(String.valueOf(doorplateEntity.getEpdsize()))
+                        .build();
                 int picValue = WifiDeviceEpdSizeEnum.getPicValueByCode(doorplateEntity.getEpdsize());
                 //更新下发状态
                 doorplateflushDoorplatesMapper.updateFlushStatus(doorplateFlushId, doorplateId,
                         WifiDeviceFlushStatusEnum.FLUSHING.getCode());
 
                 //下发刷新任务
-                String doorplatePath = picturePathUtils.getDoorplatePathManual(mac, doorplateFlushId);
-                TemplateTypeBo templateTypeBo = TemplateTypeBo.builder()
-                        .compressVer(1)
-                        .colorValue("[{\"name\":\"白色;White\",\"value\":-1},{\"name\":\"黑色;Black\",\"value\":-16777216},{\"name\":\"红色;Red\",\"value\":-65536}]")
-                        .build();
+               // String doorplatePath = picturePathUtils.getDoorplatePathManual(mac, doorplateFlushId);
+                List<TemplateTypeBo> templateTypeBoList = templateTypeMapper.list();
+
+
+                TemplateTypeBo templateTypeBo = templateTypeBoList.stream()
+                      //  .filter(o -> o.getCardType().equals(doorplateEntity.getEpdsize()))
+                        .filter(o -> o.getCardType().equals("CB_074"))
+                        .findFirst()
+                        .orElse(null);
+
+
+                String binName ="WIFI_"+MacUtils.format(mac, true, "") + ".bin";
                 standardImageGenerator.generateFromTemplate(picValue, templateBlocks, templateUserId,
-                        stringBlocks, templateBgPath, doorplatePath, EpdCategory.WIFI, templateTypeBo);
+                        stringBlocks, templateBgPath,
+                        binPath + File.separator +"WIFI_"+ MacUtils.format(mac, true, "") + ".bin", EpdCategory.BLUETOOTH, templateTypeBo);
 
 
+                //发送
+
+                String rid="1";
+
+                //OrderEntity orderEntity = new OrderEntity(String.valueOf(doorplateFlushEntity.getId()),criteria.getSide(),rid,binName);
+                OrderEntity orderEntity = new OrderEntity(String.valueOf(doorplateFlushEntity.getId()),"ab",rid,binName);
+                distributionTask.sendMessage2DeviceWIFIWeb(orderEntity,cardBo);
 
 
                 return;
@@ -317,6 +352,7 @@ public class DoorplateService implements DoorplateHook {
                         .build();
                 standardImageGenerator.generateFromTemplate(picValue, templateBlocks, templateUserId,
                         stringBlocks, templateBgPath, doorplatePath, EpdCategory.WIFI, templateTypeBo);
+
 
 
 

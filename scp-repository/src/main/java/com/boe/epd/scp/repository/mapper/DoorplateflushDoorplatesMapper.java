@@ -36,6 +36,21 @@ public interface DoorplateflushDoorplatesMapper {
     List<DoorplateFlushDoorplatesEntity> selectByDoorplateFlushId(Integer doorplateFlushId);
 
 
+    @Results(id = "DoorplateflushDoorplatesResultMap1", value = {
+            @Result(property = "id", column = "id", id = true),
+            @Result(property = "doorplateFlushId", column = "doorplate_flush_id"),
+            @Result(property = "doorplateId", column = "doorplate_id"),
+            @Result(property = "flushTime", column = "flush_time"),
+            @Result(property = "stringBlocks", column = "string_blocks"),
+            @Result(property = "status", column = "status"),
+    })
+    @Select("select * from doorplateflush_doorplates where doorplate_flush_id = #{doorplateFlushId} and doorplate_id=#{doorplate_id}")
+    DoorplateFlushDoorplatesEntity selectByDoorplateFlushId1(Integer doorplateFlushId,Integer doorplate_id);
+
+    @Update("update doorplateflush_doorplates set status=#{status} where doorplate_flush_id =#{doorplate_flush_id} ")
+    int updateStatus(Integer doorplate_flush_id,Integer status);
+
+
     @Update("<script>"+
             " update doorplateflush_doorplates set doorplate_flush_id = #{doorplateFlushId}, doorplate_id = #{doorplateId}," +
             " string_blocks = #{stringBlocks}, flush_time = null, status = 0 " +
@@ -100,4 +115,8 @@ public interface DoorplateflushDoorplatesMapper {
 
     @Select("select DISTINCT doorplate_flush_id from doorplateflush_doorplates where doorplate_id = #{doorplateId}")
     List<Integer> selectDoorplateFlushIdByDoorplateId(@Param("doorplateId") Integer doorplateId);
+
+
+    @Select("select  doorplate_flush_id from doorplateflush_doorplates  where doorplate_id = #{id} order by create_time DESC limit 1")
+    String selectUUIDNewInDb(Integer id);
 }

@@ -72,6 +72,25 @@ public interface DoorplateMapper {
     @Select("select * from doorplate where id = #{id}")
     DoorplateEntity selectById(Integer id);
 
+
+    @Results(id = "DoorplateResultMap1", value = {
+            @Result(property = "id", column = "id", id = true),
+            @Result(property = "name", column = "name"),
+            @Result(property = "mac", column = "mac"),
+            @Result(property = "epdsize", column = "epdsize"),
+            @Result(property = "version", column = "version"),
+            @Result(property = "rssi", column = "rssi"),
+            @Result(property = "battery", column = "battery"),
+            @Result(property = "temperature", column = "temperature"),
+            @Result(property = "reportTime", column = "report_time"),
+            @Result(property = "createTime", column = "create_time"),
+            @Result(property = "createBy", column = "create_by"),
+            @Result(property = "userId", column = "user_id"),
+            @Result(property = "updateTime", column = "update_time"),
+            @Result(property = "updateUserId", column = "update_user_id"),
+    })
+    @Select("select * from doorplate where mac = #{mac}")
+    DoorplateEntity selectByMac(String mac);
     @Results(value = {
             @Result(property = "id", column = "id", id = true),
             @Result(property = "name", column = "name"),

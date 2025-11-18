@@ -13,7 +13,9 @@ import com.boe.epd.scp.device.broker.tcp.message.up.DeviceHeartbeatMessage;
 //import com.boe.signage.repository.entity.DeviceEntity;
 //import com.boe.signage.repository.mapper.DeviceBindMapper;
 //import com.boe.signage.repository.mapper.DeviceMapper;
+import com.boe.epd.scp.repository.entity.DoorplateEntity;
 import com.boe.epd.scp.repository.entity.WifiAndBluetoothDeviceEntity;
+import com.boe.epd.scp.repository.mapper.DoorplateMapper;
 import com.boe.epd.scp.repository.mapper.WifiAndBluetoothDeviceMapper;
 import io.netty.channel.ChannelHandlerContext;
 import lombok.extern.slf4j.Slf4j;
@@ -41,9 +43,11 @@ public class DeviceHeartBeatHandler extends SignageNettyHandler {
 
     private final WifiAndBluetoothDeviceMapper deviceMapper;
 
+    private final DoorplateMapper doorplateMapper;
 
-    public DeviceHeartBeatHandler(NettyAppHandler nettyAppHandler, NettySendCallback nettySendCallback,WifiAndBluetoothDeviceMapper deviceMapper) {
 
+    public DeviceHeartBeatHandler(NettyAppHandler nettyAppHandler, NettySendCallback nettySendCallback,WifiAndBluetoothDeviceMapper deviceMapper,DoorplateMapper doorplateMapper) {
+        this.doorplateMapper=doorplateMapper;
         this.nettyAppHandler =nettyAppHandler;
         this.nettySendCallback=nettySendCallback;
         this.deviceMapper=deviceMapper;
@@ -80,6 +84,19 @@ public class DeviceHeartBeatHandler extends SignageNettyHandler {
         ZonedDateTime zonedDateTime = now.atZone(zoneId);
         long instant = zonedDateTime.toInstant().toEpochMilli();
         long timestampInSeconds = instant / 1000;
+
+
+        DoorplateEntity entity=DoorplateEntity.builder()
+                .mac(mac)
+                .version(heartbeatMessage.getFw_version())
+                .rssi(String.valueOf(heartbeatMessage.getRssi()))
+                .battery(heartbeatMessage.getBattery())
+                .temperature(heartbeatMessage.getTemperature())
+                .build();
+        Integer count = doorplateMapper.countByMac(mac);
+        if(count>=0){
+            doorplateMapper.updateDeviceInfoByMac(entity);
+        }
         DeviceHeartBeatReplyMessage deviceHeartBeatReplyMessage = DeviceHeartBeatReplyMessage.builder()
                 .mac(heartbeatMessage.getMac())
                 .cmd(CmdMessageEnum.HEART_BEAT_REPLY.getCMD())

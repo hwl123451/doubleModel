@@ -11,6 +11,7 @@ public enum WifiDeviceEpdSizeEnum {
     WIFI_9_7(0,"9.7", "960x672", "WIFI_97", 97),
     WIFI_12_2(1,"12.2", "960x768", "WIFI_122", 122),
     WIFI_7_4(2,"7.4", "800x480", "WIFI_74", 74),
+    CG_7_4(3,"7.4", "800x480", "CG_074", 74),
     ;
 
     WifiDeviceEpdSizeEnum(int code, String name, String screenResolutions, String screenType, int picValue) {
@@ -47,6 +48,21 @@ public enum WifiDeviceEpdSizeEnum {
         for (WifiDeviceEpdSizeEnum epd: WifiDeviceEpdSizeEnum.values()) {
             if(epd.code == code){
                 return epd.name;
+            }
+        }
+
+        return "";
+    }
+
+
+    public static String getScreenTypeByCode(Integer code){
+
+        if(code == null)
+            return "";
+
+        for (WifiDeviceEpdSizeEnum epd: WifiDeviceEpdSizeEnum.values()) {
+            if(epd.code == code){
+                return epd.screenType;
             }
         }
 

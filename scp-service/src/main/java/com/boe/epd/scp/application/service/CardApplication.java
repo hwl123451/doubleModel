@@ -3,11 +3,9 @@ package com.boe.epd.scp.application.service;
 import com.boe.epd.scp.application.criteria.CardConferenceCriteria;
 import com.boe.epd.scp.application.criteria.CardCriteria;
 import com.boe.epd.scp.application.criteria.CardPageCriteria;
-import com.boe.epd.scp.application.criteria.DeviceBindCriteria;
 import com.boe.epd.scp.domain.authorization.AuthorizationDomainService;
 import com.boe.epd.scp.domain.card.converter.CardConverter;
 import com.boe.epd.scp.domain.card.service.CardService;
-import com.boe.epd.scp.domain.common.BusinessException;
 import com.boe.epd.scp.infrastructure.interceptor.RequestHeaderContextHolder;
 import com.boe.epd.scp.infrastructure.util.Sequence;
 import com.boe.epd.scp.interfaces.rest.common.PageResponseDto;
@@ -15,11 +13,7 @@ import com.boe.epd.scp.interfaces.rest.common.ResultCode;
 import com.boe.epd.scp.interfaces.rest.dto.*;
 import com.boe.epd.scp.repository.bo.card.CardAllBo;
 import com.boe.epd.scp.repository.bo.card.CardWithDualModeBO;
-import com.boe.epd.scp.repository.bo.card.DualModeBO;
-import com.boe.epd.scp.repository.entity.ApEntity;
-import com.boe.epd.scp.repository.entity.CardEntity;
-import com.boe.epd.scp.repository.entity.ConferenceEntity;
-import com.boe.epd.scp.repository.entity.LabelEntity;
+import com.boe.epd.scp.repository.entity.*;
 import com.boe.epd.scp.repository.enums.SysRoleEnum;
 import com.boe.epd.scp.repository.mapper.*;
 import com.boe.epd.scp.repository.qo.CardQo;
@@ -34,7 +28,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -85,6 +78,9 @@ public class CardApplication {
 	private Sequence sequence;
 	@Autowired
 	private CardApplication cardApplication;
+
+	@Autowired
+	private DoorplateMapper doorplateMapper;
 
 	@Transactional(rollbackFor = Exception.class)
 	public int add(CardCriteria criteria) {
@@ -204,7 +200,7 @@ public class CardApplication {
 		List<CardWithDualModeDto> cardWithDualModeDtoList = new ArrayList<>();
 		for (CardWithDualModeBO cardWithDualModeBO : cardWithDualModeBOList) {
 			//双模
-			if ("CB".equals(cardWithDualModeBO.getFwType())) {
+			if ("CG".equals(cardWithDualModeBO.getFwType())) {
 				if (cardWithDualModeBO.getBleReportTime() == null) {
 					bleStatus = OFFLINE;
 					long wifiSeconds = ChronoUnit.SECONDS.between(cardWithDualModeBO.getWifiReportTime(), now);
@@ -247,7 +243,7 @@ public class CardApplication {
 						.version(cardWithDualModeBO.getVersion())
 						.createBy(cardWithDualModeBO.getCreateBy())
 						.wifiStatus(wifiStatus)
-						.bleStatus(bleStatus)
+						.status(bleStatus)
 						.signal(signal)
 						.battery(battery)
 						.name(cardWithDualModeBO.getName())
@@ -266,17 +262,15 @@ public class CardApplication {
 						.id(cardWithDualModeBO.getId())
 						.apMac(cardWithDualModeBO.getApMac())
 						.fwType(cardWithDualModeBO.getFwType())
-						.bleStatus(cardWithDualModeBO.getStatus())
 						.mac(cardWithDualModeBO.getMac())
 						.screenType(cardWithDualModeBO.getScreenType())
 						.version(cardWithDualModeBO.getVersion())
 						.createBy(cardWithDualModeBO.getCreateBy())
 						.wifiStatus(null)
-						.bleStatus(bleStatus)
+						.status(bleStatus)
 						.signal(signal)
 						.battery(battery)
 						.name(cardWithDualModeBO.getName())
-						.mac(cardWithDualModeBO.getMac())
 						.reportTime(reportTime)
 						.build());
 			}
@@ -285,18 +279,18 @@ public class CardApplication {
 		List<CardWithDualModeDto> resList = new ArrayList<>();
 		for (CardWithDualModeDto cardWithDualModeDto : cardWithDualModeDtoList) {
 			if (ONLINE.equals(criteria.getStatus())) {
-				if (ONLINE.equals(cardWithDualModeDto.getBleStatus()) || ONLINE.equals(cardWithDualModeDto.getWifiStatus())) {
+				if (ONLINE.equals(cardWithDualModeDto.getStatus()) || ONLINE.equals(cardWithDualModeDto.getWifiStatus())) {
 					resList.add(cardWithDualModeDto);
 				}
 			} else if (OFFLINE.equals(criteria.getStatus())) {
 				//双模
-				if ("CB".equals(cardWithDualModeDto.getFwType())) {
+				if ("CG".equals(cardWithDualModeDto.getFwType())) {
 					if (OFFLINE.equals(cardWithDualModeDto.getWifiStatus())
-							&& OFFLINE.equals(cardWithDualModeDto.getBleStatus())) {
+							&& OFFLINE.equals(cardWithDualModeDto.getStatus())) {
 						resList.add(cardWithDualModeDto);
 					}
 				} else {
-					if (OFFLINE.equals(cardWithDualModeDto.getBleStatus())) {
+					if (OFFLINE.equals(cardWithDualModeDto.getStatus())) {
 						resList.add(cardWithDualModeDto);
 					}
 				}
@@ -307,6 +301,10 @@ public class CardApplication {
 		return PageResponseDto.<CardWithDualModeDto>builder()
 				.total((long) resList.size()).list(resList).current(criteria.getPageNum()).build();
 	}
+
+
+
+
 
 	@Transactional(rollbackFor = Exception.class)
 	public PageResponseDto<CardConferenceDto> pageAllConference(CardConferenceCriteria criteria) {
@@ -336,10 +334,10 @@ public class CardApplication {
 
 
 	@Transactional(rollbackFor = Exception.class)
-	public PageResponseDto<NewDeviceDto> pageNew(CardPageCriteria criteria) {
+	public PageResponseDto<LabelDto> pageNew(CardPageCriteria criteria) {
 		List<String> apMacs = getAllowedApMacs();
 		if (CollectionUtils.isEmpty(apMacs)) {
-			return PageResponseDto.<NewDeviceDto>builder().total(0L).list(Collections.emptyList()).current(criteria.getPageNum()).build();
+			return PageResponseDto.<LabelDto>builder().total(0L).list(Collections.emptyList()).current(criteria.getPageNum()).build();
 		}
 		criteria.setApMacs(apMacs);
 		//显示新设备
@@ -354,163 +352,36 @@ public class CardApplication {
 				.status(criteria.getStatus())
 				.apMacs(criteria.getApMacs())
 				.build();
-		PageInfo<LabelEntity> bleEntities = PageHelper.startPage(criteria.getPageNum(), criteria.getPageSize(), true).
+		PageInfo<LabelEntity> entities = PageHelper.startPage(criteria.getPageNum(), criteria.getPageSize(), true).
 				doSelectPageInfo(() -> labelMapper.list(qo));
-		PageInfo<DualModeBO> dualEntities = PageHelper.startPage(criteria.getPageNum(), criteria.getPageSize(), true).
-				doSelectPageInfo(() -> labelMapper.listDual(qo));
-
-		List<NewDeviceDto> newDeviceDtos = new ArrayList<>();
-		for (LabelEntity label : bleEntities.getList()) {
-			newDeviceDtos.add(NewDeviceDto.builder()
-							.id(label.getId())
-							.rssi(label.getRssi())
-							.apMac(label.getApMac())
-							.screenType(label.getScreenType())
-							.battery(label.getBattery())
-							.reportTime(label.getReportTime())
-							.mac(label.getImei())
-							.status("online")
-					.build());
-		}
-
-		for (DualModeBO dualModeBO : dualEntities.getList()) {
-			newDeviceDtos.add(NewDeviceDto.builder()
-							.id(dualModeBO.getId())
-							.mac(dualModeBO.getMac())
-							.rssi(dualModeBO.getRssi())
-							.screenType(dualModeBO.getScreenType())
-							.battery(dualModeBO.getBattery())
-							.reportTime(dualModeBO.getReportTime())
-							.status("online")
-					.build());
-		}
-		LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
-		Map<LabelEntity, DualModeBO> matchingPairs = findMatchingPairs(bleEntities, dualEntities);
-		if (!matchingPairs.isEmpty()) {
-			List<LabelEntity> bleList = new ArrayList<>();
-			List<DualModeBO> dualList = new ArrayList<>();
-			matchingPairs.entrySet().forEach(entry -> {
-				bleList.add(entry.getKey());
-				dualList.add(entry.getValue());
-			});
-			for (int i = 0; i < bleList.size(); i++) {
-				LocalDateTime bleReportTime = bleList.get(i).getReportTime();
-				LocalDateTime dualReportTime = dualList.get(i).getReportTime();
-				long bleTime = ChronoUnit.SECONDS.between(bleReportTime, now);
-				long dualTime = ChronoUnit.SECONDS.between(dualReportTime, now);
-				if (bleTime < dualTime) {
-					for (int j = 0; j < newDeviceDtos.size(); j++) {
-						if (newDeviceDtos.get(j).getReportTime().equals(dualReportTime)) {
-							newDeviceDtos.remove(j);
-						}
-					}
-				} else {
-					for (int j = 0; j < newDeviceDtos.size(); j++) {
-						if (newDeviceDtos.get(j).getReportTime().equals(bleReportTime)) {
-							newDeviceDtos.remove(j);
-						}
-					}
-				}
-			}
-
-		}
-
-//		//分别在线离线状态
-//		for (LabelDto dto : pageInfo.getList()) {
-//			//处理screenType字段
-////            String[] screenInfo = dto.getScreenType().split("_");
-////            if (screenInfo[1].equals(originalSize74)) {
-////                dto.setScreenType(bleSize74);
-////            }
-////            if (screenInfo[1].equals(originalSize122)) {
-////                dto.setScreenType(bleSize122);
-////            }
-////            if (screenInfo[1].equals(originalSize42)) {
-////                dto.setScreenType(bleSize42);
-////            }
-//			dto.setStatus("online");
-//			//上报时间相距现在时间差 大于15分钟则为离线 小于等于15分钟为在线
-//           /*LocalDateTime reportTime = dto.getReportTime();
-//            long duration = Duration.between(reportTime, LocalDateTime.now()).toSeconds();
-//            if (duration > REPORT_GAP) {
-//                dto.setStatus("offline");
+		PageInfo<LabelDto> pageInfo = CardConverter.INSTANCE.convertLabelToPageDto(entities);
+		//分别在线离线状态
+		for (LabelDto dto : pageInfo.getList()) {
+			//处理screenType字段
+//            String[] screenInfo = dto.getScreenType().split("_");
+//            if (screenInfo[1].equals(originalSize74)) {
+//                dto.setScreenType(bleSize74);
 //            }
-//            if (duration <= REPORT_GAP) {
-//                dto.setStatus("online");
-//            }*/
-//		}
-		return PageResponseDto.<NewDeviceDto>builder()
-				.total((long) newDeviceDtos.size()).list(newDeviceDtos).current(criteria.getPageNum()).build();
-	}
-
-//	public static Map<LabelEntity, DualModeBO> findMatchingPairs(
-//			PageInfo<LabelEntity> bleEntities,
-//			PageInfo<DualModeBO> dualEntities) {
-//		// 安全检查：防止 null
-//		if (bleEntities == null || bleEntities.getList() == null ||
-//				dualEntities == null || dualEntities.getList() == null) {
-//			return Collections.emptyMap();
-//		}
-//		List<LabelEntity> bleList = bleEntities.getList();
-//		List<DualModeBO> dualList = dualEntities.getList();
-//		// 构建 dualList 的 mac -> List<DualModeBO> 映射（支持一个 mac 对应多个设备）
-//		Map<String, List<DualModeBO>> dualByMac = dualList.stream()
-//				.filter(Objects::nonNull)
-//				.filter(db -> db.getMac() != null)
-//				.collect(Collectors.groupingBy(DualModeBO::getMac));
-//		// 构建匹配结果：每个 LabelEntity 与所有 mac 相同的 DualModeBO 配对
-//		Map<LabelEntity, DualModeBO> result = new HashMap<>();
-//		for (LabelEntity ble : bleList) {
-//			if (ble == null || ble.getImei() == null) continue;
-//			String mac = ble.getImei();
-//			List<DualModeBO> matches = dualByMac.get(mac);
-//			if (matches != null && !matches.isEmpty()) {
-//				// 一个 ble 可能匹配多个 dual（一对多）
-//				for (DualModeBO dual : matches) {
-//					result.put(ble, dual);
-//				}
-//			}
-//		}
-//		return result;
-//	}
-
-
-
-	public static Map<LabelEntity, DualModeBO> findMatchingPairs(
-			PageInfo<LabelEntity> bleEntities,
-			PageInfo<DualModeBO> dualEntities) {
-
-		// 安全检查：防止 null
-		if (bleEntities == null || bleEntities.getList() == null ||
-				dualEntities == null || dualEntities.getList() == null) {
-			return Collections.emptyMap();
+//            if (screenInfo[1].equals(originalSize122)) {
+//                dto.setScreenType(bleSize122);
+//            }
+//            if (screenInfo[1].equals(originalSize42)) {
+//                dto.setScreenType(bleSize42);
+//            }
+			dto.setStatus("online");
+			//上报时间相距现在时间差 大于15分钟则为离线 小于等于15分钟为在线
+           /*LocalDateTime reportTime = dto.getReportTime();
+            long duration = Duration.between(reportTime, LocalDateTime.now()).toSeconds();
+            if (duration > REPORT_GAP) {
+                dto.setStatus("offline");
+            }
+            if (duration <= REPORT_GAP) {
+                dto.setStatus("online");
+            }*/
 		}
+		return PageResponseDto.<LabelDto>builder()
+				.total(pageInfo.getTotal()).list(pageInfo.getList()).current(criteria.getPageNum()).build();
 
-		List<LabelEntity> bleList = bleEntities.getList();
-		List<DualModeBO> dualList = dualEntities.getList();
-
-		// 构建 dualList 的 mac -> List<DualModeBO> 映射（支持一个 mac 对应多个设备）
-		Map<String, List<DualModeBO>> dualByMac = dualList.stream()
-				.filter(Objects::nonNull)
-				.filter(db -> db.getMac() != null)
-				.collect(Collectors.groupingBy(DualModeBO::getMac));
-
-		// ✅ 关键修改：使用 LinkedHashMap 保持插入顺序
-		Map<LabelEntity, DualModeBO> result = new LinkedHashMap<>(); // ← 改这里！
-
-		for (LabelEntity ble : bleList) {
-			if (ble == null || ble.getImei() == null) continue;
-			String mac = ble.getImei();
-			List<DualModeBO> matches = dualByMac.get(mac);
-			if (matches != null && !matches.isEmpty()) {
-				// 一个 ble 可能匹配多个 dual（一对多）
-				for (DualModeBO dual : matches) {
-					result.put(ble, dual); // 按遍历顺序插入，顺序可预测
-				}
-			}
-		}
-
-		return result; // 现在返回的是 LinkedHashMap，顺序稳定！
 	}
 
 
@@ -569,69 +440,68 @@ public class CardApplication {
 	}
 
 	@Transactional(rollbackFor = Exception.class)
-	public int bindLabelToCard(DeviceBindCriteria criteria) {
-		String type = criteria.getType();
-		if ("BLE".equals(type)) {
-			Integer labelId = criteria.getId();
-			LabelEntity label = labelMapper.selectById(labelId);
-			CardEntity card = new CardEntity();
-			card.setId("h" + sequence.nextId());
-			card.setBattery(label.getBattery());
-			card.setMac(label.getImei());
-			card.setName(label.getImei());
-			String[] screenInfo = label.getScreenType().split("_");
-			String sizeInfo = screenInfo[1];
-			int size = Integer.parseInt(sizeInfo);
-			card.setScreenType("BLE_" + size);
-			card.setFwType(screenInfo[0]);
-			String version = String.valueOf(Integer.parseInt(label.getVersion().replaceAll("[^0-9]", "")));
-			card.setVersion(version);
-			card.setStatus("online");
-			card.setCreateTime(LocalDateTime.now());
-			//绑定的时候先找到label对应的ap 把设备绑到ap对应的用户上 找不到绑定到当前登录用户上
-			ApEntity ap = apMapper.selectByImei(label.getApMac());
-			if (ap != null && ap.getUserId() != null) {
-				card.setUserId(ap.getUserId());
-			}
-			if (ap == null || ap.getUserId() == null) {
-				card.setUserId(RequestHeaderContextHolder.getUserId());
-			}
-			return cardMapper.insert(card);
-		} else  {
-			Integer labelId = criteria.getId();
-			LabelEntity label = labelMapper.selectById(labelId);
-			CardEntity card = new CardEntity();
-			card.setId("h" + sequence.nextId());
-			card.setBattery(label.getBattery());
-			card.setMac(label.getImei());
-			card.setName(label.getImei());
-			String[] screenInfo = label.getScreenType().split("_");
-			String sizeInfo = screenInfo[1];
-			int size = Integer.parseInt(sizeInfo);
-			card.setScreenType("BLE_" + size);
-			card.setFwType(screenInfo[0]);
-			String version = String.valueOf(Integer.parseInt(label.getVersion().replaceAll("[^0-9]", "")));
-			card.setVersion(version);
-			card.setStatus("online");
-			card.setCreateTime(LocalDateTime.now());
-			//绑定的时候先找到label对应的ap 把设备绑到ap对应的用户上 找不到绑定到当前登录用户上
-			ApEntity ap = apMapper.selectByImei(label.getApMac());
-			if (ap != null && ap.getUserId() != null) {
-				card.setUserId(ap.getUserId());
-			}
-			if (ap == null || ap.getUserId() == null) {
-				card.setUserId(RequestHeaderContextHolder.getUserId());
-			}
-			return cardMapper.insert(card);
+	public int bindLabelToCard(Integer id) {
+		LabelEntity label = labelMapper.selectById(id);
+		String screenType = label.getScreenType();
+		String fwType = screenType.split("_")[0];
+		if ("CG".equals(fwType)) {
+			insertIntoDoorplate(label);
+			insertIntoCard(label);
+			return 1;
+		} else {
+			return insertIntoCard(label);
 		}
 	}
 
-//	public CardBindAo bindLabelToCards(String labelIds) {
-//		List<String> ids = Arrays.asList(labelIds.split(","));
-//		int total, success;
-//		total = ids.size();
-//		success = (int) ids.stream().filter(o -> cardApplication.bindLabelToCard(Integer.valueOf(o)) > 0).count();
-//		return CardBindAo.builder().total(total).success(success).build();
-//	}
+	public int insertIntoCard(LabelEntity label) {
+		CardEntity card = new CardEntity();
+		card.setId("h" + sequence.nextId());
+		card.setBattery(label.getBattery());
+		card.setMac(label.getImei());
+		card.setName(label.getImei());
+		String[] screenInfo = label.getScreenType().split("_");
+		String sizeInfo = screenInfo[1];
+		int size = Integer.parseInt(sizeInfo);
+		card.setScreenType("BLE_" + size);
+		card.setFwType(screenInfo[0]);
+		String version = String.valueOf(Integer.parseInt(label.getVersion().replaceAll("[^0-9]", "")));
+		card.setVersion(version);
+		card.setStatus("online");
+		card.setCreateTime(LocalDateTime.now());
+		//绑定的时候先找到label对应的ap 把设备绑到ap对应的用户上 找不到绑定到当前登录用户上
+		ApEntity ap = apMapper.selectByImei(label.getApMac());
+		if (ap != null && ap.getUserId() != null) {
+			card.setUserId(ap.getUserId());
+		}
+		if (ap == null || ap.getUserId() == null) {
+			card.setUserId(RequestHeaderContextHolder.getUserId());
+		}
+		return cardMapper.insert(card);
+	}
+
+	public int insertIntoDoorplate(LabelEntity label) {
+		DoorplateEntity entity = new DoorplateEntity();
+		entity.setMac(label.getImei());
+		entity.setUserId(RequestHeaderContextHolder.getUserId());
+		entity.setCreateBy(RequestHeaderContextHolder.getUserName());
+		entity.setCreateTime(LocalDateTime.now());
+		entity.setBattery(Integer.valueOf(label.getBattery()));
+		entity.setCreateTime(LocalDateTime.now());
+		entity.setName(label.getImei());
+		String version = String.valueOf(Integer.parseInt(label.getVersion().replaceAll("[^0-9]", "")));
+		entity.setVersion(version);
+
+
+		return doorplateMapper.insert(entity);
+
+	}
+
+	public CardBindAo bindLabelToCards(String labelIds) {
+		List<String> ids = Arrays.asList(labelIds.split(","));
+		int total, success;
+		total = ids.size();
+		success = (int) ids.stream().filter(o -> cardApplication.bindLabelToCard(Integer.valueOf(o)) > 0).count();
+		return CardBindAo.builder().total(total).success(success).build();
+	}
 
 }

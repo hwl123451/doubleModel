@@ -79,4 +79,8 @@ public interface WifiAndBluetoothDeviceMapper {
 
     @Select("select exists(select id from `wifi_and_bluetooth_device` where mac=#{mac}) ")
     Boolean exists(String mac);
+
+    @ResultMap("wifiAndBluetoothDeviceMap")
+    @Select("select * from `wifi_and_bluetooth_device` where id = #{wifiId}")
+    WifiAndBluetoothDeviceEntity selectById(Integer wifiId);
 }

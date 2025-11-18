@@ -34,7 +34,7 @@ public class CardWithDualModeDto {
 	private String battery;
 
 	@ApiModelProperty(value = "设备在线状态 online-在线 offline-离线", example = "online")
-	private String bleStatus;
+	private String status;
 
 	@ApiModelProperty(value = "双模设备在线状态 online-在线 offline-离线", example = "online")
 	private String wifiStatus;

@@ -45,7 +45,7 @@ public interface LabelMapper {
             " select id, battery, mac, " +
             "epd_size as screenType, rssi, report_time as reportTime from wifi_and_bluetooth_device wb " +
             "<where>" +
-            " not exists (select * from card where wb.mac = card.mac) and TIMESTAMPDIFF(SECOND,report_time,now())<![CDATA[<=]]>3000" +
+            " not exists (select * from card where wb.mac = card.mac) and TIMESTAMPDIFF(SECOND,report_time,now())<![CDATA[<=]]>300" +
             "<if test=\"screenType != null and screenType != ''\">" +
             " and epd_size like concat('%', #{screenType,jdbcType=VARCHAR}, '%') " +
             "</if>" +

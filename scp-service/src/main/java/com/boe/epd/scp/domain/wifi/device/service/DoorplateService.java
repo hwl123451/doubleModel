@@ -16,17 +16,11 @@ import com.boe.epd.scp.infrastructure.util.TemplateUtils;
 import com.boe.epd.scp.interfaces.rest.common.ResultCode;
 import com.boe.epd.scp.repository.bo.doorplate.DoorplateflushInfoBo;
 import com.boe.epd.scp.repository.bo.template.TemplateTypeBo;
-import com.boe.epd.scp.repository.entity.DoorplateEntity;
-import com.boe.epd.scp.repository.entity.DoorplateFlushDoorplatesEntity;
-import com.boe.epd.scp.repository.entity.DoorplateFlushEntity;
-import com.boe.epd.scp.repository.entity.TemplateEntity;
+import com.boe.epd.scp.repository.entity.*;
 import com.boe.epd.scp.repository.enums.WifiDeviceEpdSizeEnum;
 import com.boe.epd.scp.repository.enums.WifiDeviceFlushStatusEnum;
 import com.boe.epd.scp.repository.enums.WifiDeviceStatusEnum;
-import com.boe.epd.scp.repository.mapper.DoorplateFlushMapper;
-import com.boe.epd.scp.repository.mapper.DoorplateMapper;
-import com.boe.epd.scp.repository.mapper.DoorplateflushDoorplatesMapper;
-import com.boe.epd.scp.repository.mapper.TemplateMapper;
+import com.boe.epd.scp.repository.mapper.*;
 import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -68,6 +62,9 @@ public class DoorplateService implements DoorplateHook {
     @Autowired
     private TemplateMapper templateMapper;
 
+    @Autowired
+    private WifiAndBluetoothDeviceMapper wifiAndBluetoothDeviceMapper;
+
     /**
      * 在线： report >= 当前时间-10min
      * 离线： report < 当前时间-10min
@@ -98,8 +95,14 @@ public class DoorplateService implements DoorplateHook {
         if (count > 0) {
             throw new BusinessException(ResultCode.DOORPLATE_ADD_ERROR_ID_ALREADY_EXIST);
         }
-
         DoorplateEntity entity = DoorplateEntity.builder().name(criteria.getName()).mac(criteria.getMac()).build();
+        WifiAndBluetoothDeviceEntity wifiAndBluetoothDeviceEntity = wifiAndBluetoothDeviceMapper.getByMac(criteria.getMac());
+        if (wifiAndBluetoothDeviceEntity != null) {
+            entity.setBattery(Integer.valueOf(wifiAndBluetoothDeviceEntity.getBattery()));
+            entity.setRssi(wifiAndBluetoothDeviceEntity.getRssi());
+            entity.setReportTime(wifiAndBluetoothDeviceEntity.getReportTime());
+        }
+
         BaseEntitiyTemplate.addCreateParam(entity);
         doorplateMapper.insert(entity);
         return entity.getId();

@@ -18,6 +18,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /**
  * @author JessieLzx
  * @since  2022/1/24
@@ -57,17 +59,17 @@ public class CardController {
     }
 
     //TODO 兼容蓝牙和WIFI设备
+//    @PostMapping("/all1")
+//    @ApiOperation("全部设备列表")
+//    @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN, SysRoleEnum.PLATFORM_ADMIN, SysRoleEnum.ROOT})
+//    @AuthorizationCheck
+//    public ResultBody<PageResponseDto<CardDto>> pageAll(@RequestBody CardPageCriteria criteria) {
+//        PageResponseDto<CardDto> page = cardApplication.pageAll(criteria);
+//        return ResultBody.ok().data(page);
+//    }
+
+
     @PostMapping("/all")
-    @ApiOperation("全部设备列表")
-    @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN, SysRoleEnum.PLATFORM_ADMIN, SysRoleEnum.ROOT})
-    @AuthorizationCheck
-    public ResultBody<PageResponseDto<CardDto>> pageAll(@RequestBody CardPageCriteria criteria) {
-        PageResponseDto<CardDto> page = cardApplication.pageAll(criteria);
-        return ResultBody.ok().data(page);
-    }
-
-
-    @PostMapping("/all1")
     @ApiOperation("全部设备列表")
     @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN, SysRoleEnum.PLATFORM_ADMIN, SysRoleEnum.ROOT})
     @AuthorizationCheck
@@ -89,22 +91,22 @@ public class CardController {
     @ApiOperation("新设备列表")
     @AuthorizationCheck
     @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN, SysRoleEnum.PLATFORM_ADMIN, SysRoleEnum.ROOT})
-    public ResultBody<PageResponseDto<NewDeviceDto>> pageNew(@RequestBody CardPageCriteria criteria) {
-        PageResponseDto<NewDeviceDto> page = cardApplication.pageNew(criteria);
+    public ResultBody<PageResponseDto<LabelDto>> pageNew(@RequestBody CardPageCriteria criteria) {
+        PageResponseDto<LabelDto> page = cardApplication.pageNew(criteria);
         return ResultBody.ok().data(page);
     }
 
     @PostMapping("/bind/{id}")
     @ApiOperation("新设备绑定")
     @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN, SysRoleEnum.PLATFORM_ADMIN, SysRoleEnum.ROOT})
-    public ResultBody<Integer> bindLabelToCard(@RequestBody DeviceBindCriteria criteria) {
-        return ResultBody.ok().data(cardApplication.bindLabelToCard(criteria));
+    public ResultBody<Integer> bindLabelToCard(@PathVariable Integer id) {
+        return ResultBody.ok().data(cardApplication.bindLabelToCard(id));
     }
 
-//    @PostMapping("/binding/{ids}")
-//    @ApiOperation("新设备一键绑定")
-//    @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN, SysRoleEnum.PLATFORM_ADMIN, SysRoleEnum.ROOT})
-//    public ResultBody<CardBindAo> bindLabelToCards(@PathVariable String ids) {
-//        return ResultBody.ok().data(cardApplication.bindLabelToCards(ids));
-//    }
+    @PostMapping("/binding")
+    @ApiOperation("新设备一键绑定")
+    @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN, SysRoleEnum.PLATFORM_ADMIN, SysRoleEnum.ROOT})
+    public ResultBody<CardBindAo> bindLabelToCards(@PathVariable String ids) {
+        return ResultBody.ok().data(cardApplication.bindLabelToCards(ids));
+    }
 }

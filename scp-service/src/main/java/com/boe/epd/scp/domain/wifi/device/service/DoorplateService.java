@@ -194,6 +194,7 @@ public class DoorplateService implements DoorplateHook {
     public int updateDoorplateFlush(DoorplateFlush doorplateFlush) {
         DoorplateFlushEntity entity = DoorplateFlushEntity.builder().build();
         BeanUtils.copyProperties(doorplateFlush, entity);
+        System.out.println(entity);
         doorplateFlushMapper.update(entity);
         return entity.getId();
     }

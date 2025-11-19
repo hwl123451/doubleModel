@@ -23,7 +23,7 @@ public class DoorplateFlushBo {
     private String previewPath;
 
     /** 设备尺寸 0:9.7寸 1:12.2寸 2: 7.4寸*/
-    private Integer epdsize;
+    private String epdsize;
 
     /**wifi门牌总数量*/
     private Integer cards;

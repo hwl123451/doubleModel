@@ -14,5 +14,5 @@ public class DoorplateFlush {
     private String doorplateTemplateId;
     private String previewPath;
     private Integer cards;
-    private Integer epdsize;
+    private String epdsize;
 }

@@ -43,7 +43,7 @@ public interface WifiDeviceAssembler {
     DoorplateFlush convert2DoorplateFlush(WifiDeviceFlushCriteria criteria);
 
     @Mappings({
-            @Mapping(target = "epdSizeName", expression = "java(com.boe.epd.scp.repository.enums.WifiDeviceEpdSizeEnum.getNameByCode(bo.getEpdsize()))"),
+//            @Mapping(target = "epdSizeName", expression = "java(com.boe.epd.scp.repository.enums.WifiDeviceEpdSizeEnum.getNameByCode(bo.getEpdsize()))"),
             @Mapping(target = "flushStatus",
                     expression = "java(bo.getOkCards()+ \"/\" + bo.getCards())"),
     })

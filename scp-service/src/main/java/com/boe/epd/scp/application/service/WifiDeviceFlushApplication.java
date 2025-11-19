@@ -10,6 +10,7 @@ import com.boe.epd.scp.image.engine.StandardImageGenerator;
 import com.boe.epd.scp.infrastructure.interceptor.RequestHeaderContextHolder;
 import com.boe.epd.scp.infrastructure.util.TemplateUtils;
 import com.boe.epd.scp.interfaces.rest.dto.*;
+import com.boe.epd.scp.repository.bo.conference.DoorplateBo;
 import com.boe.epd.scp.repository.bo.conference.DoorplateFlushBo;
 import com.boe.epd.scp.domain.wifi.device.beans.doorplateFlush.DoorplateFlush;
 import com.boe.epd.scp.domain.wifi.device.service.DoorplateService;
@@ -148,6 +149,20 @@ public class WifiDeviceFlushApplication {
                 LocalDateTime flushTime = flushTimeMap.get(id);
                 dto.setFlushTime(TimeUtils.localDateTime2date(flushTime));
             }
+
+            for (int i = 0; i < entities.size(); i++) {
+                DoorplateFlushBo doorplateFlushBo = entities.get(i);
+                if ("0".equals(doorplateFlushBo.getEpdsize())) {
+                    dtos.get(i).setEpdSizeName(WifiDeviceEpdSizeEnum.getNameByCode(Integer.valueOf("0")));
+                } else if ("1".equals(doorplateFlushBo.getEpdsize())) {
+                    dtos.get(i).setEpdSizeName(WifiDeviceEpdSizeEnum.getNameByCode(Integer.valueOf("1")));
+                } else if ("2".equals(doorplateFlushBo.getEpdsize())) {
+                    dtos.get(i).setEpdSizeName(WifiDeviceEpdSizeEnum.getNameByCode(Integer.valueOf("2")));
+                } else {
+                    TemplateTypeBo templateTypeBo = templateTypeMapper.selectByCardType(doorplateFlushBo.getEpdsize());
+                    dtos.get(i).setEpdSizeName(templateTypeBo.getSizeName());
+                }
+            }
         }
 
         return PageResponseDto.<WifiDeviceFlushDto>builder()
@@ -238,8 +253,8 @@ public class WifiDeviceFlushApplication {
         String doorplateTemplateId = doorplateFlush.getDoorplateTemplateId();
         TemplateEntity templateEntity = templateMapper.selectById(doorplateTemplateId);
         doorplateFlush.setPreviewPath(templateEntity.getBlocks());
-        String screenResolutions = templateEntity.getWidth()+"x"+templateEntity.getHeight();
-        doorplateFlush.setEpdsize(WifiDeviceEpdSizeEnum.getCodeByScreenResolutions(screenResolutions));
+        TemplateTypeBo templateTypeBo = templateTypeMapper.selectByCardType(doorplateFlush.getEpdsize());
+        doorplateFlush.setEpdsize(templateTypeBo.getSizeName());
     }
 
     public boolean isExceed(){

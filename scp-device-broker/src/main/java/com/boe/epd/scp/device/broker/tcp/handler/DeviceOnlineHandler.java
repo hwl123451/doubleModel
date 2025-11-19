@@ -102,17 +102,14 @@ public class DeviceOnlineHandler extends SignageNettyHandler {
                 .wifiName(messageWifiNameDb)
                 .fwType(onlineMessage.getFw_type())
                 .build();
-        Integer epd_size=0;
-        if(onlineMessage.getEpdsize().equals(WifiDeviceEpdSizeEnum.CG_7_4.getScreenType())){
-            epd_size=3;
-        }
+
         DoorplateEntity entity=DoorplateEntity.builder()
                 .mac(mac)
                 .version(onlineMessage.getFw_version())
                 .rssi(String.valueOf(onlineMessage.getRssi()))
                 .battery(onlineMessage.getBattery())
                 .temperature(onlineMessage.getTemperature())
-                .epdsize( epd_size)
+                .epdsize(onlineMessage.getEpdsize())
                 .build();
         if(count>0){
             doorplateMapper.updateDeviceInfoByMac(entity);

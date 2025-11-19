@@ -48,9 +48,17 @@ public interface DoorplateMapper {
      * @param entity
      * @return
      */
-    @Update("update doorplate set `version` = #{version}, report_time = now(), rssi = #{rssi}," +
-            " battery = #{battery}, temperature = #{temperature}, epdsize = #{epdsize} " +
-            " where mac = #{mac}")
+    @Update("<script>" +
+            "update doorplate " +
+            "set " +
+            "  <if test='version != null'>`version` = #{version},</if>" +
+            "  report_time = now()" +
+            "  <if test='rssi != null'>, rssi = #{rssi}</if>" +
+            "  <if test='battery != null'>, battery = #{battery}</if>" +
+            "  <if test='temperature != null'>, temperature = #{temperature}</if>" +
+            "  <if test='epdsize != null'>, epdsize = #{epdsize}</if> " +
+            "where mac = #{mac}" +
+            "</script>")
     int updateDeviceInfoByMac(DoorplateEntity entity);
 
     @Results(id = "DoorplateResultMap", value = {

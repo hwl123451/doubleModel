@@ -17,27 +17,51 @@ import java.util.List;
 @Mapper
 public interface LabelMapper {
 
-    @Select("<script>" +
-            " select id, imei, ap_mac as apMac, battery, " +
-            "screen_type as screenType, v as version, cur_rssi as rssi, report_time as reportTime from label " +
-            "<where>" +
-            " not exists (select * from card where label.imei = card.mac) and TIMESTAMPDIFF(SECOND,report_time,now())<![CDATA[<=]]>900" +
-            " <if test=\"apMacs != null\">" +
-            "   and ap_mac in " +
-            "   <foreach item='item' index='index' collection='apMacs' open='(' separator=', ' close=')'>" +
-            "     #{item}" +
-            "   </foreach> " +
-            " </if>" +
-            "<if test=\"screenType != null and screenType != ''\">" +
-            " and screen_type like concat('%', #{screenType,jdbcType=VARCHAR}, '%') " +
-            "</if>" +
-            "<if test=\"imei != null and imei != ''\">" +
-            " and imei like concat('%', #{imei,jdbcType=VARCHAR}, '%') " +
-            "</if>" +
-            "</where>" +
-            " group by imei order by report_time desc " +
-            "</script>"
-    )
+//    @Select("<script>" +
+//            " select id, imei, ap_mac as apMac, battery, " +
+//            "screen_type as screenType, v as version, cur_rssi as rssi, report_time as reportTime from label " +
+//            "<where>" +
+//            " not exists (select * from card where label.imei = card.mac) and TIMESTAMPDIFF(SECOND,report_time,now())<![CDATA[<=]]>900" +
+//            " <if test=\"apMacs != null\">" +
+//            "   and ap_mac in " +
+//            "   <foreach item='item' index='index' collection='apMacs' open='(' separator=', ' close=')'>" +
+//            "     #{item}" +
+//            "   </foreach> " +
+//            " </if>" +
+//            "<if test=\"screenType != null and screenType != ''\">" +
+//            " and screen_type like concat('%', #{screenType,jdbcType=VARCHAR}, '%') " +
+//            "</if>" +
+//            "<if test=\"imei != null and imei != ''\">" +
+//            " and imei like concat('%', #{imei,jdbcType=VARCHAR}, '%') " +
+//            "</if>" +
+//            "</where>" +
+//            " group by imei order by report_time desc " +
+//            "</script>"
+//    )
+@Select("<script>" +
+        " SELECT l.id, l.imei, l.ap_mac AS apMac, l.battery, " +
+        "        l.screen_type AS screenType, l.v AS version, l.cur_rssi AS rssi, l.report_time AS reportTime " +
+        " FROM  label l " +
+        " JOIN ( SELECT imei, MAX(report_time) AS max_time " +
+        "        FROM label " +
+        "        WHERE TIMESTAMPDIFF(SECOND, report_time, NOW()) <![CDATA[<=]]> 900 " +
+        "        GROUP BY imei ) latest " +
+        "      ON l.imei = latest.imei AND l.report_time = latest.max_time " +
+        " WHERE NOT EXISTS (SELECT 1 FROM card c WHERE c.mac = l.imei) " +
+        " <if test='apMacs != null and apMacs.size() > 0'>" +
+        "   AND l.ap_mac IN " +
+        "   <foreach item='item' collection='apMacs' open='(' separator=',' close=')'>" +
+        "     #{item}" +
+        "   </foreach>" +
+        " </if>" +
+        " <if test='screenType != null and screenType != \"\"'>" +
+        "   AND l.screen_type LIKE CONCAT('%', #{screenType}, '%') " +
+        " </if>" +
+        " <if test='imei != null and imei != \"\"'>" +
+        "   AND l.imei LIKE CONCAT('%', #{imei}, '%') " +
+        " </if>" +
+        " ORDER BY l.report_time DESC " +
+        "</script>")
     List<LabelEntity> list(LabelQo qo);
 
 

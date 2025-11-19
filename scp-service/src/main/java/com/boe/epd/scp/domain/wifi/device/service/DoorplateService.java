@@ -311,7 +311,7 @@ public class DoorplateService implements DoorplateHook {
                         WifiDeviceFlushStatusEnum.FLUSHING.getCode());
 
                 //下发刷新任务
-                // String doorplatePath = picturePathUtils.getDoorplatePathManual(mac, doorplateFlushId);
+               // String doorplatePath = picturePathUtils.getDoorplatePathManual(mac, doorplateFlushId);
                 List<TemplateTypeBo> templateTypeBoList = templateTypeMapper.list();
 
 
@@ -332,7 +332,7 @@ public class DoorplateService implements DoorplateHook {
 
                 String rid="1";
 
-
+                //OrderEntity orderEntity = new OrderEntity(String.valueOf(doorplateFlushEntity.getId()),criteria.getSide(),rid,binName);
                 OrderEntity orderEntity = new OrderEntity(String.valueOf(doorplateFlushEntity.getId()),"ab",rid,binName);
                 distributionTask.sendMessage2DeviceWIFIWeb(orderEntity,cardBo);
 

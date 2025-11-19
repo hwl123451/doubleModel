@@ -410,6 +410,7 @@ public class MeetingService {
                         .orElse(null);
 
                 cardBo.setPackLen(templateTypeBo == null ? 0 : templateTypeBo.getPackLen());
+                templateTypeBo.setCompressVer(0);
 
                 String screenType = cardSync.getScreenType();
                 Integer templateSize = screenType.contains("_") ?

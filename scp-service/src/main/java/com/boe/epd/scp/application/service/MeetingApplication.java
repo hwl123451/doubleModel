@@ -213,6 +213,8 @@ public class MeetingApplication {
             syncList.add(sync);
         }
         String sendType = "AP";
+        if(!criteria.getSendType().equals("AP"))
+            sendType="WIFI";
 
         meetingService.cardsAsyncByAp(syncList,sendType);
         return syncList.size();

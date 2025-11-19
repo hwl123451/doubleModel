@@ -40,6 +40,10 @@ public enum WifiDeviceEpdSizeEnum {
         return screenType;
     }
 
+    public Integer getCode(){
+        return code;
+    }
+
     public static String getNameByCode(Integer code){
 
         if(code == null)

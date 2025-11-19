@@ -113,7 +113,7 @@ public class ImageUtils {
         Integer compressVer = templateTypeBo.getCompressVer();
         CompressType compressType = CompressType.getInstance(compressVer);
         String cardType = templateTypeBo.getCardType();
-        byte[] imageBytes;
+        byte[] imageBytes = new byte[0];
         switch (colorType) {
             case COLOR_E6:
                 imageBytes = getImageBytesE6(bufferedImage, mode);
@@ -129,6 +129,10 @@ public class ImageUtils {
                 imageBytes = getImageBytesE5(bufferedImage, mode);
                 break;
             case COLOR_BWR:
+                if("CG_74".equals(cardType)){
+                    imageBytes = getImageBytes(bufferedImage, 2);
+                }
+                break;
             default:
                 imageBytes = getImageBytes(bufferedImage, mode);
                 break;

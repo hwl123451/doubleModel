@@ -94,7 +94,7 @@ public class DeviceHeartBeatHandler extends SignageNettyHandler {
                 .temperature(heartbeatMessage.getTemperature())
                 .build();
         Integer count = doorplateMapper.countByMac(mac);
-        if(count>=0){
+        if(count>0){
             doorplateMapper.updateDeviceInfoByMac(entity);
         }
         DeviceHeartBeatReplyMessage deviceHeartBeatReplyMessage = DeviceHeartBeatReplyMessage.builder()

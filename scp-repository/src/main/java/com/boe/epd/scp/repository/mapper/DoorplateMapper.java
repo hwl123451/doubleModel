@@ -17,8 +17,8 @@ import java.util.List;
 
 public interface DoorplateMapper {
 
-    @Insert("insert into doorplate (`name`, mac, create_time, create_by, user_id, update_time, update_user_id, battery, rssi, report_time,epd_size) " +
-            "values (#{name}, #{mac}, #{createTime}, #{createBy}, #{userId}, #{createTime}, #{userId}, #{battery}, #{rssi}, #{reportTime}, #{epdSize})")
+    @Insert("insert into doorplate (`name`, mac, create_time, create_by, user_id, update_time, update_user_id, battery, rssi, report_time,epdsize) " +
+            "values (#{name}, #{mac}, #{createTime}, #{createBy}, #{userId}, #{createTime}, #{userId}, #{battery}, #{rssi}, #{reportTime}, #{epdsize})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(DoorplateEntity entity);
 

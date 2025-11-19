@@ -44,6 +44,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * @author panhong
@@ -213,7 +215,7 @@ public class MeetingApplication {
             syncList.add(sync);
         }
         String sendType = "AP";
-        if(!criteria.getSendType().equals("AP"))
+        if(criteria.getSendType()!=null&&  !criteria.getSendType().equals("AP"))
             sendType="WIFI";
 
         meetingService.cardsAsyncByAp(syncList,sendType);
@@ -249,16 +251,28 @@ public class MeetingApplication {
 
     public void cardsSyncByAp(List<CardsSyncDto.Content> contentList) {
         List<MeetingCardSync> syncList = MeetingCardsAssembler.INSTANCE.convertSyncDtos2Syncs(contentList);
+        log.info("contentList: {}", syncList);
 
-        String type1 = syncList.get(0).getSendType();
-        if(type1==null||type1.equals("AP")){
-            type1 ="AP";
-        }else {
-            type1="WIFI";
+        // 按sendType分组：WIFI类型和AP类型分开处理
+        Map<String, List<MeetingCardSync>> groupedByType = syncList.stream()
+                .collect(Collectors.groupingBy(sync -> {
+                    String type = sync.getSendType();
+                    return (type == null || "AP".equals(type)) ? "AP" : "WIFI";
+                }));
+
+        // 分别下发WIFI设备
+        if (groupedByType.containsKey("WIFI")) {
+            List<MeetingCardSync> wifiDevices = groupedByType.get("WIFI");
+            log.info("WIFI设备数量: {}, 开始下发", wifiDevices.size());
+            meetingService.cardsAsyncByAp(wifiDevices, "WIFI");
         }
-        log.info("contentList :"+syncList);
-        log.error("type :"+type1);
-        meetingService.cardsAsyncByAp(syncList,type1);
+
+        // 分别下发AP设备
+        if (groupedByType.containsKey("AP")) {
+            List<MeetingCardSync> apDevices = groupedByType.get("AP");
+            log.info("AP设备数量: {}, 开始下发", apDevices.size());
+            meetingService.cardsAsyncByAp(apDevices, "AP");
+        }
     }
 
     private String getPreviewPath(String blocks) {

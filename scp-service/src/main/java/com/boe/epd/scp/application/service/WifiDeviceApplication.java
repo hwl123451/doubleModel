@@ -166,19 +166,21 @@ public class WifiDeviceApplication {
 		}
 		for (int i = 0; i < entities.size(); i++) {
 			DoorplateBo doorplateBo = entities.get(i);
-			if ("0".equals(doorplateBo.getEpdsize())) {
-				dtos.get(i).setEpdSizeName(WifiDeviceEpdSizeEnum.getNameByCode(Integer.valueOf("0")));
-				dtos.get(i).setScreenResolutions(WifiDeviceEpdSizeEnum.getScreenResolutionsByCode(Integer.valueOf("0")));
-			} else if ("1".equals(doorplateBo.getEpdsize())) {
-				dtos.get(i).setEpdSizeName(WifiDeviceEpdSizeEnum.getNameByCode(Integer.valueOf("1")));
-				dtos.get(i).setScreenResolutions(WifiDeviceEpdSizeEnum.getScreenResolutionsByCode(Integer.valueOf("1")));
-			} else if ("2".equals(doorplateBo.getEpdsize())) {
-				dtos.get(i).setEpdSizeName(WifiDeviceEpdSizeEnum.getNameByCode(Integer.valueOf("2")));
-				dtos.get(i).setScreenResolutions(WifiDeviceEpdSizeEnum.getScreenResolutionsByCode(Integer.valueOf("2")));
-			} else {
-				TemplateTypeBo templateTypeBo = templateTypeMapper.selectByCardType(doorplateBo.getEpdsize());
-				dtos.get(i).setEpdSizeName(templateTypeBo.getSizeName());
-				dtos.get(i).setScreenResolutions(templateTypeBo.getWidth() + "x" + templateTypeBo.getHeight());
+			if (doorplateBo.getEpdsize() != null) {
+				if ("0".equals(doorplateBo.getEpdsize())) {
+					dtos.get(i).setEpdSizeName(WifiDeviceEpdSizeEnum.getNameByCode(Integer.valueOf("0")));
+					dtos.get(i).setScreenResolutions(WifiDeviceEpdSizeEnum.getScreenResolutionsByCode(Integer.valueOf("0")));
+				} else if ("1".equals(doorplateBo.getEpdsize())) {
+					dtos.get(i).setEpdSizeName(WifiDeviceEpdSizeEnum.getNameByCode(Integer.valueOf("1")));
+					dtos.get(i).setScreenResolutions(WifiDeviceEpdSizeEnum.getScreenResolutionsByCode(Integer.valueOf("1")));
+				} else if ("2".equals(doorplateBo.getEpdsize())) {
+					dtos.get(i).setEpdSizeName(WifiDeviceEpdSizeEnum.getNameByCode(Integer.valueOf("2")));
+					dtos.get(i).setScreenResolutions(WifiDeviceEpdSizeEnum.getScreenResolutionsByCode(Integer.valueOf("2")));
+				} else {
+					TemplateTypeBo templateTypeBo = templateTypeMapper.selectByCardType(doorplateBo.getEpdsize());
+					dtos.get(i).setEpdSizeName(templateTypeBo.getSizeName());
+					dtos.get(i).setScreenResolutions(templateTypeBo.getWidth() + "x" + templateTypeBo.getHeight());
+				}
 			}
 		}
 

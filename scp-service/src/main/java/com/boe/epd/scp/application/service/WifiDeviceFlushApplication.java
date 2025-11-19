@@ -83,6 +83,8 @@ public class WifiDeviceFlushApplication {
         DoorplateFlush doorplateFlush = WifiDeviceAssembler.INSTANCE.convert2DoorplateFlush(criteria);
         doorplateFlush.setId(null);
 
+
+
         //根据wifi模板id取模板预览图,设备尺寸
         setDoorplateTemplateParams(doorplateFlush);
 
@@ -253,6 +255,10 @@ public class WifiDeviceFlushApplication {
         String doorplateTemplateId = doorplateFlush.getDoorplateTemplateId();
         TemplateEntity templateEntity = templateMapper.selectById(doorplateTemplateId);
         doorplateFlush.setPreviewPath(templateEntity.getBlocks());
+
+
+        System.out.println(doorplateFlush.getEpdsize());
+
         TemplateTypeBo templateTypeBo = templateTypeMapper.selectByCardType(doorplateFlush.getEpdsize());
         doorplateFlush.setEpdsize(templateTypeBo.getSizeName());
     }

@@ -329,4 +329,7 @@ public interface CardMapper {
 
     @Delete("delete from location_cards where card_id = #{cardId}")
     int deleteCardLocationByCardId(String cardId);
+
+    @Select("SELECT mac FROM card WHERE id = #{id}")
+    String selectMacById(String id);
 }

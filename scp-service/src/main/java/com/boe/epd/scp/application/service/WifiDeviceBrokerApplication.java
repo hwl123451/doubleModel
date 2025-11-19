@@ -84,17 +84,18 @@ public class WifiDeviceBrokerApplication {
         }
         String url = networkSuccessDir;
         switch (criteria.getEpdsize()) {
-            case 0:
+            case "0":
                 url += "network-success-97.bin";
                 break;
-            case 1:
+            case "1":
                 url += "network-success-122.bin";
                 break;
-            case 2:
+            case "2":
                 url += "network-success-74.bin";
                 break;
             default:
-                log.error("Not support wifi device[{}] size : {}", criteria.getMac(), criteria.getEpdsize());
+//                log.error("Not support wifi device[{}] size : {}", criteria.getMac(), criteria.getEpdsize());
+                url += "network-success-" + criteria.getEpdsize() + ".bin";
                 return;
         }
         Map<String, String> headers = new HashMap<>(2);

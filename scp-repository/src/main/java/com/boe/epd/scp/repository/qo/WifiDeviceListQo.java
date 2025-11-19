@@ -20,7 +20,7 @@ public class WifiDeviceListQo {
 
     private String mac;
 
-    private Integer epdsize;
+    private List<String> epdsize;
 
     private Integer devStatus;
 

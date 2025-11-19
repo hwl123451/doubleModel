@@ -47,9 +47,10 @@ public class WifiDeviceController {
     }
 
     @AuthorizationCheck
-    @GetMapping
+    @PostMapping("/all")
     @ApiOperation("设备列表")
-    public ResultBody<PageResponseDto<WifiDeviceDto>> page(WifiDeviceListCriteria criteria) {
+    public ResultBody<PageResponseDto<WifiDeviceDto>> page(@RequestBody WifiDeviceListCriteria criteria) {
+        System.out.println(criteria);
         PageResponseDto<WifiDeviceDto> pageResponseDto = wifiDeviceApplication.page(criteria);
         return pageResponseDto != null && CollectionUtils.isNotEmpty(pageResponseDto.getList())
                 ? ResultBody.ok().data(pageResponseDto) : ResultBody.ok();

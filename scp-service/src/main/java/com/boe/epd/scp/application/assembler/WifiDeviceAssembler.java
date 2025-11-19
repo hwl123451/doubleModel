@@ -25,11 +25,11 @@ public interface WifiDeviceAssembler {
     WifiDeviceAssembler INSTANCE = Mappers.getMapper(WifiDeviceAssembler.class);
 
     @Mappings({
-        @Mapping(target = "screenResolutions",
-            expression = "java(com.boe.epd.scp.repository.enums.WifiDeviceEpdSizeEnum.getScreenResolutionsByCode(bo.getEpdsize()))"),
+//        @Mapping(target = "screenResolutions",
+//            expression = "java(com.boe.epd.scp.repository.enums.WifiDeviceEpdSizeEnum.getScreenResolutionsByCode(bo.getEpdsize()))"),
         @Mapping(target = "devStatus",
             expression = "java(com.boe.epd.scp.domain.wifi.device.service.DoorplateService.changeReportTime2Status(bo.getReportTime()))"),
-        @Mapping(target = "epdSizeName", expression = "java(com.boe.epd.scp.repository.enums.WifiDeviceEpdSizeEnum.getNameByCode(bo.getEpdsize()))"),
+//        @Mapping(target = "epdSizeName", expression = "java(com.boe.epd.scp.repository.enums.WifiDeviceEpdSizeEnum.getNameByCode(bo.getEpdsize()))"),
     })
     WifiDeviceDto convertBo2Dto(DoorplateBo bo);
 

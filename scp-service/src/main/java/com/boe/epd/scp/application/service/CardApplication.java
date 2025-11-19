@@ -99,6 +99,8 @@ public class CardApplication {
 		meetingMapper.deleteMeetingCardsByCardId(id);
 		cardMapper.deleteById(id);
 		cardMapper.deleteCardLocationByCardId(id);
+		String mac = cardMapper.selectMacById(id);
+		doorplateMapper.deleteByMac(mac);
 		return result.getCode();
 	}
 
@@ -490,7 +492,7 @@ public class CardApplication {
 		entity.setName(label.getImei());
 		String version = String.valueOf(Integer.parseInt(label.getVersion().replaceAll("[^0-9]", "")));
 		entity.setVersion(version);
-		entity.setEpdsize(3);
+		entity.setEpdsize("CG_074");
 
 
 		return doorplateMapper.insert(entity);

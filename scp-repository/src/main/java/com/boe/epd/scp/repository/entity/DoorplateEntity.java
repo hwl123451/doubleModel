@@ -27,7 +27,7 @@ public class DoorplateEntity extends BaseEntitiy{
     private String mac;
 
     /** 0:9.7寸 1:12.2寸 2: 7.4寸*/
-    private Integer epdsize;
+    private String epdsize;
 
     /**版本号*/
     private String version;

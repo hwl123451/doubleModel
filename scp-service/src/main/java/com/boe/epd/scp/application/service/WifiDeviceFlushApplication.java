@@ -16,6 +16,7 @@ import com.boe.epd.scp.domain.wifi.device.service.DoorplateService;
 import com.boe.epd.scp.infrastructure.util.TimeUtils;
 import com.boe.epd.scp.interfaces.rest.common.PageResponseDto;
 import com.boe.epd.scp.repository.bo.doorplate.DoorplateflushInfoBo;
+import com.boe.epd.scp.repository.bo.template.TemplateTypeBo;
 import com.boe.epd.scp.repository.entity.DoorplateEntity;
 import com.boe.epd.scp.repository.entity.DoorplateFlushDoorplatesEntity;
 import com.boe.epd.scp.repository.entity.DoorplateTemplateEntity;
@@ -35,7 +36,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.RequestBody;
 
+import java.lang.reflect.Array;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -47,6 +51,7 @@ import java.util.stream.Collectors;
 @Service
 @Slf4j
 public class WifiDeviceFlushApplication {
+    public static final List<String> EPD_SIZE = Arrays.asList("0", "1", "2");
 
     @Autowired
     private DoorplateService doorplateService;
@@ -65,6 +70,9 @@ public class WifiDeviceFlushApplication {
 
     @Autowired
     private DoorplateMapper doorplateMapper;
+
+    @Autowired
+    private TemplateTypeMapper templateTypeMapper;
 
     private final static int MAX_CNT=50;
 
@@ -204,11 +212,13 @@ public class WifiDeviceFlushApplication {
                 if(doorplateEntity == null){
                     return;
                 }
-
+                TemplateTypeBo templateTypeBo = templateTypeMapper.selectByCardType(doorplateEntity.getEpdsize());
                 WifiDeviceFlushDetailDeviceDto deviceDto = WifiDeviceFlushDetailDeviceDto.builder().id(doorplateId)
                         .name(doorplateEntity.getName()).mac(doorplateEntity.getMac())
                         .status(DoorplateService.changeReportTime2Status(doorplateEntity.getReportTime()))
-                        .epdSizeName(WifiDeviceEpdSizeEnum.getNameByCode(doorplateEntity.getEpdsize())).params(params)
+                        .epdSizeName(EPD_SIZE.contains(doorplateEntity.getEpdsize()) ?
+                                WifiDeviceEpdSizeEnum.getNameByCode(Integer.valueOf(doorplateEntity.getEpdsize())) :
+                                templateTypeBo.getSizeName()).params(params)
                         .build();
 
                 dto.getDevices().add(deviceDto);

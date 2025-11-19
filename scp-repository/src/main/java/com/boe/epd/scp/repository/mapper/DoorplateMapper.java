@@ -17,8 +17,8 @@ import java.util.List;
 
 public interface DoorplateMapper {
 
-    @Insert("insert into doorplate (`name`, mac, create_time, create_by, user_id, update_time, update_user_id, battery, rssi, report_time) " +
-            "values (#{name}, #{mac}, #{createTime}, #{createBy}, #{userId}, #{createTime}, #{userId}, #{battery}, #{rssi}, #{reportTime})")
+    @Insert("insert into doorplate (`name`, mac, create_time, create_by, user_id, update_time, update_user_id, battery, rssi, report_time,epd_size) " +
+            "values (#{name}, #{mac}, #{createTime}, #{createBy}, #{userId}, #{createTime}, #{userId}, #{battery}, #{rssi}, #{reportTime}, #{epdSize})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(DoorplateEntity entity);
 
@@ -109,7 +109,12 @@ public interface DoorplateMapper {
                 " from doorplate d" +
                 " where 1 = 1 "+
                 " <if test='mac != null'> and mac like concat('%',#{mac},'%') </if>" +
-                " <if test='epdsize != null'> and epdsize = #{epdsize} </if>" +
+                " <if test='epdsize != null and epdsize.size > 0'> " +
+                "and epdsize in " +
+                "   <foreach item='item' index='index' collection='epdsize' open='(' separator=', ' close=')'> +\n" +
+                "           #{item} \n" +
+                "   </foreach> " +
+                "</if>" +
                 " <if test='name != null and name != \"\"'> and `name` like concat('%',#{name},'%') </if>" +
                 " <if test='devStatus != null and devStatus == 0'> and (report_time is null or report_time &lt; date_add(now(), interval -10 minute)) </if>" +
                 " <if test='devStatus != null and devStatus == 1'> and report_time >= date_add(now(), interval -10 minute) </if>" +
@@ -129,7 +134,12 @@ public interface DoorplateMapper {
             " from doorplate d" +
             " where 1 = 1 "+
             " <if test='mac != null'> and mac=#{mac} </if>" +
-            " <if test='epdsize != null'> and epdsize = #{epdsize} </if>" +
+            " <if test='epdsize != null and epdsize.size > 0'> " +
+            "and epdsize in " +
+            "   <foreach item='item' index='index' collection='epdsize' open='(' separator=', ' close=')'> +\n" +
+            "           #{item} \n" +
+            "   </foreach> " +
+            "</if>" +
             " <if test='name != null and name != \"\"'> and `name` like concat('%',#{name},'%') </if>" +
             " <if test='devStatus != null and devStatus == 0'> and (report_time is null or report_time &lt; date_add(now(), interval -10 minute)) </if>" +
             " <if test='devStatus != null and devStatus == 1'> and report_time >= date_add(now(), interval -10 minute) </if>" +
@@ -164,4 +174,7 @@ public interface DoorplateMapper {
             "select doorplate_id from conferenceroom_doorplates where conference_room_id = #{conferenceRoomId})")
     @ResultMap("DoorplateResultMap")
     List<DoorplateEntity> selectByConferenceRoomId(Integer conferenceRoomId);
+
+    @Delete("delete from doorplate where mac = #{mac}")
+    int deleteByMac(String mac);
 }

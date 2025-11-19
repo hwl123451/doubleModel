@@ -3,6 +3,8 @@ package com.boe.epd.scp.application.criteria;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import java.util.List;
+
 /**
  * @author caoxuhao
  */
@@ -16,7 +18,7 @@ public class WifiDeviceListCriteria extends PageCriteria {
     private String mac;
 
     @ApiModelProperty(value = "设备类型 0:9.7寸 1:12.2寸 2: 7.4寸", required = false, example = "0")
-    private Integer epdsize;
+    private List<String> epdsize;
 
     @ApiModelProperty(value = "设备状态 0离线 1在线", required = false, example = "1")
     private Integer devStatus;

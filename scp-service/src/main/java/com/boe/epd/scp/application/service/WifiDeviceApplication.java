@@ -13,11 +13,16 @@ import com.boe.epd.scp.interfaces.rest.common.PageResponseDto;
 import com.boe.epd.scp.interfaces.rest.common.ResultCode;
 import com.boe.epd.scp.interfaces.rest.dto.WifiDeviceDto;
 import com.boe.epd.scp.repository.bo.conference.DoorplateBo;
+import com.boe.epd.scp.repository.bo.template.TemplateTypeBo;
 import com.boe.epd.scp.repository.enums.SysRoleEnum;
+import com.boe.epd.scp.repository.enums.WifiDeviceEpdSizeEnum;
 import com.boe.epd.scp.repository.mapper.ConferenceRoomDoorplatesMapper;
 import com.boe.epd.scp.repository.mapper.DoorplateMapper;
 import com.boe.epd.scp.repository.mapper.DoorplateflushDoorplatesMapper;
+import com.boe.epd.scp.repository.mapper.TemplateTypeMapper;
 import com.boe.epd.scp.repository.qo.WifiDeviceListQo;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.google.common.collect.Lists;
@@ -40,108 +45,146 @@ import java.util.List;
 @Slf4j
 public class WifiDeviceApplication {
 
-    @Autowired
-    private DoorplateService doorplateService;
+	@Autowired
+	private DoorplateService doorplateService;
 
-    @Autowired
-    private AuthorizationDomainService authorizationDomainService;
+	@Autowired
+	private AuthorizationDomainService authorizationDomainService;
 
-    @Autowired
-    private DoorplateHookManager doorplateHookManager;
+	@Autowired
+	private DoorplateHookManager doorplateHookManager;
 
-    @Autowired
-    private DoorplateMapper doorplateMapper;
+	@Autowired
+	private DoorplateMapper doorplateMapper;
 
-    @Autowired
-    private ConferenceRoomDoorplatesMapper conferenceRoomDoorplatesMapper;
+	@Autowired
+	private ConferenceRoomDoorplatesMapper conferenceRoomDoorplatesMapper;
 
-    @Autowired
-    private DoorplateflushDoorplatesMapper doorplateflushDoorplatesMapper;
+	@Autowired
+	private DoorplateflushDoorplatesMapper doorplateflushDoorplatesMapper;
 
-    @Transactional(rollbackFor = Exception.class)
-    public int add(WifiDeviceCriteria criteria) {
+	@Autowired
+	private TemplateTypeMapper templateTypeMapper;
 
-        //校验mac
-        String mac = criteria.getMac();
-        if (!MacUtils.isMac(mac)) {
-            throw new BusinessException(ResultCode.DOORPLATE_MAC_ILLEGAL);
-        }
+	@Transactional(rollbackFor = Exception.class)
+	public int add(WifiDeviceCriteria criteria) {
 
-        criteria.setMac(MacUtils.format(mac, false, " "));
+		//校验mac
+		String mac = criteria.getMac();
+		if (!MacUtils.isMac(mac)) {
+			throw new BusinessException(ResultCode.DOORPLATE_MAC_ILLEGAL);
+		}
 
-        //存储数据
-        int id = doorplateService.add(criteria);
-        return id;
-    }
+		criteria.setMac(MacUtils.format(mac, false, " "));
 
-    @Transactional(rollbackFor = Exception.class)
-    public void update(WifiDeviceCriteria criteria) {
-        doorplateService.update(criteria);
-    }
+		//存储数据
+		int id = doorplateService.add(criteria);
+		return id;
+	}
 
-    @Transactional(rollbackFor = Exception.class)
-    public void delete(int id) {
+	@Transactional(rollbackFor = Exception.class)
+	public void update(WifiDeviceCriteria criteria) {
+		doorplateService.update(criteria);
+	}
 
-        //如果门牌绑定了会议室，或者门牌有正在进行的任务。不能删。
-        Integer count = conferenceRoomDoorplatesMapper.countByDoorplateId(id);
-        if (count > 0) {
-            throw new BusinessException(ResultCode.DOORPLATE_DELETE_ERROR_ALREADY_BIND_ROOM);
-        }
+	@Transactional(rollbackFor = Exception.class)
+	public void delete(int id) {
 
-        count = doorplateflushDoorplatesMapper.countFlushingByDoorplateId(id);
-        if (count > 0) {
-            throw new BusinessException(ResultCode.DOORPLATE_DELETE_ERROR_ALREADY_IN_TASK);
-        }
+		//如果门牌绑定了会议室，或者门牌有正在进行的任务。不能删。
+		Integer count = conferenceRoomDoorplatesMapper.countByDoorplateId(id);
+		if (count > 0) {
+			throw new BusinessException(ResultCode.DOORPLATE_DELETE_ERROR_ALREADY_BIND_ROOM);
+		}
 
-        //调用所有门牌删除前回调
-        doorplateHookManager.getHooks().forEach(hook -> hook.beforeDeleteDoorplateCallback(id));
+		count = doorplateflushDoorplatesMapper.countFlushingByDoorplateId(id);
+		if (count > 0) {
+			throw new BusinessException(ResultCode.DOORPLATE_DELETE_ERROR_ALREADY_IN_TASK);
+		}
 
-        //删除门牌
-        doorplateMapper.delete(id);
+		//调用所有门牌删除前回调
+		doorplateHookManager.getHooks().forEach(hook -> hook.beforeDeleteDoorplateCallback(id));
 
-        //调用所有门牌删除后回调
-        doorplateHookManager.getHooks().forEach(hook -> hook.afterDeleteDoorplateCallback(id));//调用所有门牌删除前回调
-    }
+		//删除门牌
+		doorplateMapper.delete(id);
+
+		//调用所有门牌删除后回调
+		doorplateHookManager.getHooks().forEach(hook -> hook.afterDeleteDoorplateCallback(id));//调用所有门牌删除前回调
+	}
 
 
-    public PageResponseDto<WifiDeviceDto> page(WifiDeviceListCriteria criteria) {
-        Integer roleId= RequestHeaderContextHolder.getRoleId();
-        List<String> userIds = authorizationDomainService.getAuthorization();
-        if (userIds != null && userIds.size() == 0) {
-            //没有权限
-            return PageResponseDto.<WifiDeviceDto>builder()
-                    .total(0L).list(Lists.newArrayListWithCapacity(0)).current(0).build();
-        }
-        //user name filter
-        if (StringUtils.isNotEmpty(criteria.getUserName())) {
-            userIds = authorizationDomainService.getAuthUserIdsByUsername(criteria.getUserName());
-            if (CollectionUtils.isEmpty(userIds)) {
-                return PageResponseDto.<WifiDeviceDto>builder()
-                        .total(0L).list(Lists.newArrayListWithCapacity(0)).current(0).build();
-            }
-        }
-        WifiDeviceListQo qo = new WifiDeviceListQo();
-        BeanUtils.copyProperties(criteria, qo);
-        qo.setUserIds(userIds);
-        PageInfo<DoorplateBo> pageInfo;
-        if(criteria.getMac()!=null&&criteria.getMac().length()==17&&roleId==SysRoleEnum.PLATFORM_ADMIN){
-            qo.setUserIds(Collections.emptyList());
-            pageInfo = PageHelper.startPage(criteria.getPageNum(), criteria.getPageSize(), true).
-                    doSelectPageInfo(() -> doorplateMapper.selectListPlatform(qo));
-        }else {
-            pageInfo = PageHelper.startPage(criteria.getPageNum(), criteria.getPageSize(), true).
-                    doSelectPageInfo(() -> doorplateMapper.selectList(qo));
-        }
+	public PageResponseDto<WifiDeviceDto> page(WifiDeviceListCriteria criteria) {
+		Integer roleId = RequestHeaderContextHolder.getRoleId();
+		List<String> userIds = authorizationDomainService.getAuthorization();
+		if (userIds != null && userIds.size() == 0) {
+			//没有权限
+			return PageResponseDto.<WifiDeviceDto>builder()
+					.total(0L).list(Lists.newArrayListWithCapacity(0)).current(0).build();
+		}
+		//user name filter
+		if (StringUtils.isNotEmpty(criteria.getUserName())) {
+			userIds = authorizationDomainService.getAuthUserIdsByUsername(criteria.getUserName());
+			if (CollectionUtils.isEmpty(userIds)) {
+				return PageResponseDto.<WifiDeviceDto>builder()
+						.total(0L).list(Lists.newArrayListWithCapacity(0)).current(0).build();
+			}
+		}
+		WifiDeviceListQo qo = new WifiDeviceListQo();
+		BeanUtils.copyProperties(criteria, qo);
+		qo.setUserIds(userIds);
+		List<String> epdSizeList = qo.getEpdsize();
+		System.out.println(epdSizeList);
+		if (epdSizeList != null && !epdSizeList.isEmpty()) {
+			for (int i = 0; i < epdSizeList.size(); i++) {
+				switch (epdSizeList.get(i)) {
+					case "WIFI_97":
+						epdSizeList.set(i, "0");
+						break;
+					case "WIFI_122":
+						epdSizeList.set(i, "1");
+						break;
+					case "WIFI_74":
+						epdSizeList.set(i, "2");
+						break;
+				}
+			}
+		}
+		System.out.println(epdSizeList);
+		PageInfo<DoorplateBo> pageInfo;
+		if (criteria.getMac() != null && criteria.getMac().length() == 17 && roleId == SysRoleEnum.PLATFORM_ADMIN) {
+			qo.setUserIds(Collections.emptyList());
+			pageInfo = PageHelper.startPage(criteria.getPageNum(), criteria.getPageSize(), true).
+					doSelectPageInfo(() -> doorplateMapper.selectListPlatform(qo));
+		} else {
+			pageInfo = PageHelper.startPage(criteria.getPageNum(), criteria.getPageSize(), true).
+					doSelectPageInfo(() -> doorplateMapper.selectList(qo));
+		}
 
-        List<DoorplateBo> entities = pageInfo.getList();
-        List<WifiDeviceDto> dtos = null;
-        if (pageInfo.getTotal() > 0 && CollectionUtils.isNotEmpty(entities)) {
-            dtos = WifiDeviceAssembler.INSTANCE.convertBo2Dtos(entities);
-        }
+		List<DoorplateBo> entities = pageInfo.getList();
+		List<WifiDeviceDto> dtos = null;
+		if (pageInfo.getTotal() > 0 && CollectionUtils.isNotEmpty(entities)) {
+			dtos = WifiDeviceAssembler.INSTANCE.convertBo2Dtos(entities);
+		}
+		for (int i = 0; i < entities.size(); i++) {
+			DoorplateBo doorplateBo = entities.get(i);
+			if ("0".equals(doorplateBo.getEpdsize())) {
+				dtos.get(i).setEpdSizeName(WifiDeviceEpdSizeEnum.getNameByCode(Integer.valueOf("0")));
+				dtos.get(i).setScreenResolutions(WifiDeviceEpdSizeEnum.getScreenResolutionsByCode(Integer.valueOf("0")));
+			} else if ("1".equals(doorplateBo.getEpdsize())) {
+				dtos.get(i).setEpdSizeName(WifiDeviceEpdSizeEnum.getNameByCode(Integer.valueOf("1")));
+				dtos.get(i).setScreenResolutions(WifiDeviceEpdSizeEnum.getScreenResolutionsByCode(Integer.valueOf("1")));
+			} else if ("2".equals(doorplateBo.getEpdsize())) {
+				dtos.get(i).setEpdSizeName(WifiDeviceEpdSizeEnum.getNameByCode(Integer.valueOf("2")));
+				dtos.get(i).setScreenResolutions(WifiDeviceEpdSizeEnum.getScreenResolutionsByCode(Integer.valueOf("2")));
+			} else {
+				TemplateTypeBo templateTypeBo = templateTypeMapper.selectByCardType(doorplateBo.getEpdsize());
+				dtos.get(i).setEpdSizeName(templateTypeBo.getSizeName());
+				dtos.get(i).setScreenResolutions(templateTypeBo.getWidth() + "x" + templateTypeBo.getHeight());
+			}
+		}
 
-        return PageResponseDto.<WifiDeviceDto>builder()
-                .total(pageInfo.getTotal()).list(dtos).current(criteria.getPageNum()).build();
+		return PageResponseDto.<WifiDeviceDto>builder()
+				.total(pageInfo.getTotal()).list(dtos).current(criteria.getPageNum()).build();
 
-    }
+	}
 
 }

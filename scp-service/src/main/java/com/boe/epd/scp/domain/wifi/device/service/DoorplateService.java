@@ -48,6 +48,8 @@ import java.util.stream.Collectors;
 @Slf4j
 public class DoorplateService implements DoorplateHook {
 
+    public static final List<String> EPD_SIZE = Arrays.asList("0", "1", "2");
+
     @Resource
     DistributionTask distributionTask;
 
@@ -295,29 +297,31 @@ public class DoorplateService implements DoorplateHook {
             }
             String mac = doorplateEntity.getMac();
             //wifi 处理
-            if(doorplateEntity.getEpdsize().equals(3)){
+            String epdsize = doorplateEntity.getEpdsize();
+            if(!EPD_SIZE.contains(epdsize)){
+
                 RefreshCardBo cardBo =RefreshCardBo.builder()
                         .mac(mac)
-                        .cardType("CB_074")
+                        .cardType(doorplateEntity.getEpdsize())
                         //.cardType(String.valueOf(doorplateEntity.getEpdsize()))
                         .build();
-                int picValue = WifiDeviceEpdSizeEnum.getPicValueByCode(doorplateEntity.getEpdsize());
+                int picValue = 0;
                 //更新下发状态
                 doorplateflushDoorplatesMapper.updateFlushStatus(doorplateFlushId, doorplateId,
                         WifiDeviceFlushStatusEnum.FLUSHING.getCode());
 
                 //下发刷新任务
-               // String doorplatePath = picturePathUtils.getDoorplatePathManual(mac, doorplateFlushId);
+                // String doorplatePath = picturePathUtils.getDoorplatePathManual(mac, doorplateFlushId);
                 List<TemplateTypeBo> templateTypeBoList = templateTypeMapper.list();
 
 
                 TemplateTypeBo templateTypeBo = templateTypeBoList.stream()
-                      //  .filter(o -> o.getCardType().equals(doorplateEntity.getEpdsize()))
-                        .filter(o -> o.getCardType().equals("CB_074"))
+                        //  .filter(o -> o.getCardType().equals(doorplateEntity.getEpdsize()))
+                        .filter(o -> o.getCardType().equals(WifiDeviceEpdSizeEnum.CG_7_4.getScreenType()))
                         .findFirst()
                         .orElse(null);
 
-
+                templateTypeBo.setCompressVer(0);
                 String binName ="WIFI_"+MacUtils.format(mac, true, "") + ".bin";
                 standardImageGenerator.generateFromTemplate(picValue, templateBlocks, templateUserId,
                         stringBlocks, templateBgPath,
@@ -328,7 +332,7 @@ public class DoorplateService implements DoorplateHook {
 
                 String rid="1";
 
-                //OrderEntity orderEntity = new OrderEntity(String.valueOf(doorplateFlushEntity.getId()),criteria.getSide(),rid,binName);
+
                 OrderEntity orderEntity = new OrderEntity(String.valueOf(doorplateFlushEntity.getId()),"ab",rid,binName);
                 distributionTask.sendMessage2DeviceWIFIWeb(orderEntity,cardBo);
 
@@ -336,7 +340,7 @@ public class DoorplateService implements DoorplateHook {
                 return;
             }
 
-            int picValue = WifiDeviceEpdSizeEnum.getPicValueByCode(doorplateEntity.getEpdsize());
+            int picValue = WifiDeviceEpdSizeEnum.getPicValueByCode(Integer.valueOf(doorplateEntity.getEpdsize()));
 
             try {
 

@@ -295,10 +295,10 @@ public class DoorplateService implements DoorplateHook {
             }
             String mac = doorplateEntity.getMac();
             //wifi 处理
-            if(doorplateEntity.getEpdsize().equals(WifiDeviceEpdSizeEnum.)){
+            if(doorplateEntity.getEpdsize().equals(WifiDeviceEpdSizeEnum.CG_7_4.getCode())){
                 RefreshCardBo cardBo =RefreshCardBo.builder()
                         .mac(mac)
-                        .cardType("CB_074")
+                        .cardType(WifiDeviceEpdSizeEnum.CG_7_4.getScreenType())
                         //.cardType(String.valueOf(doorplateEntity.getEpdsize()))
                         .build();
                 int picValue = WifiDeviceEpdSizeEnum.getPicValueByCode(doorplateEntity.getEpdsize());
@@ -313,11 +313,11 @@ public class DoorplateService implements DoorplateHook {
 
                 TemplateTypeBo templateTypeBo = templateTypeBoList.stream()
                       //  .filter(o -> o.getCardType().equals(doorplateEntity.getEpdsize()))
-                        .filter(o -> o.getCardType().equals("CB_074"))
+                        .filter(o -> o.getCardType().equals(WifiDeviceEpdSizeEnum.CG_7_4.getScreenType()))
                         .findFirst()
                         .orElse(null);
 
-
+                templateTypeBo.setCompressVer(0);
                 String binName ="WIFI_"+MacUtils.format(mac, true, "") + ".bin";
                 standardImageGenerator.generateFromTemplate(picValue, templateBlocks, templateUserId,
                         stringBlocks, templateBgPath,
@@ -328,7 +328,7 @@ public class DoorplateService implements DoorplateHook {
 
                 String rid="1";
 
-                //OrderEntity orderEntity = new OrderEntity(String.valueOf(doorplateFlushEntity.getId()),criteria.getSide(),rid,binName);
+
                 OrderEntity orderEntity = new OrderEntity(String.valueOf(doorplateFlushEntity.getId()),"ab",rid,binName);
                 distributionTask.sendMessage2DeviceWIFIWeb(orderEntity,cardBo);
 

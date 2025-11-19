@@ -147,6 +147,7 @@ public class KeyExpireListener extends KeyExpirationEventMessageListener {
                     }else {
                         return cmdTimeOutBO;
                     }
+                    return cmdTimeOutBO;
 
                 }
                 MeetingCardsEntity meetingCardsEntity = meetingMapper.selectMeetingCardsByMeetingIdsAndMac(cmdTimeOutBO.getUuid(), cmdTimeOutBO.getMac());
@@ -185,7 +186,10 @@ public class KeyExpireListener extends KeyExpirationEventMessageListener {
             String uuidInDb =meetingMapper.selectUUIDNewInDb(taskSendMessageResend.getMac());
             //判断是否是最新的uuid
             if(uuidInDb==null){
-
+                return;
+            }
+            //判断最新任务机制才会往下走
+            if( !uuidInDb.equals(taskSendMessageResend.getUuid())){
                 DoorplateEntity doorplateEntity = doorplateMapper.selectByMac(taskSendMessageResend.getMac());
                 if(doorplateEntity==null){
                     return;
@@ -199,10 +203,6 @@ public class KeyExpireListener extends KeyExpirationEventMessageListener {
                     nettyAppHandler.createDynamicTask(taskSendMessageResend.getKeyT(), cron, taskSendMessageResend.getMessage(), taskSendMessageResend.getMac(), taskSendMessageResend.getUuid());
                 }
 
-                return;
-            }
-            //判断最新任务机制才会往下走
-            if( !uuidInDb.equals(taskSendMessageResend.getUuid())){
                 return;
             }
             MeetingCardsEntity meetingCardsEntity = meetingMapper.selectMeetingCardsByMeetingIdsAndMac(taskSendMessageResend.getUuid(), taskSendMessageResend.getMac());

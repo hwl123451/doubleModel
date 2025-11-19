@@ -57,7 +57,7 @@ public interface DoorplateFlushMapper {
             @Result(property = "doorplateTemplateId", column = "doorplate_template_id"),
     })
     @Select("<script>"+
-            " select doorplate_template_id from doorplate_flush where id = #{id} " +
+            " select id,doorplate_template_id from doorplate_flush where id = #{id} " +
             "</script>")
     DoorplateFlushEntity selectTemplateById(@Param("id") Integer id);
 

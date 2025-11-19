@@ -19,6 +19,7 @@ import com.boe.epd.scp.device.broker.tcp.message.up.DeviceOnlineMessage;
 //import com.boe.signage.repository.mapper.TaskMergeTemplateMapper;
 import com.boe.epd.scp.repository.entity.DoorplateEntity;
 import com.boe.epd.scp.repository.entity.WifiAndBluetoothDeviceEntity;
+import com.boe.epd.scp.repository.enums.WifiDeviceEpdSizeEnum;
 import com.boe.epd.scp.repository.mapper.DoorplateMapper;
 import com.boe.epd.scp.repository.mapper.WifiAndBluetoothDeviceMapper;
 import io.netty.channel.ChannelHandlerContext;
@@ -101,15 +102,19 @@ public class DeviceOnlineHandler extends SignageNettyHandler {
                 .wifiName(messageWifiNameDb)
                 .fwType(onlineMessage.getFw_type())
                 .build();
-
+        Integer epd_size=0;
+        if(onlineMessage.getEpdsize().equals(WifiDeviceEpdSizeEnum.CG_7_4.getScreenType())){
+            epd_size=3;
+        }
         DoorplateEntity entity=DoorplateEntity.builder()
                 .mac(mac)
                 .version(onlineMessage.getFw_version())
                 .rssi(String.valueOf(onlineMessage.getRssi()))
                 .battery(onlineMessage.getBattery())
                 .temperature(onlineMessage.getTemperature())
+                .epdsize( epd_size)
                 .build();
-        if(count>=0){
+        if(count>0){
             doorplateMapper.updateDeviceInfoByMac(entity);
         }
 

@@ -13,5 +13,6 @@ public class ImageUpdateReply extends UpReplyBaseMessage {
     //private Integer cmd_receive_ok;
     private Integer CmdReceiveOK;
 
+    private Integer flash_side;
     private String type;
 }

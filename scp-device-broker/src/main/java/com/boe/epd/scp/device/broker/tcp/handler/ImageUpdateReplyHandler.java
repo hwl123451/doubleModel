@@ -42,7 +42,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
@@ -103,6 +105,25 @@ public class ImageUpdateReplyHandler extends SignageNettyHandler {
         this.nettySendCallback=nettySendCallback;
     }
 
+    private static final Map<String, Integer> SIDE_MAP = Map.of(
+            "ab", 1,
+            "a", 2,
+            "b", 3
+
+    );
+
+    private static  String getKeysByValue(int value) {
+        String key = null;
+        for (Map.Entry<String, Integer> entry : SIDE_MAP.entrySet()) {
+            if (entry.getValue().equals(value)) {
+
+                key=entry.getKey();
+                break;
+            }
+        }
+        return key;
+    }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void handle(ChannelHandlerContext ctx, Object msg) {
@@ -142,11 +163,15 @@ public class ImageUpdateReplyHandler extends SignageNettyHandler {
             }
 
             if(imageUpdateReply.getResult().equals(DeviceReplyMessageResultEnum.PICTURE_UPDATE_OK.getCodeName())){
+                Integer side = imageUpdateReply.getFlash_side();
+                String sideName = getKeysByValue(side);
+
+
                 final MeetingCardsEntity cardEntity = MeetingCardsEntity.builder()
                         .meetingId(imageUpdateReply.getCmd_id())
                         .updateTime(LocalDateTime.now())
                         .build();
-                cardEntity.setStatus(CardRefreshStatusEnum.OK.getStatus());
+                cardEntity.setStatus(CardRefreshStatusEnum.OK.getStatus()+"-"+sideName);
                 cardEntity.setCardMac(imageUpdateReply.getMac());
                 meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
                 meetingMapper.updateMeetingCardsCountTimeByMeetingId(imageUpdateReply.getCmd_id(),now);
@@ -195,7 +220,7 @@ public class ImageUpdateReplyHandler extends SignageNettyHandler {
                     meetingMapper.updateMeetingCardsCountTimeByMeetingId(imageUpdateReply.getCmd_id(),now);
                 }
             }
-        }else {
+        }else  if(imageUpdateReply.getType()!=null&&imageUpdateReply.getType().equals("wifi")) {
             Boolean state = wifiAndBluetoothDeviceMapper.exists(imageUpdateReply.getMac());
             if (!state) {
                 return;
@@ -262,6 +287,9 @@ public class ImageUpdateReplyHandler extends SignageNettyHandler {
 
     private boolean receive_BUSY(ImageUpdateReply reply){
         String cmdKeyT = RedisKey.IMAGE_DEVICE_COUNT + "_" + reply.getMac() + "_" + reply.getCmd_id() + "#######";
+
+
+        log.error("c"+cmdKeyT);
         RBucket<Integer> bucket = redissonUtil.getRBucket(cmdKeyT);
 
         Integer count =bucket.get();

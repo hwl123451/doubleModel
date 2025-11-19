@@ -82,11 +82,9 @@ public class WifiDeviceFlushApplication {
 
         DoorplateFlush doorplateFlush = WifiDeviceAssembler.INSTANCE.convert2DoorplateFlush(criteria);
         doorplateFlush.setId(null);
-
-
-
+        Integer doorplateId = criteria.getWifis().get(0).getId();
         //根据wifi模板id取模板预览图,设备尺寸
-        setDoorplateTemplateParams(doorplateFlush);
+        setDoorplateTemplateParams(doorplateFlush, doorplateId);
 
         //门牌刷新表
         int id = doorplateService.addDoorplateFlush(doorplateFlush);
@@ -101,8 +99,9 @@ public class WifiDeviceFlushApplication {
 
         DoorplateFlush doorplateFlush = WifiDeviceAssembler.INSTANCE.convert2DoorplateFlush(criteria);
 
+        Integer doorplateId = criteria.getWifis().get(0).getId();
         //根据wifi模板id取模板预览图,设备尺寸
-        setDoorplateTemplateParams(doorplateFlush);
+        setDoorplateTemplateParams(doorplateFlush, doorplateId);
 
         //门牌刷新表
         doorplateService.updateDoorplateFlush(doorplateFlush);
@@ -251,15 +250,12 @@ public class WifiDeviceFlushApplication {
      * 设置模板的参数
      * @param doorplateFlush
      */
-    private void setDoorplateTemplateParams(DoorplateFlush doorplateFlush){
+    private void setDoorplateTemplateParams(DoorplateFlush doorplateFlush, Integer id){
         String doorplateTemplateId = doorplateFlush.getDoorplateTemplateId();
         TemplateEntity templateEntity = templateMapper.selectById(doorplateTemplateId);
         doorplateFlush.setPreviewPath(templateEntity.getBlocks());
-
-
-        System.out.println(doorplateFlush.getEpdsize());
-
-        TemplateTypeBo templateTypeBo = templateTypeMapper.selectByCardType(doorplateFlush.getEpdsize());
+        DoorplateEntity entity = doorplateMapper.selectById(id);
+        TemplateTypeBo templateTypeBo = templateTypeMapper.selectByCardType(entity.getEpdsize());
         doorplateFlush.setEpdsize(templateTypeBo.getSizeName());
     }
 

@@ -317,7 +317,7 @@ public class DoorplateService implements DoorplateHook {
 
                 TemplateTypeBo templateTypeBo = templateTypeBoList.stream()
                         //  .filter(o -> o.getCardType().equals(doorplateEntity.getEpdsize()))
-                        .filter(o -> o.getCardType().equals(WifiDeviceEpdSizeEnum.CG_7_4.getScreenType()))
+                        .filter(o -> o.getCardType().equals(doorplateEntity.getEpdsize()))
                         .findFirst()
                         .orElse(null);
 

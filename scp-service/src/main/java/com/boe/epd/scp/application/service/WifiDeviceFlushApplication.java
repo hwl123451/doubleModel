@@ -255,8 +255,7 @@ public class WifiDeviceFlushApplication {
         TemplateEntity templateEntity = templateMapper.selectById(doorplateTemplateId);
         doorplateFlush.setPreviewPath(templateEntity.getBlocks());
         DoorplateEntity entity = doorplateMapper.selectById(id);
-        TemplateTypeBo templateTypeBo = templateTypeMapper.selectByCardType(entity.getEpdsize());
-        doorplateFlush.setEpdsize(templateTypeBo.getSizeName());
+        doorplateFlush.setEpdsize(entity.getEpdsize());
     }
 
     public boolean isExceed(){

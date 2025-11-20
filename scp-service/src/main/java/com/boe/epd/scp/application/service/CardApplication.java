@@ -203,21 +203,21 @@ public class CardApplication {
 		for (CardWithDualModeBO cardWithDualModeBO : cardWithDualModeBOList) {
 			//双模
 			if ("CG".equals(cardWithDualModeBO.getFwType())) {
-				if (cardWithDualModeBO.getBleReportTime() == null) {
+				if (cardWithDualModeBO.getBleReportTime() == null && cardWithDualModeBO.getWifiReportTime() != null) {
 					bleStatus = OFFLINE;
 					long wifiSeconds = ChronoUnit.SECONDS.between(cardWithDualModeBO.getWifiReportTime(), now);
 					wifiStatus = wifiSeconds > 300 ? OFFLINE : ONLINE;
 					battery = cardWithDualModeBO.getWifiBattery();
 					signal = cardWithDualModeBO.getWifiSignal();
 					reportTime = cardWithDualModeBO.getWifiReportTime();
-				} else if (cardWithDualModeBO.getWifiReportTime() == null) {
+				} else if (cardWithDualModeBO.getWifiReportTime() == null && cardWithDualModeBO.getBleReportTime() != null) {
 					wifiStatus = OFFLINE;
 					long bleSeconds = ChronoUnit.SECONDS.between(cardWithDualModeBO.getBleReportTime(), now);
 					bleStatus = bleSeconds > 900 ? OFFLINE : ONLINE;
 					battery = cardWithDualModeBO.getBleBattery();
 					signal = cardWithDualModeBO.getBleSignal();
 					reportTime = cardWithDualModeBO.getBleReportTime();
-				} else {
+				} else if (cardWithDualModeBO.getWifiReportTime() != null && cardWithDualModeBO.getBleReportTime() != null) {
 					long wifiSeconds = ChronoUnit.SECONDS.between(cardWithDualModeBO.getWifiReportTime(), now);
 					long bleSeconds = ChronoUnit.SECONDS.between(cardWithDualModeBO.getBleReportTime(), now);
 					if (wifiSeconds > bleSeconds) {
@@ -235,6 +235,12 @@ public class CardApplication {
 						signal = cardWithDualModeBO.getWifiSignal();
 						reportTime = cardWithDualModeBO.getWifiReportTime();
 					}
+				} else {
+					bleStatus = cardWithDualModeBO.getStatus();
+					wifiStatus = null;
+					battery = cardWithDualModeBO.getBattery();
+					signal = cardWithDualModeBO.getBleSignal();
+					reportTime = cardWithDualModeBO.getBleReportTime();
 				}
 				cardWithDualModeDtoList.add(CardWithDualModeDto.builder()
 						.id(cardWithDualModeBO.getId())

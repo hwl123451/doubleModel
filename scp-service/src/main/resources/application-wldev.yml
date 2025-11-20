@@ -40,12 +40,12 @@ mqtt:
 application:
   #192.168.10.2
   #10.06.26.2
-  signage-host: ${PICTURE_HOST:10.16.26.31}
+  signage-host: ${PICTURE_HOST:192.168.1.101}
   picture-pack-num: ${PICTURE_PACK_NUM:1}
   ssl: ${ssl:0}
   #image-bin-url: http://${PICTURE_HOST:10.16.26.123}:${PICTURE_PORT:8621}/file/bin/
   #image-bin-url: http://${PICTURE_HOST:localhost}:${PICTURE_PORT:80}/file/bin/
-  image-bin-url: http://${PICTURE_HOST:10.16.26.31}:${PICTURE_PORT:8621}/file/bin/
+  image-bin-url: http://${PICTURE_HOST:192.168.1.101}:${PICTURE_PORT:8621}/file/bin/
   #image-bin-url: http://${PICTURE_HOST:localhost}:${PICTURE_PORT:8621}/file/bin/
   ap-ota-url: http://${PICTURE_HOST:localhost}:${PICTURE_PORT:8621}/file/fw/AP/OTA.bin
   bin-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/bin

@@ -1,6 +1,6 @@
 spring:
   profiles:
-    active: wldev
+    active: pcjdev
   application:
     name: scp-service
   jackson:

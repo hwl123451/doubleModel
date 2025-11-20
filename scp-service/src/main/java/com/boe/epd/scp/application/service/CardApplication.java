@@ -254,27 +254,44 @@ public class CardApplication {
 						.build());
 
 			} else {
-				long bleSeconds = ChronoUnit.SECONDS.between(cardWithDualModeBO.getBleReportTime(), now);
-				bleStatus = bleSeconds > 900 ? OFFLINE : ONLINE;
 				battery = cardWithDualModeBO.getBleBattery();
 				signal = cardWithDualModeBO.getBleSignal();
 				reportTime = cardWithDualModeBO.getBleReportTime();
-
-				cardWithDualModeDtoList.add(CardWithDualModeDto.builder()
-						.id(cardWithDualModeBO.getId())
-						.apMac(cardWithDualModeBO.getApMac())
-						.fwType(cardWithDualModeBO.getFwType())
-						.mac(cardWithDualModeBO.getMac())
-						.screenType(cardWithDualModeBO.getScreenType())
-						.version(cardWithDualModeBO.getVersion())
-						.createBy(cardWithDualModeBO.getCreateBy())
-						.wifiStatus(null)
-						.status(bleStatus)
-						.signal(signal)
-						.battery(battery)
-						.name(cardWithDualModeBO.getName())
-						.reportTime(reportTime)
-						.build());
+				if (reportTime != null) {
+					long bleSeconds = ChronoUnit.SECONDS.between(reportTime, now);
+					bleStatus = bleSeconds > 900 ? OFFLINE : ONLINE;
+					cardWithDualModeDtoList.add(CardWithDualModeDto.builder()
+							.id(cardWithDualModeBO.getId())
+							.apMac(cardWithDualModeBO.getApMac())
+							.fwType(cardWithDualModeBO.getFwType())
+							.mac(cardWithDualModeBO.getMac())
+							.screenType(cardWithDualModeBO.getScreenType())
+							.version(cardWithDualModeBO.getVersion())
+							.createBy(cardWithDualModeBO.getCreateBy())
+							.wifiStatus(null)
+							.status(bleStatus)
+							.signal(signal)
+							.battery(battery)
+							.name(cardWithDualModeBO.getName())
+							.reportTime(reportTime)
+							.build());
+				} else {
+					cardWithDualModeDtoList.add(CardWithDualModeDto.builder()
+							.id(cardWithDualModeBO.getId())
+							.apMac(cardWithDualModeBO.getApMac())
+							.fwType(cardWithDualModeBO.getFwType())
+							.mac(cardWithDualModeBO.getMac())
+							.screenType(cardWithDualModeBO.getScreenType())
+							.version(cardWithDualModeBO.getVersion())
+							.createBy(cardWithDualModeBO.getCreateBy())
+							.wifiStatus(null)
+							.status(cardWithDualModeBO.getStatus())
+							.signal(signal)
+							.battery(battery)
+							.name(cardWithDualModeBO.getName())
+							.reportTime(reportTime)
+							.build());
+				}
 			}
 		}
 

@@ -19,7 +19,7 @@ public class WifiFlushCriteria {
     private List<Integer> wifiIds;
 
 
-    @ApiModelProperty("刷新面: A, B, AB")
-    private String side;
+    @ApiModelProperty("刷新面: 0 A, 1 B, 2 AB")
+    private Integer side;
 
 }

@@ -30,7 +30,7 @@ public class NettyServerHandler extends ChannelInboundHandlerAdapter {
 
     @Override
     public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
-        log.error("msg"+msg);
+        log.error("msg" + msg);
         messageHandler.channelRead(ctx, msg);
     }
 
@@ -56,8 +56,6 @@ public class NettyServerHandler extends ChannelInboundHandlerAdapter {
 
         ctx.channel().close(); // 确保关闭
     }
-
-
 
 
     @Override

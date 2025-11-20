@@ -28,13 +28,13 @@ public class DeviceCtrlApplication {
     private DoorplateMapper doorplateMapper;
 
     @Transactional(rollbackFor = Exception.class)
-    public void deleteCards(List<String> ids){
+    public void deleteCards(List<String> ids) {
         cardMapper.deletebyIds(ids);
         meetingMapper.deleteMeetingCardsByCardIds(ids);
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public void deleteWifiDevices(List<Integer> ids){
+    public void deleteWifiDevices(List<Integer> ids) {
         doorplateMapper.deleteByIds(ids);
     }
 }

@@ -46,7 +46,7 @@ public interface WifiAndBluetoothDeviceMapper {
             "select * " +
             "from `wifi_and_bluetooth_device` " +
             "where mac in " +
-            "<foreach collection='macList' item='mac'  open='(' close=')' separator='),('>" +
+            "<foreach collection='macList' item='mac'  open='(' close=')' separator=','>" +
             "#{mac}" +
             "</foreach>" +
             "</script>")

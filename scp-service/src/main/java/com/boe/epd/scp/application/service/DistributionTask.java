@@ -34,7 +34,6 @@ import com.boe.epd.scp.infrastructure.util.RedissionUtils;
 import javax.annotation.Resource;
 
 
-
 @Slf4j
 @Service
 public class DistributionTask {
@@ -82,11 +81,9 @@ public class DistributionTask {
         //设置过期时间
 
 
-
         String cmdKeyT = RedisKey.CMD_RECEIVE + "_" + cardBo.getMac() + "_" + entity.getCmdId() + "#######";
         deleteIfExists(cmdKeyT); // 先删除已存在的
         redissonUtil1.setRBucket(cmdKeyT, 1, 120, TimeUnit.SECONDS);
-
 
 
         log.info("进入发送, mac: {}, cmdId: {}", mac, cmdId);
@@ -143,27 +140,27 @@ public class DistributionTask {
 
         nettyAppHandler.sendMsg(cardBo.getMac(), jsonStr, nettySendCallback);
         //放置一个redis 存储开头是mac_uuid 存储count message
-        TaskSendMessageResend taskSendMessageResend =TaskSendMessageResend.builder()
+        TaskSendMessageResend taskSendMessageResend = TaskSendMessageResend.builder()
                 .message(jsonStr)
                 .count(1)
                 .mac(cardBo.getMac())
                 .uuid(entity.getCmdId())
                 .keyT(key)
                 .build();
-        String  taskSendMessageResendJson= JSON.toJSONString(taskSendMessageResend);
+        String taskSendMessageResendJson = JSON.toJSONString(taskSendMessageResend);
 
-        String keyT1 = RedisKey.TASK_SEND_MESSAGE+ "_"+cardBo.getMac() + "_" +entity.getCmdId()+"_#######_"+taskSendMessageResendJson;
-        redissonUtil1.deleteKeysByPattern(RedisKey.TASK_SEND_MESSAGE+ "_"+cardBo.getMac() + "_" +entity.getCmdId()+"_#######_" + "*"); // 删除所有匹配前缀的key
+        String keyT1 = RedisKey.TASK_SEND_MESSAGE + "_" + cardBo.getMac() + "_" + entity.getCmdId() + "_#######_" + taskSendMessageResendJson;
+        redissonUtil1.deleteKeysByPattern(RedisKey.TASK_SEND_MESSAGE + "_" + cardBo.getMac() + "_" + entity.getCmdId() + "_#######_" + "*"); // 删除所有匹配前缀的key
         redissonUtil1.setRBucket(keyT1, 1, 2, TimeUnit.MINUTES);
 
 
-        String keyT2 = RedisKey.IMAGE_DEVICE_COUNT+ "_"+cardBo.getMac() + "_" +entity.getCmdId()+"#######";
+        String keyT2 = RedisKey.IMAGE_DEVICE_COUNT + "_" + cardBo.getMac() + "_" + entity.getCmdId() + "#######";
 
         redissonUtil1.setRBucket(keyT2, 1, 2, TimeUnit.MINUTES);
 
         if (Boolean.FALSE.equals(nettySendCallback.getState())) {
             log.error("设备掉线");
-            log.error("任务id{} 下发失败,原因:下发过程中设备{}不在线",entity.getCmdId(),cardBo.getMac());
+            log.error("任务id{} 下发失败,原因:下发过程中设备{}不在线", entity.getCmdId(), cardBo.getMac());
 
             final MeetingCardsEntity cardEntity = MeetingCardsEntity.builder()
                     .meetingId(entity.getCmdId())
@@ -178,7 +175,6 @@ public class DistributionTask {
     }
 
 
-
     @Async("taskReSendThreadPool")
     public void sendMessage2DeviceWIFIWeb(OrderEntity entity, RefreshCardBo cardBo) {
 
@@ -187,11 +183,9 @@ public class DistributionTask {
         //设置过期时间
 
 
-
         String cmdKeyT = RedisKey.CMD_RECEIVE + "_" + cardBo.getMac() + "_" + entity.getCmdId() + "#######";
         deleteIfExists(cmdKeyT); // 先删除已存在的
         redissonUtil1.setRBucket(cmdKeyT, 1, 120, TimeUnit.SECONDS);
-
 
 
         log.info("进入发送, mac: {}, cmdId: {}", mac, cmdId);
@@ -248,27 +242,27 @@ public class DistributionTask {
 
         nettyAppHandler.sendMsg(cardBo.getMac(), jsonStr, nettySendCallback);
         //放置一个redis 存储开头是mac_uuid 存储count message
-        TaskSendMessageResend taskSendMessageResend =TaskSendMessageResend.builder()
+        TaskSendMessageResend taskSendMessageResend = TaskSendMessageResend.builder()
                 .message(jsonStr)
                 .count(1)
                 .mac(cardBo.getMac())
                 .uuid(entity.getCmdId())
                 .keyT(key)
                 .build();
-        String  taskSendMessageResendJson= JSON.toJSONString(taskSendMessageResend);
+        String taskSendMessageResendJson = JSON.toJSONString(taskSendMessageResend);
 
-        String keyT1 = RedisKey.TASK_SEND_MESSAGE+ "_"+cardBo.getMac() + "_" +entity.getCmdId()+"_#######_"+taskSendMessageResendJson;
-        redissonUtil1.deleteKeysByPattern(RedisKey.TASK_SEND_MESSAGE+ "_"+cardBo.getMac() + "_" +entity.getCmdId()+"_#######_" + "*"); // 删除所有匹配前缀的key
+        String keyT1 = RedisKey.TASK_SEND_MESSAGE + "_" + cardBo.getMac() + "_" + entity.getCmdId() + "_#######_" + taskSendMessageResendJson;
+        redissonUtil1.deleteKeysByPattern(RedisKey.TASK_SEND_MESSAGE + "_" + cardBo.getMac() + "_" + entity.getCmdId() + "_#######_" + "*"); // 删除所有匹配前缀的key
         redissonUtil1.setRBucket(keyT1, 1, 2, TimeUnit.MINUTES);
 
 
-        String keyT2 = RedisKey.IMAGE_DEVICE_COUNT+ "_"+cardBo.getMac() + "_" +entity.getCmdId()+"#######";
+        String keyT2 = RedisKey.IMAGE_DEVICE_COUNT + "_" + cardBo.getMac() + "_" + entity.getCmdId() + "#######";
 
         redissonUtil1.setRBucket(keyT2, 1, 2, TimeUnit.MINUTES);
 
         if (Boolean.FALSE.equals(nettySendCallback.getState())) {
             log.error("设备掉线");
-            log.error("任务id{} 下发失败,原因:下发过程中设备{}不在线",entity.getCmdId(),cardBo.getMac());
+            log.error("任务id{} 下发失败,原因:下发过程中设备{}不在线", entity.getCmdId(), cardBo.getMac());
 
 //            final MeetingCardsEntity cardEntity = MeetingCardsEntity.builder()
 //                    .meetingId(entity.getCmdId())

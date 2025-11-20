@@ -41,8 +41,6 @@ import org.springframework.scheduling.support.CronTrigger;
 import org.springframework.stereotype.Component;
 
 
-
-
 /**
  * @author 10064858
  * @date 2024/11/11 15:24
@@ -60,15 +58,14 @@ public class NettyAppHandler {
     private String host;
     @Value("${netty.port}")
     private String nginxPort;
-//    @Value("${file.outBin}")
-//    private String outBinPath;
+
 
     @Value("${application.picture-pack-num}")
     Integer pictureMaxNum;
     @Value("${application.ssl}")
     int ssl;
 
-    String sslMessage ;
+    String sslMessage;
 
 
     private final NettyChannel nettyChannel; // 构造器注入
@@ -88,37 +85,36 @@ public class NettyAppHandler {
     private DoorplateflushDoorplatesMapper doorplateflushDoorplatesMapper;
 
     private DoorplateFlushMapper doorplateFlushMapper;
+
     // ✅ 显式构造函数（确保依赖注入）
     @Autowired
     public NettyAppHandler(NettyChannel nettyChannel,
                            RedissonUtil redissonUtil,
                            NettySendCallback nettySendCallback,
-                           TaskSchedulerData taskSchedulerData,WifiAndBluetoothDeviceMapper wifiAndBluetoothDeviceMapper,
-                           TaskScheduler taskScheduler,MeetingMapper meetingMapper,DoorplateMapper doorplateMapper,DoorplateflushDoorplatesMapper doorplateflushDoorplatesMapper,DoorplateFlushMapper doorplateFlushMapper) {
+                           TaskSchedulerData taskSchedulerData, WifiAndBluetoothDeviceMapper wifiAndBluetoothDeviceMapper,
+                           TaskScheduler taskScheduler, MeetingMapper meetingMapper, DoorplateMapper doorplateMapper, DoorplateflushDoorplatesMapper doorplateflushDoorplatesMapper, DoorplateFlushMapper doorplateFlushMapper) {
         log.info("🔧 NettyAppHandler 构造函数开始注入依赖...");
 
         // ✅ 防御性检查
         if (nettyChannel == null) {
             throw new IllegalStateException("NettyChannel注入失败！");
         }
-        this.doorplateflushDoorplatesMapper=doorplateflushDoorplatesMapper;
-        this.doorplateMapper=doorplateMapper;
+        this.doorplateflushDoorplatesMapper = doorplateflushDoorplatesMapper;
+        this.doorplateMapper = doorplateMapper;
         this.nettyChannel = nettyChannel;
         this.redissonUtil = redissonUtil;
         this.nettySendCallback = nettySendCallback;
         this.taskSchedulerData = taskSchedulerData;
-        this.taskScheduler=taskScheduler;
-        this.meetingMapper=meetingMapper;
+        this.taskScheduler = taskScheduler;
+        this.meetingMapper = meetingMapper;
         nettyChannel.handlerMap.put("DEVICE_ONLINE", new DeviceOnlineHandler(this, nettySendCallback, wifiAndBluetoothDeviceMapper, doorplateMapper));
-        nettyChannel.handlerMap.put("HEART_BEAT", new DeviceHeartBeatHandler(this, nettySendCallback,wifiAndBluetoothDeviceMapper,doorplateMapper));
-        nettyChannel.handlerMap.put("IMAGE_DISTRIBUTION", new ImageUpdateReplyHandler(this,  redissonUtil,    taskSchedulerData, host, nginxPort, sslMessage,
-                cron,nettySendCallback,wifiAndBluetoothDeviceMapper,meetingMapper,doorplateFlushMapper,doorplateflushDoorplatesMapper));
-        nettyChannel.handlerMap.put("OTA_DISTRIBUTION", new OTADistributionReplyHandler(nettySendCallback,this, redissonUtil,taskSchedulerData,host,nginxPort,sslMessage));
+        nettyChannel.handlerMap.put("HEART_BEAT", new DeviceHeartBeatHandler(this, nettySendCallback, wifiAndBluetoothDeviceMapper, doorplateMapper));
+        nettyChannel.handlerMap.put("IMAGE_DISTRIBUTION", new ImageUpdateReplyHandler(this, redissonUtil, taskSchedulerData, host, nginxPort, sslMessage,
+                cron, nettySendCallback, wifiAndBluetoothDeviceMapper, meetingMapper, doorplateFlushMapper, doorplateflushDoorplatesMapper));
+        nettyChannel.handlerMap.put("OTA_DISTRIBUTION", new OTADistributionReplyHandler(nettySendCallback, this, redissonUtil, taskSchedulerData, host, nginxPort, sslMessage));
 
         log.info("✅ NettyAppHandler 构造函数完成，nettyChannel: {}", nettyChannel.hashCode());
     }
-
-
 
 
     @Async("nettyChannelReadClientThreadPool")
@@ -129,7 +125,6 @@ public class NettyAppHandler {
             log.info("收到上报信息：{}", message);
             UpBaseMessage upBaseMessage = JSON.parseObject(message, UpBaseMessage.class);
             String mac = upBaseMessage.getMac();
-
 
 
             processMessage(ctx, msg, mac, upBaseMessage);
@@ -221,6 +216,7 @@ public class NettyAppHandler {
             callback.finish(true);
         }
     }
+
     //外部调用发送
     public void sendMessage(String message, String mac, String uuid) {
         //判断这个uuid对应的任务是最新的
@@ -228,7 +224,7 @@ public class NettyAppHandler {
         String cmdIdDbNewest = meetingMapper.selectUUIDNewInDb(mac);
         try {
 
-            if ((uuid.equals(cmdIdDbNewest) )&& nettyChannel.channelMap.containsKey(mac)) {
+            if ((uuid.equals(cmdIdDbNewest)) && nettyChannel.channelMap.containsKey(mac)) {
 
                 log.error("进入");
 
@@ -257,7 +253,7 @@ public class NettyAppHandler {
 
         // 如果任务已存在，先取消旧任务
         if (taskSchedulerData.scheduledTasks.containsKey(taskId)) {
-            Set<String> taskIds =taskSchedulerData.getAllTaskIdsByMac(mac);
+            Set<String> taskIds = taskSchedulerData.getAllTaskIdsByMac(mac);
             for (String taskId1 : taskIds) {
                 taskSchedulerData.cancelTask(taskId1);
             }
@@ -277,7 +273,7 @@ public class NettyAppHandler {
                 counter.incrementAndGet();
                 sendMessage(message, mac, uuid);
                 // 判断是否执行了 3 次
-                if (counter.get() >=3) {
+                if (counter.get() >= 3) {
                     taskSchedulerData.cancelTask(taskId);
                 }
             };
@@ -294,7 +290,6 @@ public class NettyAppHandler {
 
 
     }
-
 
 
 }

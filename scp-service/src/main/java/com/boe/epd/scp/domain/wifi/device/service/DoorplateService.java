@@ -263,6 +263,15 @@ public class DoorplateService implements DoorplateHook {
      *
      * @param criteria
      */
+
+
+
+    private static final Map<Integer, String> INPUT_SIDE_MAP = Map.of(
+            0, "a",
+            1, "b",
+            2, "ab"
+
+    );
     public void flush(WifiFlushCriteria criteria) {
 
         Integer doorplateFlushId = criteria.getId();
@@ -281,6 +290,9 @@ public class DoorplateService implements DoorplateHook {
 
         //取要刷新的设备内容
         List<DoorplateFlushDoorplatesEntity> flushDevices = doorplateflushDoorplatesMapper.selectByDoorplateFlushId(doorplateFlushId);
+        log.error("asdas"+criteria.getSide());
+        String side = INPUT_SIDE_MAP.get(criteria.getSide());
+
         List<Integer> wifiIds = criteria.getWifiIds();
         flushDevices.forEach(flushDevice -> {
             //只处理本次要刷新的wifi设备
@@ -333,8 +345,10 @@ public class DoorplateService implements DoorplateHook {
 
                 String rid="1";
 
+
+
                 //OrderEntity orderEntity = new OrderEntity(String.valueOf(doorplateFlushEntity.getId()),criteria.getSide(),rid,binName);
-                OrderEntity orderEntity = new OrderEntity(String.valueOf(doorplateFlushEntity.getId()),"ab",rid,binName);
+                OrderEntity orderEntity = new OrderEntity(String.valueOf(doorplateFlushEntity.getId()),side,rid,binName);
                 distributionTask.sendMessage2DeviceWIFIWeb(orderEntity,cardBo);
 
 

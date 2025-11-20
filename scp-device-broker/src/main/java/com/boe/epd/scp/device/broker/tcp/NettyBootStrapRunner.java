@@ -55,18 +55,18 @@ public class NettyBootStrapRunner implements ApplicationRunner, ApplicationListe
             ServerBootstrap serverBootstrap = new ServerBootstrap()
                     .group(bossGroup, workerGroup)
                     .channel(NioServerSocketChannel.class)
-                    .option(ChannelOption.SO_BACKLOG,1024)
+                    .option(ChannelOption.SO_BACKLOG, 1024)
                     .childOption(ChannelOption.SO_KEEPALIVE, true)
                     .childOption(ChannelOption.SO_RCVBUF, 1024 * 1024) // 设置接收缓冲区大小为 1MB
                     .childOption(ChannelOption.SO_SNDBUF, 1024 * 1024) // 设置发送缓冲区大小为 1MB
 
-                    .childOption(ChannelOption.TCP_NODELAY,true)
+                    .childOption(ChannelOption.TCP_NODELAY, true)
                     .childOption(ChannelOption.ALLOCATOR, PooledByteBufAllocator.DEFAULT) // 添加内存池
 
                     .localAddress(new InetSocketAddress(this.port))
                     .childHandler(new ChannelInitializer<SocketChannel>() {
                         @Override
-                        protected void initChannel(SocketChannel socketChannel){
+                        protected void initChannel(SocketChannel socketChannel) {
                             ChannelPipeline pipeline = socketChannel.pipeline();
                             pipeline.addLast("idle", new IdleStateHandler(5, 0, 0, TimeUnit.MINUTES));
                             pipeline.addLast(new DelimiterBasedFrameDecoder(4096, Unpooled.copiedBuffer("#".getBytes())));
@@ -85,10 +85,10 @@ public class NettyBootStrapRunner implements ApplicationRunner, ApplicationListe
 
             // 等待服务器通道关闭
             channelFuture.channel().closeFuture().sync();
-        }catch (InterruptedException e){
+        } catch (InterruptedException e) {
             log.error("Netty服务器被中断", e);
             Thread.currentThread().interrupt();
-        }finally {
+        } finally {
             log.info("正在优雅关闭Netty服务器...");
             bossGroup.shutdownGracefully();
             workerGroup.shutdownGracefully();

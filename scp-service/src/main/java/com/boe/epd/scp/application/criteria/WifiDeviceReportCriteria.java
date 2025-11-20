@@ -27,7 +27,7 @@ public class WifiDeviceReportCriteria {
      * epdsize=1表示门牌尺寸为12.2寸
      * epdsize=2表示门牌尺寸为7.4寸
      */
-    private String epdsize;
+    private Integer epdsize;
     /**
      * 当前门牌的mac地址
      */

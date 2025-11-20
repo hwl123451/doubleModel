@@ -8,6 +8,7 @@ import com.boe.epd.scp.repository.entity.ConferenceRoomDooplatesFlushEntity;
 import com.boe.epd.scp.repository.entity.DoorplateEntity;
 import com.boe.epd.scp.repository.entity.UpgradeHistoryEntity;
 import com.boe.epd.scp.repository.enums.UpgradeStatusEnum;
+import com.boe.epd.scp.repository.enums.WifiDeviceEpdSizeEnum;
 import com.boe.epd.scp.repository.enums.WifiDeviceFlushStatusEnum;
 import com.boe.epd.scp.repository.enums.WifiDeviceReportTypeEnum;
 import com.boe.epd.scp.repository.mapper.ConferenceRoomDooplatesFlushMapper;
@@ -84,13 +85,13 @@ public class WifiDeviceBrokerApplication {
         }
         String url = networkSuccessDir;
         switch (criteria.getEpdsize()) {
-            case "0":
+            case 0:
                 url += "network-success-97.bin";
                 break;
-            case "1":
+            case 1:
                 url += "network-success-122.bin";
                 break;
-            case "2":
+            case 2:
                 url += "network-success-74.bin";
                 break;
             default:
@@ -187,7 +188,7 @@ public class WifiDeviceBrokerApplication {
         DoorplateEntity entity = DoorplateEntity.builder().mac(criteria.getMac()).battery(criteria.getBattery())
                 .version(criteria.getVersion()).temperature(criteria.getTemperature())
                 .rssi(criteria.getRssi() == null ? null : criteria.getRssi().toString())
-                .epdsize(criteria.getEpdsize()).build();
+                .epdsize(String.valueOf(criteria.getEpdsize())).build();
         doorplateMapper.updateDeviceInfoByMac(entity);
     }
 

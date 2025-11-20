@@ -185,6 +185,7 @@ public interface CardMapper {
             "    c.id, " +
             "    c.name, " +
             "    c.mac, " +
+            "    c.battery, " +
             "    l.battery AS bleBattery, " +
             "    wb.battery AS wifiBattery, " +
             "    c.status, " +

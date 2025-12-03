@@ -16,4 +16,5 @@ public class UpgradePackageQo {
     private String version;
     private String type;
     private List<String> userIds;
+    private Integer isValid;
 }

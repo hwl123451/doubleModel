@@ -9,10 +9,7 @@ import com.boe.epd.scp.repository.entity.*;
 
 import com.boe.epd.scp.repository.enums.CardRefreshStatusEnum;
 import com.boe.epd.scp.repository.enums.WifiDeviceFlushStatusEnum;
-import com.boe.epd.scp.repository.mapper.DoorplateFlushMapper;
-import com.boe.epd.scp.repository.mapper.DoorplateMapper;
-import com.boe.epd.scp.repository.mapper.DoorplateflushDoorplatesMapper;
-import com.boe.epd.scp.repository.mapper.MeetingMapper;
+import com.boe.epd.scp.repository.mapper.*;
 import com.google.gson.Gson;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,6 +53,11 @@ public class KeyExpireListener extends KeyExpirationEventMessageListener {
         //处理命令未回复
         extractCmd(new String(body));
 
+        extractOTACmd(new String(body));
+
+
+
+        OTATaskResendCatch(new String(body));
 
         TaskResendCatch(new String(body));
 
@@ -116,6 +118,15 @@ public class KeyExpireListener extends KeyExpirationEventMessageListener {
     @Autowired
     private DoorplateMapper doorplateMapper;
 
+    @Autowired
+    private  UpgradeHistoryMapper upgradeHistoryMapper;
+
+    public static boolean isValidInteger(String input) {
+        // 正则表达式，匹配非负整数
+        String regex = "^\\d+$";
+        return Pattern.matches(regex, input);
+    }
+
     public CmdTimeOutBO extractCmd(String input) {
         CmdTimeOutBO cmdTimeOutBO = new CmdTimeOutBO();
         String regex = RedisKey.CMD_RECEIVE + "_(.*?)_(.*?)#######";
@@ -168,6 +179,45 @@ public class KeyExpireListener extends KeyExpirationEventMessageListener {
 
         }
         return cmdTimeOutBO;
+    }
+
+    public void extractOTACmd(String input) {
+        CmdTimeOutBO cmdTimeOutBO = new CmdTimeOutBO();
+        String regex = RedisKey.OTA_CMD_RECEIVE+"_(.*?)_(.*?)#######";
+        Pattern pattern = Pattern.compile(regex);
+        Matcher matcher = pattern.matcher(input);
+        if (matcher.find()) {
+            String mac = matcher.group(1);
+            String uuid = matcher.group(2);
+            cmdTimeOutBO.setMac(mac);
+            cmdTimeOutBO.setUuid(uuid);
+        }
+
+    }
+
+    public void OTATaskResendCatch(String input) {
+        String prefix = RedisKey.OTA_TASK_SEND_MESSAGE;
+        Pattern pattern = Pattern.compile("^" + Pattern.quote(prefix));
+        Matcher matcher = pattern.matcher(input);
+
+
+        if (matcher.find()) {
+            String[] parts = input.split("_#######_");
+            String jsonPart = parts[1].replace("'", "\"");
+            Gson gson = new Gson();
+            TaskSendMessageResend taskSendMessageResend = gson.fromJson(jsonPart, TaskSendMessageResend.class);
+            String uuidInDb = upgradeHistoryMapper.selectUUIDNewInDb(taskSendMessageResend.getMac());
+            //判断是否是最新的uuid
+            if( !uuidInDb.equals(taskSendMessageResend.getUuid())){
+                return;
+            }
+
+            Integer finishState =upgradeHistoryMapper.selectCmdReceiveByMacAndCmdId(taskSendMessageResend.getMac(), taskSendMessageResend.getUuid());
+
+            if(finishState==0){
+                nettyAppHandler.createDynamicTaskOTA(taskSendMessageResend.getKeyT(), cron, taskSendMessageResend.getMessage(), taskSendMessageResend.getMac(), taskSendMessageResend.getUuid());
+            }
+        }
     }
 
     //重发监听

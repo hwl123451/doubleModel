@@ -1,21 +1,32 @@
 package com.boe.epd.scp.application.service;
 
 import com.alibaba.fastjson.JSON;
+import com.boe.epd.scp.application.criteria.DoubleModelOTATaskCriteria;
 import com.boe.epd.scp.device.broker.tcp.NettyAppHandler;
+import com.boe.epd.scp.device.broker.tcp.NettyChannel;
 import com.boe.epd.scp.device.broker.tcp.NettySendCallback;
 import com.boe.epd.scp.device.broker.tcp.comconfig.CmdMessageEnum;
 import com.boe.epd.scp.device.broker.tcp.constant.TaskSendMessageResend;
 import com.boe.epd.scp.device.broker.tcp.message.down.ImageDistributionMessage;
+import com.boe.epd.scp.device.broker.tcp.message.down.OtaDistributionMessage;
+import com.boe.epd.scp.device.broker.tcp.redis.RedissonUtil;
+import com.boe.epd.scp.device.broker.util.StringCommonUtils;
+import com.boe.epd.scp.domain.common.BusinessException;
 import com.boe.epd.scp.infrastructure.util.URLUtils;
+import com.boe.epd.scp.interfaces.rest.common.ResultCode;
 import com.boe.epd.scp.repository.bo.card.RefreshCardBo;
-import com.boe.epd.scp.repository.entity.CardEntity;
-import com.boe.epd.scp.repository.entity.MeetingCardsEntity;
-import com.boe.epd.scp.repository.entity.OrderEntity;
+import com.boe.epd.scp.repository.entity.*;
 import com.boe.epd.scp.repository.enums.CardRefreshStatusEnum;
+import com.boe.epd.scp.repository.enums.UpgradeStatusEnum;
 import com.boe.epd.scp.repository.mapper.MeetingMapper;
+import com.boe.epd.scp.repository.mapper.UpgradeHistoryMapper;
+import com.boe.epd.scp.repository.mapper.UpgragePackageMapper;
+import com.boe.epd.scp.repository.mapper.WifiAndBluetoothDeviceMapper;
 import com.google.gson.Gson;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.integration.transformer.StreamTransformer;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import com.boe.epd.scp.device.broker.tcp.redis.RedisKey;
@@ -23,8 +34,10 @@ import com.boe.epd.scp.device.broker.tcp.redis.RedisKey;
 import java.net.MalformedURLException;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -38,6 +51,12 @@ import javax.annotation.Resource;
 @Service
 public class DistributionTask {
 
+    @Resource
+    NettyChannel nettyChannel;
+
+
+    @Resource
+    private RedissonUtil redissonUtil;
     private static final Map<String, Integer> SIDE_MAP = Map.of(
             "ab", 1,
             "a", 2,
@@ -58,6 +77,17 @@ public class DistributionTask {
 
     @Resource
     private MeetingMapper meetingMapper;
+
+
+    @Autowired
+    private UpgradeHistoryMapper upgradeHistoryMapper;
+
+    @Resource
+    private WifiAndBluetoothDeviceMapper wifiAndBluetoothDeviceMapper;
+
+
+    @Autowired
+    private UpgragePackageMapper upgragePackageMapper;
 
     /**
      * 安全删除Redis key（存在时才删除）
@@ -83,12 +113,12 @@ public class DistributionTask {
 
         String cmdKeyT = RedisKey.CMD_RECEIVE + "_" + cardBo.getMac() + "_" + entity.getCmdId() + "#######";
         deleteIfExists(cmdKeyT); // 先删除已存在的
-        redissonUtil1.setRBucket(cmdKeyT, 1, 120, TimeUnit.SECONDS);
+        redissonUtil1.setRBucket(cmdKeyT, 1, 60, TimeUnit.SECONDS);
 
 
         log.info("进入发送, mac: {}, cmdId: {}", mac, cmdId);
         String keyT = entity.getCmdId();
-        redissonUtil1.setRBucket(keyT + "######" + RedisKey.TASK_TIME_OUT, "1", 240, TimeUnit.SECONDS);
+        redissonUtil1.setRBucket(keyT + "######" + RedisKey.TASK_TIME_OUT, "1", 120, TimeUnit.SECONDS);
 
 
         // ============ 3. 解析图片URL（增强异常处理） ============
@@ -151,12 +181,12 @@ public class DistributionTask {
 
         String keyT1 = RedisKey.TASK_SEND_MESSAGE + "_" + cardBo.getMac() + "_" + entity.getCmdId() + "_#######_" + taskSendMessageResendJson;
         redissonUtil1.deleteKeysByPattern(RedisKey.TASK_SEND_MESSAGE + "_" + cardBo.getMac() + "_" + entity.getCmdId() + "_#######_" + "*"); // 删除所有匹配前缀的key
-        redissonUtil1.setRBucket(keyT1, 1, 2, TimeUnit.MINUTES);
+        redissonUtil1.setRBucket(keyT1, 1, 1, TimeUnit.MINUTES);
 
 
         String keyT2 = RedisKey.IMAGE_DEVICE_COUNT + "_" + cardBo.getMac() + "_" + entity.getCmdId() + "#######";
 
-        redissonUtil1.setRBucket(keyT2, 1, 2, TimeUnit.MINUTES);
+        redissonUtil1.setRBucket(keyT2, 1, 1, TimeUnit.MINUTES);
 
         if (Boolean.FALSE.equals(nettySendCallback.getState())) {
             log.error("设备掉线");
@@ -276,5 +306,128 @@ public class DistributionTask {
         log.info("任务{} 已处理完毕", cmdId);
     }
 
+
+    void getDeviceOnline(List<String> macs) {
+        for (String mac : macs) {
+            if (mac != null && !nettyChannel.channelMap.containsKey(mac)) {
+                // log.info(String.valueOf(nettyChannel.channelMap.containsKey(mac)));
+                throw new BusinessException(ResultCode.DEVICE_NOT_ONLINE);
+            }
+        }
+    }
+
+//    private static boolean isAllDeviceMatchOta(List<WifiAndBluetoothDeviceEntity> deviceEntities,  UpgradePackageEntity otaEntity) {
+//        return deviceEntities.stream()
+//                .allMatch(device ->
+//                        device.getFwType().equals(otaEntity.getFwType()) &&
+//                                device.getEpdSize().equals(otaEntity.getType())
+//                );
+//    }
+
+
+    public void otaDistributionTransactional(Integer otaId, List<String> macs) {
+
+
+        List<WifiAndBluetoothDeviceEntity> deviceEntities = wifiAndBluetoothDeviceMapper.getDevicesByMacs(macs) ;
+
+
+        UpgradePackageEntity otaEntity = upgragePackageMapper.selectById(otaId);
+        if (otaEntity == null) {
+            throw new BusinessException(ResultCode.OTA_FILE_NOT_EXISTS);
+        }
+//        if (!isAllDeviceMatchOta(deviceEntities,otaEntity)) {
+//            throw new BusinessException(ResultCode.OTA_IS_MATCH_DEVICE);
+//        }
+        for (WifiAndBluetoothDeviceEntity device :deviceEntities) {
+            sendOTAMessage2Device(device,otaEntity);
+        }
+
+
+
+    }
+
+
+
+
+
+
+    @Async("taskReSendThreadPool")
+    public void sendOTAMessage2Device(WifiAndBluetoothDeviceEntity device,UpgradePackageEntity otaEntity){
+
+        UpgradeHistoryEntity historyEntity = UpgradeHistoryEntity.builder()
+                .mac(device.getMac())
+                .version(otaEntity.getVersion())
+                .createTime(LocalDateTime.now())
+                .status(UpgradeStatusEnum.UPGRADING.getCode())
+                .upgradePackageId(otaEntity.getId())
+                .build();
+        log.info("进入发送");
+        upgradeHistoryMapper.insert(historyEntity);
+        Integer otaHistoryId=historyEntity.getId();
+
+
+        //设置过期时间
+        String cmdKeyT = RedisKey.OTA_CMD_RECEIVE + "_" + device.getMac() + "_" + otaHistoryId + "#######";
+        deleteIfExists(cmdKeyT); // 先删除已存在的
+        redissonUtil.setRBucket(cmdKeyT, 1, 60, TimeUnit.SECONDS);
+
+        String cmdKeyT1 = RedisKey.OTA_DEVICE_COUNT + "_" + device.getMac() + "_" + otaHistoryId + "#######";
+        redissonUtil.setRBucket(cmdKeyT1, 1, 60, TimeUnit.SECONDS);
+
+
+        List<String> ListOtaName= StringCommonUtils.covertFilename2List(otaEntity.getFileName());
+        String preBinPath1 = preBinPath.replace("/bin/","/upgrade/");
+        String ulrWithPath =preBinPath1 +ListOtaName.get(0);
+        String host, port, path;
+        try {
+            host = URLUtils.extractHost(ulrWithPath);
+            port = String.valueOf(URLUtils.extractPort(ulrWithPath));
+            path = URLUtils.extractPath(ulrWithPath);
+        } catch (MalformedURLException e) {
+            log.error("TFTP URL解析失败: {}", ulrWithPath, e);
+            throw new IllegalArgumentException("图片URL格式错误: " + ulrWithPath, e);
+        }
+
+
+        OtaDistributionMessage otaDistributionMessage = OtaDistributionMessage.builder()
+                .mac(device.getMac())
+                .cmd(CmdMessageEnum.OTA_DISTRIBUTION_SEND.getCMD())
+                .direction(CmdMessageEnum.OTA_DISTRIBUTION_SEND.getDirection())
+                .cmd_id(otaHistoryId.toString())
+                .version("1.0")
+                .host(host)
+                .port(port)
+                .currentNum(1)
+                .totalNum(ListOtaName.size())
+                .path(path)
+                .ssl("http")
+                .ota_device_version(otaEntity.getVersion())
+                .build();
+
+
+
+        String jsonStr = JSON.toJSONString(otaDistributionMessage);
+        nettyAppHandler.sendMsg(device.getMac(), jsonStr, nettySendCallback);
+
+        String key = device.getMac() + "-" + otaHistoryId;
+        //nettyAppHandler.sendMsg(device.getMac(), jsonStr, nettySendCallback);
+        //放置一个redis 存储开头是mac_uuid 存储count message
+        TaskSendMessageResend taskSendMessageResend =TaskSendMessageResend.builder()
+                .message(jsonStr)
+                .count(1)
+                .mac(device.getMac())
+                .uuid(String.valueOf(otaHistoryId))
+                .keyT(key)
+                .build();
+        String  taskSendMessageResendJson= JSON.toJSONString(taskSendMessageResend);
+
+        String keyT1 = RedisKey.OTA_TASK_SEND_MESSAGE+ "_"+device.getMac() + "_" +otaHistoryId+"_#######_"+taskSendMessageResendJson;
+        redissonUtil1.deleteKeysByPattern(RedisKey.OTA_TASK_SEND_MESSAGE+ "_"+device.getMac() + "*"); // 删除所有匹配前缀的key
+        redissonUtil.setRBucket(keyT1, 1, 1, TimeUnit.MINUTES);
+
+
+
+
+    }
 
 }

@@ -79,6 +79,11 @@ public class NettyAppHandler {
 
     private MeetingMapper meetingMapper;
 
+    private UpgradeHistoryMapper upgradeHistoryMapper;
+
+
+    private UpgragePackageMapper upgragePackageMapper;
+
 
     private DoorplateMapper doorplateMapper;
 
@@ -92,7 +97,9 @@ public class NettyAppHandler {
                            RedissonUtil redissonUtil,
                            NettySendCallback nettySendCallback,
                            TaskSchedulerData taskSchedulerData, WifiAndBluetoothDeviceMapper wifiAndBluetoothDeviceMapper,
-                           TaskScheduler taskScheduler, MeetingMapper meetingMapper, DoorplateMapper doorplateMapper, DoorplateflushDoorplatesMapper doorplateflushDoorplatesMapper, DoorplateFlushMapper doorplateFlushMapper) {
+                           TaskScheduler taskScheduler, MeetingMapper meetingMapper, DoorplateMapper doorplateMapper,
+                           DoorplateflushDoorplatesMapper doorplateflushDoorplatesMapper, DoorplateFlushMapper doorplateFlushMapper,
+                           UpgragePackageMapper upgragePackageMapper,UpgradeHistoryMapper upgradeHistoryMapper) {
         log.info("🔧 NettyAppHandler 构造函数开始注入依赖...");
 
         // ✅ 防御性检查
@@ -107,11 +114,15 @@ public class NettyAppHandler {
         this.taskSchedulerData = taskSchedulerData;
         this.taskScheduler = taskScheduler;
         this.meetingMapper = meetingMapper;
+        this.wifiAndBluetoothDeviceMapper =wifiAndBluetoothDeviceMapper;
+        this.upgradeHistoryMapper=upgradeHistoryMapper;
+        this.upgragePackageMapper=upgragePackageMapper;
         nettyChannel.handlerMap.put("DEVICE_ONLINE", new DeviceOnlineHandler(this, nettySendCallback, wifiAndBluetoothDeviceMapper, doorplateMapper));
         nettyChannel.handlerMap.put("HEART_BEAT", new DeviceHeartBeatHandler(this, nettySendCallback, wifiAndBluetoothDeviceMapper, doorplateMapper));
         nettyChannel.handlerMap.put("IMAGE_DISTRIBUTION", new ImageUpdateReplyHandler(this, redissonUtil, taskSchedulerData, host, nginxPort, sslMessage,
                 cron, nettySendCallback, wifiAndBluetoothDeviceMapper, meetingMapper, doorplateFlushMapper, doorplateflushDoorplatesMapper));
-        nettyChannel.handlerMap.put("OTA_DISTRIBUTION", new OTADistributionReplyHandler(nettySendCallback, this, redissonUtil, taskSchedulerData, host, nginxPort, sslMessage));
+        nettyChannel.handlerMap.put("OTA_DISTRIBUTION", new OTADistributionReplyHandler(nettySendCallback, this, redissonUtil, wifiAndBluetoothDeviceMapper,
+                upgradeHistoryMapper,upgragePackageMapper ,taskSchedulerData,host, nginxPort, sslMessage));
 
         log.info("✅ NettyAppHandler 构造函数完成，nettyChannel: {}", nettyChannel.hashCode());
     }
@@ -232,6 +243,37 @@ public class NettyAppHandler {
                 redissonUtil.setRBucket(cmdKeyT, 1, 90, TimeUnit.SECONDS);
                 sendMsg(mac, message, nettySendCallback);
             } else {
+
+
+                log.error("设备重发失败，原因 设备{}不在线", mac);
+                if (!uuid.equals(cmdIdDbNewest)) {
+                    taskSchedulerData.cancelTask(mac + "-" + uuid);
+                }
+            }
+
+        } catch (Exception e) {
+            log.error(e.getMessage());
+        }
+
+    }
+
+
+    public void sendMessageOTA(String message, String mac, String uuid) {
+        //判断这个uuid对应的任务是最新的
+
+        String cmdIdDbNewest = upgradeHistoryMapper.selectUUIDNewInDb(mac);
+        try {
+
+            if ((uuid.equals(cmdIdDbNewest)) && nettyChannel.channelMap.containsKey(mac)) {
+
+                log.error("进入");
+
+                String cmdKeyT = RedisKey.CMD_RECEIVE + "_" + mac + "_" + uuid + "#######";
+                redissonUtil.setRBucket(cmdKeyT, 1, 90, TimeUnit.SECONDS);
+                sendMsg(mac, message, nettySendCallback);
+            } else {
+
+
                 log.error("设备重发失败，原因 设备{}不在线", mac);
                 if (!uuid.equals(cmdIdDbNewest)) {
                     taskSchedulerData.cancelTask(mac + "-" + uuid);
@@ -272,6 +314,55 @@ public class NettyAppHandler {
             Runnable task = () -> {
                 counter.incrementAndGet();
                 sendMessage(message, mac, uuid);
+                // 判断是否执行了 3 次
+                if (counter.get() >= 3) {
+                    taskSchedulerData.cancelTask(taskId);
+                }
+            };
+            scheduledTaskRegistrar.addCronTask(new CronTask(task, new CronTrigger(cronExpression)));
+            scheduledTaskRegistrar.afterPropertiesSet();
+            // 将任务添加到容器中
+            ScheduledTask scheduledTask = scheduledTaskRegistrar.getScheduledTasks().stream().findFirst().orElse(null);
+            if (scheduledTask != null) {
+                taskSchedulerData.scheduledTasks.put(taskId, scheduledTask);
+            }
+        } catch (Exception e) {
+            Thread.currentThread().interrupt();
+        }
+
+
+    }
+
+
+
+    @Async("taskReSendThreadPool")
+    public void createDynamicTaskOTA(String taskId, String cronExpression, String message, String mac, String uuid) {
+
+        if (!CronExpression.isValidExpression(cronExpression)) {
+            throw new IllegalArgumentException("无效的 Cron 表达式: " + cronExpression);
+        }
+
+        // 如果任务已存在，先取消旧任务
+        if (taskSchedulerData.scheduledTasks.containsKey(taskId)) {
+            Set<String> taskIds = taskSchedulerData.getAllTaskIdsByMac(mac);
+            for (String taskId1 : taskIds) {
+                taskSchedulerData.cancelTask(taskId1);
+            }
+        }
+
+        log.info("创建定时任务:{}", taskId);
+        sendMsg(mac, message, nettySendCallback);
+        // 创建定时任务
+        ScheduledTaskRegistrar scheduledTaskRegistrar = new ScheduledTaskRegistrar();
+        scheduledTaskRegistrar.setTaskScheduler(taskScheduler);
+
+
+        AtomicInteger counter = new AtomicInteger(0);
+        taskSchedulerData.taskCounters.put(taskId, counter);
+        try {
+            Runnable task = () -> {
+                counter.incrementAndGet();
+                sendMessageOTA(message, mac, uuid);
                 // 判断是否执行了 3 次
                 if (counter.get() >= 3) {
                     taskSchedulerData.cancelTask(taskId);

@@ -131,7 +131,9 @@ public class ImageUtils {
             case COLOR_BWR:
                 if("CG_74".equals(cardType)){
                     imageBytes = getImageBytes(bufferedImage, 2);
-                }
+                }else
+                    imageBytes = getImageBytes(bufferedImage, mode);
+
                 break;
             default:
                 imageBytes = getImageBytes(bufferedImage, mode);

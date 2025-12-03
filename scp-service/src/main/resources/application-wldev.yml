@@ -24,9 +24,9 @@ netty:
   port: ${NETTY_PORT:8401}
 
 
-mybatis:
-  configuration:
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+#mybatis:
+#  configuration:
+#    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
 
 
 mqtt:
@@ -40,12 +40,12 @@ mqtt:
 application:
   #192.168.10.2
   #10.06.26.2
-  signage-host: ${PICTURE_HOST:192.168.1.101}
+  signage-host: ${PICTURE_HOST:10.16.26.116}
   picture-pack-num: ${PICTURE_PACK_NUM:1}
   ssl: ${ssl:0}
   #image-bin-url: http://${PICTURE_HOST:10.16.26.123}:${PICTURE_PORT:8621}/file/bin/
   #image-bin-url: http://${PICTURE_HOST:localhost}:${PICTURE_PORT:80}/file/bin/
-  image-bin-url: http://${PICTURE_HOST:192.168.1.101}:${PICTURE_PORT:8621}/file/bin/
+  image-bin-url: http://${PICTURE_HOST:10.16.26.116}:${PICTURE_PORT:8621}/file/bin/
   #image-bin-url: http://${PICTURE_HOST:localhost}:${PICTURE_PORT:8621}/file/bin/
   ap-ota-url: http://${PICTURE_HOST:localhost}:${PICTURE_PORT:8621}/file/fw/AP/OTA.bin
   bin-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/bin
@@ -58,7 +58,7 @@ application:
   ttf-zh-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/fonts/zh
   platform-logo-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/platform
   bin-source-keep: true
-  local-addr: ${LOCAL_ADDR:10.16.26.31}/${LOCAL_ADDR_MASK:255.255.255.0}
+  local-addr: ${LOCAL_ADDR:10.16.26.116}/${LOCAL_ADDR_MASK:255.255.255.0}
   upgrade-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/upgrade
   document-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/document
   document-url: http://${PICTURE_HOST:1localhost}:${PICTURE_PORT:80}/file/document/
@@ -69,7 +69,7 @@ application:
     cards-refresh-timeout-check-cron: 0 0/15 * * * ?
 
 cron:
-  taskReSend:  0 0/2 * * * ?
+  taskReSend:  0 0/1 * * * ?
 
 logging:
   level:

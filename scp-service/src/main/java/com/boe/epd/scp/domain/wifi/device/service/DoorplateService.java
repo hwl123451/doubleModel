@@ -35,6 +35,7 @@ import org.springframework.util.CollectionUtils;
 import javax.annotation.Resource;
 import java.io.File;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -199,6 +200,7 @@ public class DoorplateService implements DoorplateHook {
         return entity.getId();
     }
 
+
     public void updateDoorplateFlushDoorplates(int doorplateFlushId, List<WifiDeviceFlushTemplateCriteria> wifis) {
         List<DoorplateFlushDoorplatesEntity> olds = doorplateflushDoorplatesMapper.selectByDoorplateFlushId(doorplateFlushId);
         Map<Integer, DoorplateFlushDoorplatesEntity> map =
@@ -272,10 +274,25 @@ public class DoorplateService implements DoorplateHook {
             2, "ab"
 
     );
+
+    public static boolean within30Seconds(LocalDateTime a, LocalDateTime b) {
+        long delta = ChronoUnit.SECONDS.between(a, b); // 负值表示 b 早于 a
+        return Math.abs(delta) <= 30;
+    }
+    @Autowired
+    DoorplateService doorplateService;
     public void flush(WifiFlushCriteria criteria) {
 
         Integer doorplateFlushId = criteria.getId();
         DoorplateFlushEntity doorplateFlushEntity = doorplateFlushMapper.selectTemplateById(doorplateFlushId);
+
+
+        if(doorplateFlushEntity.getUpdateTime()!=null&& within30Seconds(doorplateFlushEntity.getUpdateTime(),LocalDateTime.now())){
+            throw new BusinessException(ResultCode.DEVICE_IS_WORKING.getMessage());
+        }
+        doorplateFlushEntity.setUpdateTime(LocalDateTime.now());
+        doorplateFlushMapper.update1(doorplateFlushEntity);
+
         if (doorplateFlushEntity == null) {
             throw new BusinessException(ResultCodeUtils.appendMessage(ResultCode.DOORPLATE_TASK_NOT_EXIST, String.valueOf(doorplateFlushId)));
 
@@ -292,6 +309,7 @@ public class DoorplateService implements DoorplateHook {
         List<DoorplateFlushDoorplatesEntity> flushDevices = doorplateflushDoorplatesMapper.selectByDoorplateFlushId(doorplateFlushId);
         log.error("asdas"+criteria.getSide());
         String side = INPUT_SIDE_MAP.get(criteria.getSide());
+
 
         List<Integer> wifiIds = criteria.getWifiIds();
         flushDevices.forEach(flushDevice -> {
@@ -312,7 +330,7 @@ public class DoorplateService implements DoorplateHook {
             //wifi 处理
             String epdsize = doorplateEntity.getEpdsize();
             if(!EPD_SIZE.contains(epdsize)){
-
+                log.error("进入双模设备");
                 RefreshCardBo cardBo =RefreshCardBo.builder()
                         .mac(mac)
                         .cardType(doorplateEntity.getEpdsize())
@@ -356,7 +374,7 @@ public class DoorplateService implements DoorplateHook {
             }
 
             int picValue = WifiDeviceEpdSizeEnum.getPicValueByCode(Integer.valueOf(doorplateEntity.getEpdsize()));
-
+            log.error("进入wifi门派");
             try {
 
                 //更新下发状态

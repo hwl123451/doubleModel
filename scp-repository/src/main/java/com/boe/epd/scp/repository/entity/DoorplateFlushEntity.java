@@ -6,6 +6,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.Id;
 
+import java.time.LocalDateTime;
+
 /**
  * 门牌刷新
  * @author: caoxuhao
@@ -37,5 +39,7 @@ public class DoorplateFlushEntity extends BaseEntitiy{
 
     /**成功刷新的门牌数*/
     private Integer okCards;
+
+    private LocalDateTime updateTime;
 
 }

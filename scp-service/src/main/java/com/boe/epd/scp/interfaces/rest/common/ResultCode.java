@@ -128,6 +128,15 @@ public enum ResultCode implements ResultCodeInterface{
     UPLOAD_FILE_ERROR(3105,"上传文件错误"),
     VERSION_EXISTS(3106,"版本号已存在"),
     DEVICE_NULL(3107,"请选择要升级的设备"),
+
+
+    TASK_DEVICE_CONTAIN_NULL(2115,"设备mac是空的"),
+
+    DEVICE_NOT_ONLINE(1405, "双模设备wifi未连接，网页升级需要wifi连接"),
+    OTA_IS_MATCH_DEVICE(1407, "OTA文件与设备类型不符"),
+    OTA_FILE_NOT_EXISTS(1406, "OTA文件不存在"),
+
+    DEVICE_IS_WORKING(14099, "任务未下发，设备正在工作中，请30s后在重试"),
     ;
 
     private int code;

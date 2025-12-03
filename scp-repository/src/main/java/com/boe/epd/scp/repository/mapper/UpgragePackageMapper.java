@@ -15,8 +15,15 @@ import java.util.List;
 @Repository
 @Mapper
 public interface UpgragePackageMapper {
-    @Insert("insert into upgrade_package (version, type, fileName, remark, user_id, create_time, update_time,is_valid) " +
-            "values (#{version}, #{type}, #{fileName}, #{remark}, #{userId}, #{createTime}, #{updateTime},#{isValid})")
+    @Insert({
+            "<script>",
+            "insert into upgrade_package (version, type, fileName, remark, user_id, create_time, update_time, is_valid,device_type",
+            "<if test='fwType != null'>, fw_type</if>",
+            ") values (#{version}, #{type}, #{fileName}, #{remark}, #{userId}, #{createTime}, #{updateTime}, #{isValid},#{deviceType}",
+            "<if test='fwType != null'>, #{fwType}</if>",
+            ")",
+            "</script>"
+    })
     int insert(UpgradePackageEntity entity);
 
     @Update("update upgrade_package set version = #{version}, type = #{type}, fileName = #{fileName},remark=#{remark},update_time=#{updateTime},is_valid=#{isValid} where version = #{version}")
@@ -31,6 +38,7 @@ public interface UpgragePackageMapper {
     @Select("<script>" +
             " select id,version, type, fileName, remark, user_id as userId, create_time as createTime, update_time as updateTime,is_valid as isValid from upgrade_package" +
             "<where>" +
+            "type IN ('A','B','C','D') " +
             " <if test=\"userIds != null\">" +
             "   and user_id in " +
             "   <foreach item='item' index='index' collection='userIds' open='(' separator=', ' close=')'>" +
@@ -48,6 +56,29 @@ public interface UpgragePackageMapper {
             "</script>"
     )
     List<UpgradePackageEntity> page(UpgradePackageQo qo);
+
+
+    @Select("<script>" +
+            " select id,version, type, fileName, remark, user_id as userId, create_time as createTime, update_time as updateTime,is_valid as isValid from upgrade_package" +
+            "<where>" +
+            "device_type='double'" +
+            " <if test=\"userIds != null\">" +
+            "   and user_id in " +
+            "   <foreach item='item' index='index' collection='userIds' open='(' separator=', ' close=')'>" +
+            "     #{item}" +
+            "   </foreach> " +
+            " </if>" +
+            "<if test=\"version != null and version != ''\">" +
+            " and version = #{version,jdbcType=VARCHAR} " +
+            "</if>" +
+            "<if test=\"type != null and type != ''\">" +
+            " and type = #{type,jdbcType=VARCHAR} " +
+            "</if>" +
+            "</where>" +
+            " order by create_time desc" +
+            "</script>"
+    )
+    List<UpgradePackageEntity> page1(UpgradePackageQo qo);
 
     @Select("<script>" +
             " select id,version, type, fileName, remark, user_id as userId, create_time as createTime, update_time as updateTime,is_valid as isValid from upgrade_package" +
@@ -70,7 +101,13 @@ public interface UpgragePackageMapper {
     )
     List<UpgradePackageEntity> list(UpgradePackageQo qo);
 
-    @Select("select id,version, type, fileName, remark, user_id as userId, create_time as createTime, update_time as updateTime,is_valid as isValid from upgrade_package where id=#{id}")
+    @Results(
+            id = "upgradePackageMap",
+            value = {
+                    @Result(column = "fw_type", property = "fwType"),
+
+            })
+    @Select("select id,version, type, fileName, remark, user_id,fw_type as userId, create_time as createTime, update_time as updateTime,is_valid as isValid from upgrade_package where id=#{id}")
     UpgradePackageEntity selectById(Integer id);
 
 }

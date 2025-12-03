@@ -7,13 +7,16 @@ import com.boe.epd.scp.infrastructure.interceptor.RequestHeaderContextHolder;
 import com.boe.epd.scp.infrastructure.util.Sequence;
 import com.boe.epd.scp.interfaces.rest.common.ResultCode;
 import com.boe.epd.scp.repository.entity.CardEntity;
+import com.boe.epd.scp.repository.entity.DoorplateEntity;
 import com.boe.epd.scp.repository.entity.MeetingCardsEntity;
 import com.boe.epd.scp.repository.mapper.CardMapper;
+import com.boe.epd.scp.repository.mapper.DoorplateMapper;
 import com.boe.epd.scp.repository.mapper.MeetingMapper;
 import com.boe.epd.scp.scheduler.Constants;
 import com.boe.epd.scp.scheduler.QuartzSchedulerAdapter;
 import com.boe.epd.scp.scheduler.job.CardsStatusCheckJob;
 import lombok.extern.slf4j.Slf4j;
+import org.checkerframework.checker.units.qual.A;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -43,6 +46,9 @@ public class CardService {
     private QuartzSchedulerAdapter quartzSchedulerAdapter;
     @Value("${application.job.cards-status-check-cron}")
     private String cardsStatusCheckCron;
+
+    @Autowired
+    private DoorplateMapper doorplateMapper;
 
 //    @PostConstruct
     public void cardsStatusCheck() {
@@ -78,6 +84,14 @@ public class CardService {
     public void update(CardCriteria criteria) {
         CardEntity entity = CardConverter.INSTANCE.convertToEntity(criteria);
         int res = cardMapper.update(entity);
+        //同步更新doorplate表
+        String mac = criteria.getMac();
+        String name = criteria.getName();
+        DoorplateEntity doorplateEntity = doorplateMapper.selectByMac(mac);
+        String userId = RequestHeaderContextHolder.getUserId();
+        if (doorplateEntity != null) {
+            doorplateMapper.update(doorplateEntity.getId(), name, userId);
+        }
         // 维护蓝牙刷新
         if (res > 0) {
             MeetingCardsEntity meetingCards = MeetingCardsEntity.builder()

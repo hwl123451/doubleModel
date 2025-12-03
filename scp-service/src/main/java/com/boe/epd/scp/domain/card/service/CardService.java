@@ -84,7 +84,7 @@ public class CardService {
     public void update(CardCriteria criteria) {
         CardEntity entity = CardConverter.INSTANCE.convertToEntity(criteria);
         int res = cardMapper.update(entity);
-        //同步更新doorplate表
+        //双模同步更新doorplate表
         String mac = criteria.getMac();
         String name = criteria.getName();
         DoorplateEntity doorplateEntity = doorplateMapper.selectByMac(mac);

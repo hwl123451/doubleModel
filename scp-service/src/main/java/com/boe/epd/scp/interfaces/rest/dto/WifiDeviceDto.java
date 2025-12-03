@@ -45,6 +45,9 @@ public class WifiDeviceDto {
     @ApiModelProperty(value = "设备型号", required = false, example = "1.1.1")
     private String epdSizeName;
 
+    @ApiModelProperty(value = "设备型号", required = false, example = "1.1.1")
+    private String epdSize;
+
     @ApiModelProperty(value = "设备上报信息时间", required = false, example = "2020-01-01 00:00:00")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss",timezone = "GMT+8")
     private LocalDateTime reportTime;

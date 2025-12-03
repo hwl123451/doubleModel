@@ -14,12 +14,10 @@ import com.boe.epd.scp.interfaces.rest.common.ResultCode;
 import com.boe.epd.scp.interfaces.rest.dto.WifiDeviceDto;
 import com.boe.epd.scp.repository.bo.conference.DoorplateBo;
 import com.boe.epd.scp.repository.bo.template.TemplateTypeBo;
+import com.boe.epd.scp.repository.entity.DoorplateEntity;
 import com.boe.epd.scp.repository.enums.SysRoleEnum;
 import com.boe.epd.scp.repository.enums.WifiDeviceEpdSizeEnum;
-import com.boe.epd.scp.repository.mapper.ConferenceRoomDoorplatesMapper;
-import com.boe.epd.scp.repository.mapper.DoorplateMapper;
-import com.boe.epd.scp.repository.mapper.DoorplateflushDoorplatesMapper;
-import com.boe.epd.scp.repository.mapper.TemplateTypeMapper;
+import com.boe.epd.scp.repository.mapper.*;
 import com.boe.epd.scp.repository.qo.WifiDeviceListQo;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -34,8 +32,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * @author caoxuhao
@@ -44,6 +45,9 @@ import java.util.List;
 @Service
 @Slf4j
 public class WifiDeviceApplication {
+
+	private static final long CG_TIMEOUT_SECONDS = 180L;
+	private static final long OTHER_TIMEOUT_SECONDS = 600L;
 
 	@Autowired
 	private DoorplateService doorplateService;
@@ -65,6 +69,13 @@ public class WifiDeviceApplication {
 
 	@Autowired
 	private TemplateTypeMapper templateTypeMapper;
+
+	@Autowired
+	private CardMapper cardMapper;
+
+	@Autowired
+	private MeetingMapper meetingMapper;
+
 
 	@Transactional(rollbackFor = Exception.class)
 	public int add(WifiDeviceCriteria criteria) {
@@ -89,6 +100,12 @@ public class WifiDeviceApplication {
 
 	@Transactional(rollbackFor = Exception.class)
 	public void delete(int id) {
+		DoorplateEntity entity = doorplateMapper.selectById(id);
+		String mac = entity.getMac();
+		String cardId = cardMapper.selectIdByMac(mac);
+		if (cardId != null) {
+			removeCard(cardId);
+		}
 
 		//如果门牌绑定了会议室，或者门牌有正在进行的任务。不能删。
 		Integer count = conferenceRoomDoorplatesMapper.countByDoorplateId(id);
@@ -115,6 +132,7 @@ public class WifiDeviceApplication {
 	public PageResponseDto<WifiDeviceDto> page(WifiDeviceListCriteria criteria) {
 		Integer roleId = RequestHeaderContextHolder.getRoleId();
 		List<String> userIds = authorizationDomainService.getAuthorization();
+		Integer deviceStatusCriteria = criteria.getDevStatus();
 		if (userIds != null && userIds.size() == 0) {
 			//没有权限
 			return PageResponseDto.<WifiDeviceDto>builder()
@@ -156,11 +174,11 @@ public class WifiDeviceApplication {
 					doSelectPageInfo(() -> doorplateMapper.selectListPlatform(qo));
 		} else {
 			pageInfo = PageHelper.startPage(criteria.getPageNum(), criteria.getPageSize(), true).
-					doSelectPageInfo(() -> doorplateMapper.selectList(qo));
+					doSelectPageInfo(() -> doorplateMapper.selectListNew(qo));
 		}
 
 		List<DoorplateBo> entities = pageInfo.getList();
-		List<WifiDeviceDto> dtos = null;
+		List<WifiDeviceDto> dtos = new ArrayList<>();
 		if (pageInfo.getTotal() > 0 && CollectionUtils.isNotEmpty(entities)) {
 			dtos = WifiDeviceAssembler.INSTANCE.convertBo2Dtos(entities);
 		}
@@ -179,14 +197,58 @@ public class WifiDeviceApplication {
 				} else {
 					TemplateTypeBo templateTypeBo = templateTypeMapper.selectByCardType(doorplateBo.getEpdsize());
 					dtos.get(i).setEpdSizeName(templateTypeBo.getSizeName());
+					dtos.get(i).setEpdSize(doorplateBo.getEpdsize());
 					dtos.get(i).setScreenResolutions(templateTypeBo.getWidth() + "x" + templateTypeBo.getHeight());
 				}
 			}
 		}
 
-		return PageResponseDto.<WifiDeviceDto>builder()
-				.total(pageInfo.getTotal()).list(dtos).current(criteria.getPageNum()).build();
+		// 主逻辑
+		for (WifiDeviceDto wifiDeviceDto : dtos) {
+			LocalDateTime reportTime = wifiDeviceDto.getReportTime();
+			LocalDateTime now = LocalDateTime.now();
+			String epdSize = wifiDeviceDto.getEpdSize();
+			String fwType = extractFwType(epdSize);
+			long timeoutSeconds = "CG".equals(fwType) ? CG_TIMEOUT_SECONDS : OTHER_TIMEOUT_SECONDS;
+			boolean isOnline = reportTime != null && !reportTime.isBefore(now.minusSeconds(timeoutSeconds));
+			wifiDeviceDto.setDevStatus(isOnline ? "1" : "0");
+		}
+		// 过滤
+		List<WifiDeviceDto> resDtos;
+		if (deviceStatusCriteria == null) {
+			resDtos = new ArrayList<>(dtos);
+		} else if (deviceStatusCriteria == 0 || deviceStatusCriteria == 1) {
+			String targetStatus = String.valueOf(deviceStatusCriteria);
+			resDtos = dtos.stream()
+					.filter(dto -> targetStatus.equals(dto.getDevStatus()))
+					.collect(Collectors.toList());
+		} else {
+			throw new IllegalArgumentException("deviceStatusCriteria must be 0, 1, or null");
+		}
 
+
+		return PageResponseDto.<WifiDeviceDto>builder()
+				.total((long) resDtos.size()).list(resDtos).current(criteria.getPageNum()).build();
+
+	}
+
+	// 工具方法：安全提取 fwType
+	private static String extractFwType(String epdSize) {
+		if (epdSize == null) return null;
+		String[] parts = epdSize.split("_", 2);
+		return parts.length > 0 ? parts[0] : null;
+	}
+
+
+	public Integer removeCard(String id) {
+		ResultCode result = ResultCode.OK;
+		cardMapper.updateCardExtra(id);
+		meetingMapper.deleteMeetingCardsByCardId(id);
+		cardMapper.deleteById(id);
+		cardMapper.deleteCardLocationByCardId(id);
+		String mac = cardMapper.selectMacById(id);
+		doorplateMapper.deleteByMac(mac);
+		return result.getCode();
 	}
 
 }

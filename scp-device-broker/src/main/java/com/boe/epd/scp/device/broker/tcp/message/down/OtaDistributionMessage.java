@@ -16,4 +16,6 @@ public class OtaDistributionMessage extends DownBaseMessage {
     private String ssl;
     private Integer currentNum;
     private Integer totalNum;
+
+    private String ota_device_version;
 }

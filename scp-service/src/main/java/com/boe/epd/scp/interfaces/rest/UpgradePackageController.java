@@ -19,6 +19,7 @@ import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.BindingResult;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -74,6 +75,16 @@ public class UpgradePackageController {
         return ResultBody.ok().data(page);
     }
 
+    @ApiOperation("双模升级文件列表(分页)")
+    @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN, SysRoleEnum.ROOT})
+    @PostMapping("/doubleModel/page")
+    public ResultBody<PageResponseDto<UpgradePackageDto>> page1(@RequestBody UpgradeListCriteria criteria) {
+        PageResponseDto<UpgradePackageDto> page = upgradePackageApplication.page1(criteria);
+        return ResultBody.ok().data(page);
+    }
+
+
+
     @ApiOperation("设置是否可用")
     @PrivilegeCheck({SysRoleEnum.NORMAL_ADMIN, SysRoleEnum.ROOT})
     @PostMapping("/valid")
@@ -102,6 +113,15 @@ public class UpgradePackageController {
     @GetMapping("/upgrade/ap")
     public ResultBody<Void> upgradeAp(@RequestParam String mac) {
         upgradePackageApplication.upgradeAp(mac);
+        return ResultBody.ok();
+    }
+
+    @ApiOperation("双模设备整体升级")
+    @PostMapping("/upgrade/doubleModel")
+    public ResultBody<Void> upgradeDoubleModel(@Validated @RequestBody DoubleModelOTATaskCriteria doubleModelOTATaskCriteria){
+
+        upgradePackageApplication.otaDoubleModelDevice(doubleModelOTATaskCriteria);
+
         return ResultBody.ok();
     }
 }

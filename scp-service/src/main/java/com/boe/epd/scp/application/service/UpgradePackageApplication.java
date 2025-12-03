@@ -1,9 +1,6 @@
 package com.boe.epd.scp.application.service;
 
-import com.boe.epd.scp.application.criteria.UpgradeBatchCriteria;
-import com.boe.epd.scp.application.criteria.UpgradeListCriteria;
-import com.boe.epd.scp.application.criteria.UpgradePackageCriteria;
-import com.boe.epd.scp.application.criteria.UpgradeValidCriteria;
+import com.boe.epd.scp.application.criteria.*;
 import com.boe.epd.scp.device.broker.ap.ApBroker;
 import com.boe.epd.scp.domain.authorization.AuthorizationDomainService;
 import com.boe.epd.scp.domain.common.BusinessException;
@@ -32,6 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.annotation.Resource;
 import java.io.File;
 import java.time.LocalDateTime;
 import java.util.Arrays;
@@ -66,24 +64,61 @@ public class UpgradePackageApplication {
     @Autowired
     private ApBroker apBroker;
 
+
+    @Resource
+    DistributionTask distributionTask;
+
     public String upload(MultipartFile file) {
         return fileService.uploadUpgradeFile(file);
     }
 
+    public  void otaDoubleModelDevice(DoubleModelOTATaskCriteria doubleModelOTATaskCriteria){
+        distributionTask.otaDistributionTransactional(doubleModelOTATaskCriteria.getOtaId(),doubleModelOTATaskCriteria.getMac());
+    }
+
     @Transactional(rollbackFor = Exception.class)
     public Integer add(UpgradePackageCriteria criteria) {
-        UpgradePackageEntity entity = UpgradePackageConverter.INSTANCE.criteriaConvertToEntity(criteria);
-        entity.setCreateTime(LocalDateTime.now());
-        entity.setUserId(RequestHeaderContextHolder.getUserId());
-        entity.setUpdateTime(LocalDateTime.now());
-        if (upgragePackageMapper.versionCheck(criteria.getVersion()) > 0) {
-            if (criteria.getCover() == null || criteria.getCover() == 0) {
-                throw new BusinessException(ResultCode.VERSION_EXISTS);
-            } else {
-                return upgragePackageMapper.updateByVersion(entity);
+        if(criteria.getType()!=null && criteria.getType().equals("CG_74")){
+            UpgradePackageEntity entity = UpgradePackageConverter.INSTANCE.criteriaConvertToEntity(criteria);
+            String fileName = entity.getFileName();
+            if(criteria.getFileName()!=null&& criteria.getBluetoothFileName()!=null){
+                fileName =fileName+ "@" + criteria.getBluetoothFileName();
+            }else {
+                throw new BusinessException(ResultCode.UPLOAD_FILE_TYPE_ERROR);
             }
+            log.error(fileName);
+            entity.setFileName(fileName);
+            entity.setCreateTime(LocalDateTime.now());
+            entity.setUserId(RequestHeaderContextHolder.getUserId());
+            entity.setUpdateTime(LocalDateTime.now());
+            entity.setFileName(criteria.getFwType());
+            entity.setDeviceType(criteria.getDeviceType());
+            if (upgragePackageMapper.versionCheck(criteria.getVersion()) > 0) {
+                if (criteria.getCover() == null || criteria.getCover() == 0) {
+                    throw new BusinessException(ResultCode.VERSION_EXISTS);
+                } else {
+                    return upgragePackageMapper.updateByVersion(entity);
+                }
+            }
+            return upgragePackageMapper.insert(entity);
+
+
+        }else {
+            UpgradePackageEntity entity = UpgradePackageConverter.INSTANCE.criteriaConvertToEntity(criteria);
+            entity.setCreateTime(LocalDateTime.now());
+            entity.setUserId(RequestHeaderContextHolder.getUserId());
+            entity.setUpdateTime(LocalDateTime.now());
+            if (upgragePackageMapper.versionCheck(criteria.getVersion()) > 0) {
+                if (criteria.getCover() == null || criteria.getCover() == 0) {
+                    throw new BusinessException(ResultCode.VERSION_EXISTS);
+                } else {
+                    return upgragePackageMapper.updateByVersion(entity);
+                }
+            }
+            return upgragePackageMapper.insert(entity);
         }
-        return upgragePackageMapper.insert(entity);
+
+
     }
 
     public List<UpgradePackageDto> list(UpgradePackageQo qo) {
@@ -103,6 +138,22 @@ public class UpgradePackageApplication {
                 .build();
         PageInfo<UpgradePackageEntity> pageInfo = PageMethod.startPage(criteria.getPageNum(), criteria.getPageSize(), true).
                 doSelectPageInfo(() -> upgragePackageMapper.page(qo));
+        PageInfo<UpgradePackageDto> dtoPageInfo = UpgradePackageConverter.INSTANCE.convertToPageDto(pageInfo);
+        return PageResponseDto.<UpgradePackageDto>builder()
+                .total(dtoPageInfo.getTotal()).list(dtoPageInfo.getList()).current(criteria.getPageNum()).build();
+    }
+
+    public PageResponseDto<UpgradePackageDto> page1(UpgradeListCriteria criteria) {
+        List<String> userIds = authorizationDomainService.getAuthorization();
+        criteria.setUserIds(userIds);
+        UpgradePackageQo qo = UpgradePackageQo.builder()
+                .userIds(userIds)
+                .type(criteria.getType())
+                .version(criteria.getVersion())
+                .isValid(criteria.getIsValid())
+                .build();
+        PageInfo<UpgradePackageEntity> pageInfo = PageMethod.startPage(criteria.getPageNum(), criteria.getPageSize(), true).
+                doSelectPageInfo(() -> upgragePackageMapper.page1(qo));
         PageInfo<UpgradePackageDto> dtoPageInfo = UpgradePackageConverter.INSTANCE.convertToPageDto(pageInfo);
         return PageResponseDto.<UpgradePackageDto>builder()
                 .total(dtoPageInfo.getTotal()).list(dtoPageInfo.getList()).current(criteria.getPageNum()).build();

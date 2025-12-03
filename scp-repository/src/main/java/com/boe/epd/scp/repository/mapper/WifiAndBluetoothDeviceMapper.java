@@ -83,4 +83,14 @@ public interface WifiAndBluetoothDeviceMapper {
     @ResultMap("wifiAndBluetoothDeviceMap")
     @Select("select * from `wifi_and_bluetooth_device` where id = #{wifiId}")
     WifiAndBluetoothDeviceEntity selectById(Integer wifiId);
+
+
+    @ResultMap("wifiAndBluetoothDeviceMap")
+    @Select("<script>" +
+            "select * from `wifi_and_bluetooth_device` where mac in " +
+            "<foreach collection ='macs' item='item' open='(' close=')' separator=','>" +
+            "#{item}" +
+            "</foreach> " +
+            "</script>")
+    List<WifiAndBluetoothDeviceEntity> getDevicesByMacs(List<String> macs);
 }

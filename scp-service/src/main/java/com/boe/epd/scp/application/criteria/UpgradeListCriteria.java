@@ -1,5 +1,6 @@
 package com.boe.epd.scp.application.criteria;
 
+import io.swagger.annotations.ApiModelProperty;
 import lombok.Builder;
 import lombok.Data;
 
@@ -15,5 +16,7 @@ import java.util.List;
 public class UpgradeListCriteria extends PageCriteria{
     private String version;
     private String type;
+    @ApiModelProperty(value = "是否可用 0-不可用 1-可用")
+    private Integer isValid;
     private List<String> userIds;
 }

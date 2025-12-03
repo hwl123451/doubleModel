@@ -185,6 +185,7 @@ public class FileService {
 
     public String copyBgToTemplate(String filename, String userId, boolean shareBg, int bgWidth, int bgHeight, String templateId, String colorValue) {
         String srcPicPath = shareBg ? generateFilePathShareBg(filename) : generateFilePathUserBg(filename, userId == null ? RequestHeaderContextHolder.getUserId() : userId);
+        log.error(srcPicPath);
         return copyBgToTemplate(srcPicPath, filename, bgWidth, bgHeight, templateId, colorValue);
     }
 

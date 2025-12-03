@@ -94,6 +94,7 @@ public class TemplateApplication {
         }
         String id = templateService.add(criteria);
         String colorValue = getColorValue(criteria.getColorName());
+        log.error(criteria.getPath());
         fileService.copyBgToTemplate(criteria.getPath(), criteria.getUserId(), criteria.getIsShared() == 1,
                 criteria.getWidth(), criteria.getHeight(), id, colorValue);
         return id;

@@ -26,6 +26,11 @@ public interface DoorplateFlushMapper {
             " where id = #{id} ")
     int update(DoorplateFlushEntity entity);
 
+
+    @Update("update doorplate_flush set  update_time =#{updateTime}" +
+            " where id = #{id} ")
+    int update1(DoorplateFlushEntity entity);
+
     @Delete("delete from doorplate_flush where id = #{id}")
     int delete(Integer id);
 
@@ -55,9 +60,10 @@ public interface DoorplateFlushMapper {
 
     @Results(value = {
             @Result(property = "doorplateTemplateId", column = "doorplate_template_id"),
+            @Result(property = "updateTime", column = "update_time"),
     })
     @Select("<script>"+
-            " select id,doorplate_template_id from doorplate_flush where id = #{id} " +
+            " select id,doorplate_template_id,update_time from doorplate_flush where id = #{id} " +
             "</script>")
     DoorplateFlushEntity selectTemplateById(@Param("id") Integer id);
 

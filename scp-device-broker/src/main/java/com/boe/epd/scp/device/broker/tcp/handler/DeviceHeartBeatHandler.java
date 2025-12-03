@@ -92,6 +92,7 @@ public class DeviceHeartBeatHandler extends SignageNettyHandler {
                 .rssi(String.valueOf(heartbeatMessage.getRssi()))
                 .battery(heartbeatMessage.getBattery())
                 .temperature(heartbeatMessage.getTemperature())
+                .epdsize(heartbeatMessage.getEpdsize())
                 .build();
         Integer count = doorplateMapper.countByMac(mac);
         if(count>0){

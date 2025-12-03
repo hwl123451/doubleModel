@@ -44,6 +44,8 @@ public class UpgradeHistoryEntity {
      */
     private Integer status;
 
+    private Integer upgradePackageId;
+
     /**
      * 创建时间
      */

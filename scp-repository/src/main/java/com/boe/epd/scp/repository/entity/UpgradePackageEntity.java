@@ -58,6 +58,11 @@ public class UpgradePackageEntity {
      */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss",timezone = "GMT+8")
     private LocalDateTime createTime;
+
+
+    private String fwType;
+
+    private String deviceType;
     /**
      * 更新时间
      */

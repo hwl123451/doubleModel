@@ -53,6 +53,7 @@ public class RequestHeaderInterceptor implements HandlerInterceptor {
         }
 
         String tokenKey = RedisPrefix.REDIS_USER_TOKEN + token;
+        //log.error(RedisPrefix.REDIS_USER_TOKEN + token);
 
         //去除单点登录限制
         try {
@@ -60,6 +61,7 @@ public class RequestHeaderInterceptor implements HandlerInterceptor {
                 UserEntity userInfoDetailBean = (UserEntity) redissionUtils.getRBucket(tokenKey).get();
                 if(userInfoDetailBean == null){
                     //token过期。exist存在，但是取不出数据。可能是redis标记为删除，但是还没物理删除数据
+
                     throw new BusinessException(ResultCode.INVALID_TOKEN);
                 }
 
@@ -92,7 +94,7 @@ public class RequestHeaderInterceptor implements HandlerInterceptor {
             log.error("token缓存异常 error:{}", ExceptionUtils.getStackTrace(e));
             throw new BusinessException(ResultCode.INVALID_TOKEN);
         }
-
+       // log.error("啊实打实的");
         throw new BusinessException(ResultCode.INVALID_TOKEN);
 
     }

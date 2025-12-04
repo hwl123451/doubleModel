@@ -3,12 +3,12 @@ package com.boe.epd.scp.device.broker.tcp;
 import com.alibaba.fastjson.JSON;
 import com.boe.epd.scp.device.broker.tcp.message.up.UpBaseMessage;
 import com.boe.epd.scp.device.broker.tcp.redis.RedisKey;
+import com.boe.epd.scp.device.broker.tcp.task.NettyHandlerProperties;
 import com.boe.epd.scp.device.broker.tcp.task.TaskSchedulerData;
 
 
 import com.boe.epd.scp.device.broker.tcp.handler.*;
 
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -19,21 +19,14 @@ import com.boe.epd.scp.device.broker.tcp.redis.RedissonUtil;
 import com.boe.epd.scp.repository.mapper.*;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
-import io.netty.channel.ChannelId;
 import io.netty.util.AttributeKey;
 import io.netty.util.ReferenceCountUtil;
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.Resource;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-
 import org.redisson.executor.CronExpression;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.annotation.Async;
-
 import org.springframework.scheduling.config.CronTask;
 import org.springframework.scheduling.config.ScheduledTask;
 import org.springframework.scheduling.config.ScheduledTaskRegistrar;
@@ -50,20 +43,14 @@ import org.springframework.stereotype.Component;
 
 public class NettyAppHandler {
 
-    @Value("${cron.taskReSend}")
     String cron;
-
-
-    @Value("${application.signage-host}")
     private String host;
-    @Value("${netty.port}")
     private String nginxPort;
 
-
-    @Value("${application.picture-pack-num}")
     Integer pictureMaxNum;
-    @Value("${application.ssl}")
     int ssl;
+
+    private final NettyHandlerProperties nettyHandlerProperties;
 
     String sslMessage;
 
@@ -99,7 +86,7 @@ public class NettyAppHandler {
                            TaskSchedulerData taskSchedulerData, WifiAndBluetoothDeviceMapper wifiAndBluetoothDeviceMapper,
                            TaskScheduler taskScheduler, MeetingMapper meetingMapper, DoorplateMapper doorplateMapper,
                            DoorplateflushDoorplatesMapper doorplateflushDoorplatesMapper, DoorplateFlushMapper doorplateFlushMapper,
-                           UpgragePackageMapper upgragePackageMapper,UpgradeHistoryMapper upgradeHistoryMapper) {
+                           UpgragePackageMapper upgragePackageMapper,UpgradeHistoryMapper upgradeHistoryMapper,NettyHandlerProperties nettyHandlerProperties) {
         log.info("🔧 NettyAppHandler 构造函数开始注入依赖...");
 
         // ✅ 防御性检查
@@ -107,12 +94,18 @@ public class NettyAppHandler {
             throw new IllegalStateException("NettyChannel注入失败！");
         }
         this.doorplateflushDoorplatesMapper = doorplateflushDoorplatesMapper;
+        this.nettyHandlerProperties=nettyHandlerProperties;
         this.doorplateMapper = doorplateMapper;
         this.nettyChannel = nettyChannel;
         this.redissonUtil = redissonUtil;
         this.nettySendCallback = nettySendCallback;
         this.taskSchedulerData = taskSchedulerData;
         this.taskScheduler = taskScheduler;
+        this.cron=nettyHandlerProperties.getCron();
+        this.host= nettyHandlerProperties.getHost();
+        this.nginxPort=nettyHandlerProperties.getNginxPort();
+        this.pictureMaxNum= nettyHandlerProperties.getPictureMaxNum();
+        this.ssl=nettyHandlerProperties.getSsl();
         this.meetingMapper = meetingMapper;
         this.wifiAndBluetoothDeviceMapper =wifiAndBluetoothDeviceMapper;
         this.upgradeHistoryMapper=upgradeHistoryMapper;

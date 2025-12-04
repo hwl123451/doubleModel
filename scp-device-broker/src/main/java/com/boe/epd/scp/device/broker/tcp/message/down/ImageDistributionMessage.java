@@ -22,4 +22,5 @@ public class ImageDistributionMessage extends DownBaseMessage {
     private Integer length;
     private Integer wfType;
     private String type;
+    private String report_id;
 }

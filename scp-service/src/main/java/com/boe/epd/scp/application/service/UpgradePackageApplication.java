@@ -79,6 +79,7 @@ public class UpgradePackageApplication {
     @Transactional(rollbackFor = Exception.class)
     public Integer add(UpgradePackageCriteria criteria) {
         if(criteria.getType()!=null && criteria.getType().equals("CG_74")){
+            log.error("进入双模");
             UpgradePackageEntity entity = UpgradePackageConverter.INSTANCE.criteriaConvertToEntity(criteria);
             String fileName = entity.getFileName();
             if(criteria.getFileName()!=null&& criteria.getBluetoothFileName()!=null){
@@ -91,7 +92,7 @@ public class UpgradePackageApplication {
             entity.setCreateTime(LocalDateTime.now());
             entity.setUserId(RequestHeaderContextHolder.getUserId());
             entity.setUpdateTime(LocalDateTime.now());
-            entity.setFileName(criteria.getFwType());
+            entity.setFwType(criteria.getFwType());
             entity.setDeviceType(criteria.getDeviceType());
             if (upgragePackageMapper.versionCheck(criteria.getVersion()) > 0) {
                 if (criteria.getCover() == null || criteria.getCover() == 0) {
@@ -132,7 +133,7 @@ public class UpgradePackageApplication {
         List<String> userIds = authorizationDomainService.getAuthorization();
         criteria.setUserIds(userIds);
         UpgradePackageQo qo = UpgradePackageQo.builder()
-                .userIds(userIds)
+                //.userIds(userIds)
                 .type(criteria.getType())
                 .version(criteria.getVersion())
                 .build();

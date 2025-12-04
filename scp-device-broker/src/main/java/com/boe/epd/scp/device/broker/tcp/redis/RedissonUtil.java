@@ -114,12 +114,9 @@ public class RedissonUtil {
         return getRBucket(key).delete();
     }
 
-    public void deleteKeysByPattern(String pattern) {
-        RKeys keys = redissonClient.getKeys();
-        Set<String> keysSet = (Set<String>) keys.getKeysByPattern(pattern);
-        for (String key : keysSet) {
-            deleteRBucket(key);
-        }
+    public long deleteKeysByPattern(String pattern) {
+      return  redissonClient.getKeys().deleteByPattern(pattern);
+
     }
 
     /**

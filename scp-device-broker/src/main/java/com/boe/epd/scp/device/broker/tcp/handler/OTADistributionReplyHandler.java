@@ -95,6 +95,9 @@ public class OTADistributionReplyHandler extends SignageNettyHandler {
         // 2. 命令接收确认分支（快速路径）
         if (isCmdReceived(reply)) {
             handleCmdReceived(mac, reply.getCmd_id());
+            String key = RedisKey.OTA_TASK_SEND_MESSAGE+ "_"+mac + "_" +reply.getCmd_id()+ "*";
+            long deleted =  redissonUtil.deleteKeysByPattern(key);
+
             return;
         }
 

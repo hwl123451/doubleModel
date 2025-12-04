@@ -133,7 +133,25 @@ public class MeetingController {
 //            return ResultBody.failed(ResultCode.INVALID_AUTHORIZATION);
 //        }
 
+
         meetingApplication.cardsSyncByAp(dto.getContents());
+        return ResultBody.ok();
+    }
+
+
+    @ApiOperation("device下线")
+    @PostMapping("/device/off")
+    public ResultBody deviceOffline(String mac, HttpServletRequest request) throws Exception {
+
+        String remoteAddr = request.getRemoteAddr();
+        String[] localAddrMask = localAddr.split("/");
+//        if (!Ipv4Utils.isSameSegment(localAddrMask[0], remoteAddr, Ipv4Utils.getIpValue(localAddrMask[1]))) {
+//            log.warn("Remote[" + remoteAddr + "] and local[" + localAddr + "] are not same ip segment ");
+//            return ResultBody.failed(ResultCode.INVALID_AUTHORIZATION);
+//        }
+
+
+        meetingApplication.deviceOffline(mac);
         return ResultBody.ok();
     }
 

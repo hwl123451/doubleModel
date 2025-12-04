@@ -29,6 +29,7 @@ import com.boe.epd.scp.repository.enums.MeetingCardsStatusEnum;
 import com.boe.epd.scp.repository.mapper.CardMapper;
 import com.boe.epd.scp.repository.mapper.MeetingMapper;
 import com.boe.epd.scp.repository.mapper.TemplateMapper;
+import com.boe.epd.scp.repository.mapper.WifiAndBluetoothDeviceMapper;
 import com.boe.epd.scp.repository.qo.MeetingCardsQo;
 import com.boe.epd.scp.repository.qo.MeetingQo;
 import com.boe.epd.scp.repository.qo.MeetingTemplateQo;
@@ -248,6 +249,13 @@ public class MeetingApplication {
                 .cards(cards)
                 .build();
     }
+
+    @Autowired
+    WifiAndBluetoothDeviceMapper wifiAndBluetoothDeviceMapper;
+    public void deviceOffline(String mac){
+        wifiAndBluetoothDeviceMapper.updateOfflineByMac(mac);
+    }
+
 
     public void cardsSyncByAp(List<CardsSyncDto.Content> contentList) {
         List<MeetingCardSync> syncList = MeetingCardsAssembler.INSTANCE.convertSyncDtos2Syncs(contentList);

@@ -67,4 +67,6 @@ public class MeetingEntity {
      */
     private LocalDateTime createTime;
 
+    private String reportId;
+
 }

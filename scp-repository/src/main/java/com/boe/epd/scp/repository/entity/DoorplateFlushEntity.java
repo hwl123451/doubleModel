@@ -40,6 +40,10 @@ public class DoorplateFlushEntity extends BaseEntitiy{
     /**成功刷新的门牌数*/
     private Integer okCards;
 
-    private LocalDateTime updateTime;
+
+
+    private String reportId;
+
+    private LocalDateTime updateTime1;
 
 }

@@ -65,15 +65,24 @@ public interface WifiAndBluetoothDeviceMapper {
             "   <if test= 'wifiName != null'> wifi_name = #{wifiName},</if>" +
             "   <if test ='ipAddress != null'> ip_address = #{ipAddress},</if>" +
             "   <if test ='keepAlive!=null'> keep_alive=#{keepAlive}  ,</if> " +
-            "   <if test ='reportTime != null'> report_time = #{reportTime} ,</if>" +
+            "  report_time = now()" +
+            ", offline = 0 " +
             "</set>" +
             "WHERE mac = #{mac} " +
             "</script>")
     int updateByMac(WifiAndBluetoothDeviceEntity entity);
 
+    @Update("<script>" +
+            "UPDATE `wifi_and_bluetooth_device` " +
+            "<set>" +
+            "offline=1" +
+            "</set>" +
+            "WHERE mac = #{mac} " +
+            "</script>")
+    int updateOfflineByMac(String mac);
 
-    @Insert("INSERT INTO `wifi_and_bluetooth_device` (mac, battery, fw_version, fw_type, epd_size, dip, rssi, wifi_name, ip_address,keep_alive,create_time, report_time) VALUES " +
-            "(#{mac},#{battery},#{fwVersion},#{fwType},#{epdSize},#{dip},#{rssi},#{wifiName},#{ipAddress},#{keepAlive},#{createTime},#{reportTime})")
+    @Insert("INSERT INTO `wifi_and_bluetooth_device` (mac, battery, fw_version, fw_type, epd_size, dip, rssi, wifi_name, ip_address,keep_alive,create_time, report_time,offline) VALUES " +
+            "(#{mac},#{battery},#{fwVersion},#{fwType},#{epdSize},#{dip},#{rssi},#{wifiName},#{ipAddress},#{keepAlive},#{createTime},#{reportTime},0)")
     int insert(WifiAndBluetoothDeviceEntity entity);
 
 

@@ -373,7 +373,6 @@ public class MeetingService {
             String userId = meetingCardEntities.get(0).getUserId();
             final MeetingCardsEntity cardEntity = MeetingCardsEntity.builder()
                     .meetingId(meetingId)
-                    .updateTime(LocalDateTime.now())
                     .build();
 
             List<TemplateTypeBo> templateTypeBoList = templateTypeMapper.list();

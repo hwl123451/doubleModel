@@ -175,7 +175,11 @@ public class ImageUpdateReplyHandler extends SignageNettyHandler {
                 taskSchedulerData.cancelTask(imageUpdateReply.getMac()+"-"+imageUpdateReply.getCmd_id());
                 String keyForDelete = RedisKey.TASK_SEND_MESSAGE + "_" + mac + "_" + imageUpdateReply.getCmd_id()+"_"+ "*";
                 long deleted =  redissonUtil.deleteKeysByPattern(keyForDelete);
-
+                if(deleted>0){
+                    log.error("取消成功"+mac);
+                }else {
+                    log.error("取消失败"+mac);
+                }
 
                 return;
             }
@@ -261,11 +265,11 @@ public class ImageUpdateReplyHandler extends SignageNettyHandler {
                 taskSchedulerData.cancelTask(imageUpdateReply.getMac()+"-"+imageUpdateReply.getCmd_id());
                 String keyForDelete = RedisKey.TASK_SEND_MESSAGE + "_" + mac + "_" + imageUpdateReply.getCmd_id()+"_"+ "*";
                 long deleted =  redissonUtil.deleteKeysByPattern(RedisKey.TASK_SEND_MESSAGE + "_" + mac + "_" + imageUpdateReply.getCmd_id()+"_"+ "*");
-//                if(deleted>0){
-//                    log.error("取消成功"+mac);
-//                }else {
-//                    log.error("取消失败"+mac);
-//                }
+                if(deleted>0){
+                    log.error("取消成功"+mac);
+                }else {
+                    log.error("取消失败"+mac);
+                }
 
                 return;
             }

@@ -22,6 +22,17 @@ public interface DoorplateMapper {
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(DoorplateEntity entity);
 
+
+
+    @Update("<script>" +
+            "UPDATE `doorplate` " +
+            "<set>" +
+            "offline=1" +
+            "</set>" +
+            "WHERE mac = #{mac} " +
+            "</script>")
+    int updateOfflineByMac(String mac);
+
     /**
      * 更新与设备本身无关的属性
      * @param id
@@ -57,6 +68,7 @@ public interface DoorplateMapper {
             "  <if test='battery != null'>, battery = #{battery}</if>" +
             "  <if test='temperature != null'>, temperature = #{temperature}</if>" +
             "  <if test='epdsize != null'>, epdsize = #{epdsize}</if> " +
+            ", offline = 0 " +
             "where mac = #{mac}" +
             "</script>")
     int updateDeviceInfoByMac(DoorplateEntity entity);

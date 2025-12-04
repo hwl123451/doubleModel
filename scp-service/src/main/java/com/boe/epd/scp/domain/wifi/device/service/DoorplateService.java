@@ -286,6 +286,9 @@ public class DoorplateService implements DoorplateHook {
     );
 
     public static boolean within30Seconds(LocalDateTime a, LocalDateTime b) {
+        if(a==null ||b==null){
+            return false;
+        }
         long delta = ChronoUnit.SECONDS.between(a, b); // 负值表示 b 早于 a
         return Math.abs(delta) <= 10;
     }
@@ -326,6 +329,7 @@ public class DoorplateService implements DoorplateHook {
 
 
         List<Integer> wifiIds = criteria.getWifiIds();
+        String uuid = String.valueOf(UUID.randomUUID());
         flushDevices.forEach(flushDevice -> {
             //只处理本次要刷新的wifi设备
             Integer doorplateId = flushDevice.getDoorplateId();
@@ -381,7 +385,7 @@ public class DoorplateService implements DoorplateHook {
 
                 //OrderEntity orderEntity = new OrderEntity(String.valueOf(doorplateFlushEntity.getId()),criteria.getSide(),rid,binName);
                 OrderEntity orderEntity = new OrderEntity(String.valueOf(doorplateFlushEntity.getId()),side,rid,binName);
-                distributionTask.sendMessage2DeviceWIFIWeb(orderEntity,cardBo);
+                distributionTask.sendMessage2DeviceWIFIWeb(orderEntity,cardBo,uuid);
 
 
                 return;

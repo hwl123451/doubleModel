@@ -104,7 +104,7 @@ public class DistributionTask {
     }
 
     @Async("taskReSendThreadPool")
-    public void sendMessage2Device(OrderEntity entity, RefreshCardBo cardBo) {
+    public void sendMessage2Device(OrderEntity entity, RefreshCardBo cardBo,String uuid) {
 
         String mac = cardBo.getMac();
         String cmdId = entity.getCmdId();
@@ -115,12 +115,12 @@ public class DistributionTask {
         //deleteIfExists(cmdKeyT); // 先删除已存在的
 
         redissonUtil1.deleteKeysByPattern(RedisKey.CMD_RECEIVE + "_" + cardBo.getMac()+"*");
-        redissonUtil1.setRBucket(cmdKeyT, 1, 60, TimeUnit.SECONDS);
+        redissonUtil1.setRBucket(cmdKeyT, 1, 120, TimeUnit.SECONDS);
 
 
         log.info("进入发送, mac: {}, cmdId: {}", mac, cmdId);
         String keyT = entity.getCmdId();
-        redissonUtil1.setRBucket(keyT + "######" + RedisKey.TASK_TIME_OUT, "1", 120, TimeUnit.SECONDS);
+        redissonUtil1.setRBucket(keyT + "######" + RedisKey.TASK_TIME_OUT, "1", 240, TimeUnit.SECONDS);
 
 
         // ============ 3. 解析图片URL（增强异常处理） ============
@@ -144,7 +144,7 @@ public class DistributionTask {
 
         // ============ 5. 构建下发消息 ============
         String sslMessage = ssl == 1 ? "https" : "http";
-        String uuid = String.valueOf(UUID.randomUUID());
+
         ImageDistributionMessage imageDistributionMessage = ImageDistributionMessage.builder()
                 .mac(cardBo.getMac())
                 .cmd(CmdMessageEnum.IMAGE_DISTRIBUTION_SEND.getCMD())
@@ -187,12 +187,12 @@ public class DistributionTask {
 
         String keyT1 = RedisKey.TASK_SEND_MESSAGE + "_" + cardBo.getMac() + "_" + entity.getCmdId() + "_#######_" + taskSendMessageResendJson;
         redissonUtil1.deleteKeysByPattern(RedisKey.TASK_SEND_MESSAGE + "_" + cardBo.getMac()  + "*"); // 删除所有匹配前缀的key
-        redissonUtil1.setRBucket(keyT1, 1, 1, TimeUnit.MINUTES);
+        redissonUtil1.setRBucket(keyT1, 1, 2, TimeUnit.MINUTES);
 
 
         String keyT2 = RedisKey.IMAGE_DEVICE_COUNT + "_" + cardBo.getMac() + "_" + entity.getCmdId() + "#######";
 
-        redissonUtil1.setRBucket(keyT2, 1, 1, TimeUnit.MINUTES);
+        redissonUtil1.setRBucket(keyT2, 1, 2, TimeUnit.MINUTES);
 
         if (Boolean.FALSE.equals(nettySendCallback.getState())) {
             log.error("设备掉线");
@@ -212,7 +212,7 @@ public class DistributionTask {
 
 
     @Async("taskReSendThreadPool")
-    public void sendMessage2DeviceWIFIWeb(OrderEntity entity, RefreshCardBo cardBo) {
+    public void sendMessage2DeviceWIFIWeb(OrderEntity entity, RefreshCardBo cardBo,String uuid) {
 
         String mac = cardBo.getMac();
         String cmdId = entity.getCmdId();
@@ -223,12 +223,12 @@ public class DistributionTask {
        // deleteIfExists(cmdKeyT); // 先删除已存在的
 
         redissonUtil1.deleteKeysByPattern(RedisKey.CMD_RECEIVE + "_" + cardBo.getMac()+"*");
-        redissonUtil1.setRBucket(cmdKeyT, 1, 60, TimeUnit.SECONDS);
+        redissonUtil1.setRBucket(cmdKeyT, 1, 120, TimeUnit.SECONDS);
 
 
         log.info("进入发送, mac: {}, cmdId: {}", mac, cmdId);
         String keyT = entity.getCmdId();
-        redissonUtil1.setRBucket(keyT + "######" + RedisKey.TASK_TIME_OUT, "1", 120, TimeUnit.SECONDS);
+        redissonUtil1.setRBucket(keyT + "######" + RedisKey.TASK_TIME_OUT, "1", 240, TimeUnit.SECONDS);
 
 
         // ============ 3. 解析图片URL（增强异常处理） ============
@@ -253,7 +253,7 @@ public class DistributionTask {
         // ============ 5. 构建下发消息 ============
         String sslMessage = ssl == 1 ? "https" : "http";
 
-        String uuid = String.valueOf(UUID.randomUUID());
+
         ImageDistributionMessage imageDistributionMessage = ImageDistributionMessage.builder()
                 .mac(cardBo.getMac())
                 .cmd(CmdMessageEnum.IMAGE_DISTRIBUTION_SEND.getCMD())
@@ -297,12 +297,12 @@ public class DistributionTask {
         String keyT1 = RedisKey.TASK_SEND_MESSAGE + "_" + cardBo.getMac() + "_" + entity.getCmdId() + "_#######_" + taskSendMessageResendJson;
 
         redissonUtil1.deleteKeysByPattern(RedisKey.TASK_SEND_MESSAGE + "_" + cardBo.getMac()  + "*"); // 删除所有匹配前缀的key
-        redissonUtil1.setRBucket(keyT1, 1, 1, TimeUnit.MINUTES);
+        redissonUtil1.setRBucket(keyT1, 1, 2, TimeUnit.MINUTES);
 
 
         String keyT2 = RedisKey.IMAGE_DEVICE_COUNT + "_" + cardBo.getMac() + "_" + entity.getCmdId() + "#######";
 
-        redissonUtil1.setRBucket(keyT2, 1, 1, TimeUnit.MINUTES);
+        redissonUtil1.setRBucket(keyT2, 1, 2, TimeUnit.MINUTES);
 
         if (Boolean.FALSE.equals(nettySendCallback.getState())) {
             log.error("设备掉线");
@@ -384,10 +384,10 @@ public class DistributionTask {
         String cmdKeyT = RedisKey.OTA_CMD_RECEIVE + "_" + device.getMac() + "_" + otaHistoryId + "#######";
         //deleteIfExists(cmdKeyT); // 先删除已存在的
         redissonUtil1.deleteKeysByPattern(RedisKey.OTA_CMD_RECEIVE + "_" + device.getMac()+"*");
-        redissonUtil.setRBucket(cmdKeyT, 1, 60, TimeUnit.SECONDS);
+        redissonUtil.setRBucket(cmdKeyT, 1, 120, TimeUnit.SECONDS);
 
         String cmdKeyT1 = RedisKey.OTA_DEVICE_COUNT + "_" + device.getMac() + "_" + otaHistoryId + "#######";
-        redissonUtil.setRBucket(cmdKeyT1, 1, 60, TimeUnit.SECONDS);
+        redissonUtil.setRBucket(cmdKeyT1, 1, 120, TimeUnit.SECONDS);
 
 
         List<String> ListOtaName= StringCommonUtils.covertFilename2List(otaEntity.getFileName());
@@ -438,7 +438,7 @@ public class DistributionTask {
 
         String keyT1 = RedisKey.OTA_TASK_SEND_MESSAGE+ "_"+device.getMac() + "_" +otaHistoryId+"_#######_"+taskSendMessageResendJson;
         redissonUtil1.deleteKeysByPattern(RedisKey.OTA_TASK_SEND_MESSAGE+ "_"+device.getMac() + "*"); // 删除所有匹配前缀的key
-        redissonUtil.setRBucket(keyT1, 1, 1, TimeUnit.MINUTES);
+        redissonUtil.setRBucket(keyT1, 1, 2, TimeUnit.MINUTES);
 
 
 

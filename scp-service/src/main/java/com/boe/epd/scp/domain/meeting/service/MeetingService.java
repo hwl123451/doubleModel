@@ -390,7 +390,7 @@ public class MeetingService {
 
             String serId = "r-" + messageId; // 简化serId，不再需要AP前缀
             List<RefreshCardBo> finalCardBoList = new ArrayList<>(cardBos);
-
+            String uuid = String.valueOf(UUID.randomUUID());
             cardBos.forEach(cardBo -> {
                 String cardMac = cardBo.getMac();
                 MeetingCardSync cardSync = cardMacSyncMap.get(cardMac);
@@ -436,7 +436,7 @@ public class MeetingService {
                     cardEntity.setCardMac(cardMac);
                     meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
                     //发送
-                    distributionTask.sendMessage2Device(orderEntity,cardBo);
+                    distributionTask.sendMessage2Device(orderEntity,cardBo,uuid);
                 }
             });
 

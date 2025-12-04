@@ -24,10 +24,10 @@ netty:
   port: ${NETTY_PORT:8401}
   download-port : ${PICTURE_PORT:8621}
 
-
-mybatis:
-  configuration:
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+#
+#mybatis:
+#  configuration:
+#    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
 
 
 mqtt:

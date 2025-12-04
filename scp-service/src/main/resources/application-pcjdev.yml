@@ -17,11 +17,21 @@ spring:
     port: ${REDIS_PORT:6379}
     #password: ${REDIS_PASSWORD:s04redis12345}
     database: 1
+    lettuce:
+      pool:
+        max-total: 24
+        max-idle: 10
+        min-idle: 5
+        # 👇 关键：增加初始化超时时间
+        max-wait: 10s  # 默认是 -1（无限），但某些版本会默认 2s
+      connect-timeout: 10s
+      timeout: 10s
 netty:
   #正式版端口
   #port: ${NETTY_PORT:8301}
   #胡文龙本地允许端口
   port: ${NETTY_PORT:8401}
+  download-port : ${PICTURE_PORT:8621}
 
 
 mybatis:

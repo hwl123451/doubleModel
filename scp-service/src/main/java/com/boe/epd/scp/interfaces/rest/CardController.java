@@ -75,6 +75,7 @@ public class CardController {
     @AuthorizationCheck
     public ResultBody<PageResponseDto<CardWithDualModeDto>> pageAllNew(@RequestBody CardPageCriteria criteria) {
         PageResponseDto<CardWithDualModeDto> page = cardApplication.pageAllNew(criteria);
+//        PageResponseDto<CardDto> page = cardApplication.pageAll(criteria);
         return ResultBody.ok().data(page);
     }
 

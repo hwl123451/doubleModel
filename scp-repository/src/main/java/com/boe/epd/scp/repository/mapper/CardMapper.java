@@ -108,6 +108,7 @@ public interface CardMapper {
             "    l.cur_rssi AS bleSignal, " +
             "    wb.rssi AS wifiSignal, " +
             "    l.report_time AS bleReportTime, " +
+            "    wb.offline, " +
             "    wb.report_time AS wifiReportTime " +
             "FROM card c " +
             "LEFT JOIN `user` u ON c.user_id = u.id " +
@@ -197,6 +198,7 @@ public interface CardMapper {
             "    l.cur_rssi AS bleSignal, " +
             "    wb.rssi AS wifiSignal, " +
             "    l.report_time AS bleReportTime, " +
+            "    wb.offline, " +
             "    wb.report_time AS wifiReportTime " +
             "FROM card c " +
             "LEFT JOIN `user` u ON c.user_id = u.id " +

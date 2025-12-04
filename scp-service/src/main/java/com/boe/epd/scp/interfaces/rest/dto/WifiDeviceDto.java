@@ -55,6 +55,8 @@ public class WifiDeviceDto {
     @ApiModelProperty(value = "设备升级状态",example = "0-升级中 1-升级完成 2-升级失败")
     private Integer state;
 
+    private Integer offline;
+
     @ApiModelProperty(value = "设备升级时间")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss",timezone = "GMT+8")
     private LocalDateTime updateTime;

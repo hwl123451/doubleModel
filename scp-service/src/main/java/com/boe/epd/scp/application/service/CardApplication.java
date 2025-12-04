@@ -196,16 +196,14 @@ public class CardApplication {
 			qo.setFwTypes(fwTypes);
 		}
 
-		PageInfo<CardWithDualModeBO> bos;
+		List<CardWithDualModeBO> cardWithDualModeBOList;
 		if (criteria.getMac() != null && criteria.getMac().length() == 17 && roleId == SysRoleEnum.PLATFORM_ADMIN) {
 			qo.setUserIds(Collections.emptyList());
-			bos = PageHelper.startPage(criteria.getPageNum(), criteria.getPageSize(), true).
-					doSelectPageInfo(() -> cardMapper.listPlatformNew(qo));
+			cardWithDualModeBOList = cardMapper.listPlatformNew(qo);
 		} else {
-			bos = PageHelper.startPage(criteria.getPageNum(), criteria.getPageSize(), true).
-					doSelectPageInfo(() -> cardMapper.listNew(qo));
+			cardWithDualModeBOList = cardMapper.listNew(qo);
 		}
-		List<CardWithDualModeBO> cardWithDualModeBOList = bos.getList();
+
 		if (cardWithDualModeBOList.isEmpty()) {
 			return PageResponseDto.<CardWithDualModeDto>builder()
 					.total(0L).list(new ArrayList<>()).current(criteria.getPageNum()).build();
@@ -217,6 +215,7 @@ public class CardApplication {
 		LocalDateTime reportTime;
 		List<CardWithDualModeDto> cardWithDualModeDtoList = new ArrayList<>();
 		for (CardWithDualModeBO cardWithDualModeBO : cardWithDualModeBOList) {
+			Integer offline = cardWithDualModeBO.getOffline();
 			//双模
 			if ("CG".equals(cardWithDualModeBO.getFwType())) {
 				if (cardWithDualModeBO.getBleReportTime() == null && cardWithDualModeBO.getWifiReportTime() != null) {
@@ -258,6 +257,7 @@ public class CardApplication {
 					signal = cardWithDualModeBO.getBleSignal();
 					reportTime = cardWithDualModeBO.getBleReportTime();
 				}
+				if (offline != null && offline == 1) wifiStatus = OFFLINE;
 				cardWithDualModeDtoList.add(CardWithDualModeDto.builder()
 						.id(cardWithDualModeBO.getId())
 						.apMac(cardWithDualModeBO.getApMac())
@@ -345,9 +345,23 @@ public class CardApplication {
 					}
 				})
 				.collect(Collectors.toList());
+		int total = resList.size();
+		int pageNum = criteria.getPageNum(); // 1-based
+		int pageSize = criteria.getPageSize();
+		if (total == 0) {
+			return PageResponseDto.<CardWithDualModeDto>builder()
+					.total(0L)
+					.list(Collections.emptyList())
+					.current(pageNum)
+					.build();
+		}
+		// 计算起始索引（0-based）
+		int fromIndex = (pageNum - 1) * pageSize;
+		int toIndex = Math.min(fromIndex + pageSize, total);
+		List<CardWithDualModeDto> pageList = resList.subList(fromIndex, toIndex);
 
 		return PageResponseDto.<CardWithDualModeDto>builder()
-				.total((long) resList.size()).list(resList).current(criteria.getPageNum()).build();
+				.total((long) total).list(pageList).current(pageNum).build();
 	}
 
 

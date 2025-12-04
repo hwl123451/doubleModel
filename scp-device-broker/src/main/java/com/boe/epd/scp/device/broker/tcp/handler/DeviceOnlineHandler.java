@@ -12,14 +12,9 @@ import com.boe.epd.scp.device.broker.tcp.message.down.reply.DeviceHeartBeatReply
 import com.boe.epd.scp.device.broker.tcp.message.up.DeviceOnlineMessage;
 
 
-//import com.boe.signage.repository.entity.*;
-//import com.boe.signage.repository.mapper.DeviceMapper;
-//import com.boe.signage.repository.mapper.TaskMapper;
-//import com.boe.signage.repository.mapper.TaskMergeDeviceMapper;
-//import com.boe.signage.repository.mapper.TaskMergeTemplateMapper;
+
 import com.boe.epd.scp.repository.entity.DoorplateEntity;
 import com.boe.epd.scp.repository.entity.WifiAndBluetoothDeviceEntity;
-import com.boe.epd.scp.repository.enums.WifiDeviceEpdSizeEnum;
 import com.boe.epd.scp.repository.mapper.DoorplateMapper;
 import com.boe.epd.scp.repository.mapper.WifiAndBluetoothDeviceMapper;
 import io.netty.channel.ChannelHandlerContext;

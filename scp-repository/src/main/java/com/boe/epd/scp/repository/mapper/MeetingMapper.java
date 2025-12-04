@@ -84,7 +84,8 @@ public interface MeetingMapper {
             @Result(property = "flushTime", column = "flush_time"),
             @Result(property = "cards", column = "cards"),
             @Result(property = "okCards", column = "ok_cards"),
-            @Result(property = "templateId", column = "template_id")
+            @Result(property = "templateId", column = "template_id"),
+            @Result(property = "reportId",column = "report_id")
     })
     @Select("<script>" +
             " select m.id, m.`name`, t.blocks preview_path, m.screen_type, flush_time, cards, ok_cards, template_id from meeting m " +
@@ -266,7 +267,7 @@ public interface MeetingMapper {
     void updateMeetingCardsByMeetingIdCardMac(MeetingCardsEntity entity);
 
     @ResultMap("MeetingBaseMap")
-    @Select("select id, name, preview_path, screen_type, flush_time, cards, ok_cards, template_id from meeting where id = #{id}")
+    @Select("select id, name, preview_path, screen_type, flush_time, cards, ok_cards, template_id ,report_id from meeting where id = #{id}")
     MeetingEntity selectMeetingByPrimaryKey(String id);
 
     @ResultMap("MeetingCardsMap")
@@ -306,5 +307,10 @@ public interface MeetingMapper {
 
     @Select("select  meeting_id from `meeting_cards`  where card_mac = #{mac} order by create_time DESC limit 1")
     String selectUUIDNewInDb(String mac);
+
+
+    @Update("update meeting set report_id=#{uuid}  " +
+            " where id = #{id} ")
+    int updateReportId(String uuid,String id);
 
 }

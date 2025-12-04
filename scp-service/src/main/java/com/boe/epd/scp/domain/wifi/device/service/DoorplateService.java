@@ -277,26 +277,30 @@ public class DoorplateService implements DoorplateHook {
 
     public static boolean within30Seconds(LocalDateTime a, LocalDateTime b) {
         long delta = ChronoUnit.SECONDS.between(a, b); // 负值表示 b 早于 a
-        return Math.abs(delta) <= 30;
+        return Math.abs(delta) <= 10;
     }
     @Autowired
     DoorplateService doorplateService;
     public void flush(WifiFlushCriteria criteria) {
 
         Integer doorplateFlushId = criteria.getId();
-        DoorplateFlushEntity doorplateFlushEntity = doorplateFlushMapper.selectTemplateById(doorplateFlushId);
-
-
-        if(doorplateFlushEntity.getUpdateTime()!=null&& within30Seconds(doorplateFlushEntity.getUpdateTime(),LocalDateTime.now())){
-            throw new BusinessException(ResultCode.DEVICE_IS_WORKING.getMessage());
-        }
-        doorplateFlushEntity.setUpdateTime(LocalDateTime.now());
-        doorplateFlushMapper.update1(doorplateFlushEntity);
-
+        DoorplateFlushEntity doorplateFlushEntity= doorplateFlushMapper.selectTemplateById(doorplateFlushId);
         if (doorplateFlushEntity == null) {
             throw new BusinessException(ResultCodeUtils.appendMessage(ResultCode.DOORPLATE_TASK_NOT_EXIST, String.valueOf(doorplateFlushId)));
 
         }
+
+// 关键：用“现在”比“上次时间”
+        if (within30Seconds(doorplateFlushEntity.getUpdateTime(), LocalDateTime.now())) {
+            throw new BusinessException("操作过于频繁，请 10 秒后再试");
+        }
+
+// 3. 刷新锁时间并提交
+        doorplateFlushEntity.setUpdateTime(LocalDateTime.now());
+        doorplateFlushMapper.update1(doorplateFlushEntity);   // 需事务提交
+
+
+
 
         //取模板内容
         String doorplateTemplateId = doorplateFlushEntity.getDoorplateTemplateId();

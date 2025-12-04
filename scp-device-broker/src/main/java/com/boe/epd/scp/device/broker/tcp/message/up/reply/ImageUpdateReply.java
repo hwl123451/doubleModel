@@ -15,4 +15,6 @@ public class ImageUpdateReply extends UpReplyBaseMessage {
 
     private Integer flash_side;
     private String type;
+
+    private String report_id;
 }

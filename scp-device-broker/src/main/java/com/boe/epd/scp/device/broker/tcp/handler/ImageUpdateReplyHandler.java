@@ -26,6 +26,8 @@ import com.boe.epd.scp.device.broker.tcp.redis.RedissonUtil;
 
 import com.boe.epd.scp.device.broker.tcp.task.TaskSchedulerData;
 import com.boe.epd.scp.device.broker.util.MacUtils;
+import com.boe.epd.scp.repository.entity.DoorplateEntity;
+import com.boe.epd.scp.repository.entity.DoorplateFlushEntity;
 import com.boe.epd.scp.repository.entity.MeetingCardsEntity;
 import com.boe.epd.scp.repository.entity.MeetingEntity;
 import com.boe.epd.scp.repository.enums.CardRefreshStatusEnum;
@@ -112,6 +114,17 @@ public class ImageUpdateReplyHandler extends SignageNettyHandler {
 
     );
 
+//    private static void deleteIfExists(String key) {
+//        try {
+//            if (Boolean.TRUE.equals(redissonUtil.isExist(key))) {
+//                log.warn("删除已存在的Redis key: {}", key);
+//                redissonUtil1.deleteRBucket(key);
+//            }
+//        } catch (Exception e) {
+//            log.error("删除key失败: {}", key, e);
+//        }
+//    }
+
     private static  String getKeysByValue(int value) {
         String key = null;
         for (Map.Entry<String, Integer> entry : SIDE_MAP.entrySet()) {
@@ -123,6 +136,8 @@ public class ImageUpdateReplyHandler extends SignageNettyHandler {
         }
         return key;
     }
+
+
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -143,10 +158,13 @@ public class ImageUpdateReplyHandler extends SignageNettyHandler {
                 return;
             }
 
+            MeetingEntity meetingEntity = meetingMapper.selectMeetingByPrimaryKey(imageUpdateReply.getCmd_id());
+            if(imageUpdateReply.getReport_id()==null||!meetingEntity.getReportId().equals(imageUpdateReply.getReport_id())){
+                return;
+            }
 
 
-
-            if(imageUpdateReply.getCmdReceiveOK()!=null&&imageUpdateReply.getCmdReceiveOK().equals(1)){
+            if(imageUpdateReply.getCmdReceiveOK()!=null){
                 final MeetingCardsEntity cardEntity = MeetingCardsEntity.builder()
                         .meetingId(imageUpdateReply.getCmd_id())
                         .updateTime(LocalDateTime.now())
@@ -155,12 +173,16 @@ public class ImageUpdateReplyHandler extends SignageNettyHandler {
                 cardEntity.setCardMac(imageUpdateReply.getMac());
                 meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
                 taskSchedulerData.cancelTask(imageUpdateReply.getMac()+"-"+imageUpdateReply.getCmd_id());
+                String keyForDelete = RedisKey.TASK_SEND_MESSAGE + "_" + mac + "_" + imageUpdateReply.getCmd_id()+"_"+ "*";
+                long deleted =  redissonUtil.deleteKeysByPattern(keyForDelete);
+
+
                 return;
             }
 
-            if(receive_BUSY(imageUpdateReply)){
-                return;
-            }
+//            if(receive_BUSY(imageUpdateReply)){
+//                return;
+//            }
 
             if(imageUpdateReply.getResult().equals(DeviceReplyMessageResultEnum.PICTURE_UPDATE_OK.getCodeName())){
                 Integer side = imageUpdateReply.getFlash_side();
@@ -227,14 +249,29 @@ public class ImageUpdateReplyHandler extends SignageNettyHandler {
             }
             log.error("进入wifi任务");
 
-            if(imageUpdateReply.getCmdReceiveOK()!=null&&imageUpdateReply.getCmdReceiveOK().equals(1)){
+
+
+            DoorplateFlushEntity doorplateEntity = doorplateFlushMapper.selectTemplateById(Integer.valueOf(imageUpdateReply.getCmd_id()));
+            if(imageUpdateReply.getReport_id()==null||!doorplateEntity.getReportId().equals(imageUpdateReply.getReport_id())){
+                return;
+            }
+
+            if(imageUpdateReply.getCmdReceiveOK()!=null){
                 doorplateflushDoorplatesMapper.updateFlushStatusByMac(mac, Integer.valueOf(imageUpdateReply.getCmd_id()), WifiDeviceFlushStatusEnum.FLUSHING.getCode());
                 taskSchedulerData.cancelTask(imageUpdateReply.getMac()+"-"+imageUpdateReply.getCmd_id());
+                String keyForDelete = RedisKey.TASK_SEND_MESSAGE + "_" + mac + "_" + imageUpdateReply.getCmd_id()+"_"+ "*";
+                long deleted =  redissonUtil.deleteKeysByPattern(RedisKey.TASK_SEND_MESSAGE + "_" + mac + "_" + imageUpdateReply.getCmd_id()+"_"+ "*");
+//                if(deleted>0){
+//                    log.error("取消成功"+mac);
+//                }else {
+//                    log.error("取消失败"+mac);
+//                }
+
                 return;
             }
-            if(receive_BUSY(imageUpdateReply)){
-                return;
-            }
+//            if(receive_BUSY(imageUpdateReply)){
+//                return;
+//            }
 
             if(imageUpdateReply.getResult().equals(DeviceReplyMessageResultEnum.PICTURE_UPDATE_OK.getCodeName())){
 
@@ -285,29 +322,29 @@ public class ImageUpdateReplyHandler extends SignageNettyHandler {
 
     }
 
-    private boolean receive_BUSY(ImageUpdateReply reply){
-        String cmdKeyT = RedisKey.IMAGE_DEVICE_COUNT + "_" + reply.getMac() + "_" + reply.getCmd_id() + "#######";
-
-
-        log.error("c"+cmdKeyT);
-        RBucket<Integer> bucket = redissonUtil.getRBucket(cmdKeyT);
-
-        Integer count =bucket.get();
-        if(count!=null){
-            if(count>=10){
-                redissonUtil.setRBucket(cmdKeyT, count, 4, TimeUnit.MINUTES);
-                return true;
-            }else {
-                count++;
-            }
-            redissonUtil.setRBucket(cmdKeyT, count, 4, TimeUnit.MINUTES);
-            return false;
-        }else {
-            log.info("未进入");
-            return true;
-        }
-
-    }
+//    private boolean receive_BUSY(ImageUpdateReply reply){
+//        String cmdKeyT = RedisKey.IMAGE_DEVICE_COUNT + "_" + reply.getMac() + "_" + reply.getCmd_id() + "#######";
+//
+//
+//        log.error("c"+cmdKeyT);
+//        RBucket<Integer> bucket = redissonUtil.getRBucket(cmdKeyT);
+//
+//        Integer count =bucket.get();
+//        if(count!=null){
+//            if(count>=10){
+//                redissonUtil.setRBucket(cmdKeyT, count, 4, TimeUnit.MINUTES);
+//                return true;
+//            }else {
+//                count++;
+//            }
+//            redissonUtil.setRBucket(cmdKeyT, count, 4, TimeUnit.MINUTES);
+//            return false;
+//        }else {
+//            log.info("未进入");
+//            return true;
+//        }
+//
+//    }
 
 
 }

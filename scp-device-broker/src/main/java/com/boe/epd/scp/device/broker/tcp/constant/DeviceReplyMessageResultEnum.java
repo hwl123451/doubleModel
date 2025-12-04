@@ -15,7 +15,7 @@ public enum DeviceReplyMessageResultEnum {
 
     HTTP_DOWNLOAD_SIZE_ERROR(8,"8","httpDownloadSizeError"),
 
-
+    PICTURE_SEND_BLUE_CHIP_FAILED(10,"10","PICTURE_SEND_BLUE_CHIP_FAILED"),
 
     PICTURE_UPDATE_NG_END(12,"12","PictureUpdateNG"),
     PICTURE_UPDATE_TIMEOUT_END(13,"13","PictureUpdateTimeOut"),

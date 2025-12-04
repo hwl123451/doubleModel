@@ -44,4 +44,6 @@ public class DoorplateEntity extends BaseEntitiy{
     /**设备上报信息时间*/
     private LocalDateTime reportTime;
 
+    private String reportId;
+
 }

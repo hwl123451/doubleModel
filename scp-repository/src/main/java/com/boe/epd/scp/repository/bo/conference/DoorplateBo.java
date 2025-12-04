@@ -44,6 +44,11 @@ public class DoorplateBo {
     private Integer state;
 
     /**
+     * 双模设备在线强约束条件 0-在线 1-离线
+     */
+    private Integer offline;
+
+    /**
      * 升级时间
      */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss",timezone = "GMT+8")

@@ -35,6 +35,7 @@ public class CardWithDualModeBO {
 
 	private String wifiBattery;
 	private String battery;
+	private Integer offline;
 
 	@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
 	private LocalDateTime createTime;

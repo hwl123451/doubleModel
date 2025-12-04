@@ -139,7 +139,7 @@ public interface DoorplateMapper {
 
     @ResultMap("DoorplateBoResultMap")
     @Select("<script>"+
-            "select id, `name`, mac, epdsize, rssi, battery, report_time, create_by, version, " +
+            "select id, `name`, mac, epdsize, rssi, battery, report_time, create_by, version, offline, " +
             " (select `status` from upgrade_history where mac=d.mac ORDER BY update_time desc limit 1) as state, " +
             " (select update_time from upgrade_history where mac=d.mac ORDER BY update_time desc limit 1) as updateTime " +
             " from doorplate d" +
@@ -162,7 +162,7 @@ public interface DoorplateMapper {
     List<DoorplateBo> selectListNew(WifiDeviceListQo qo);
 
     @Select("<script>"+
-            "select id, `name`, mac, epdsize, rssi, battery, report_time, create_by, version, " +
+            "select id, `name`, mac, epdsize, rssi, battery, report_time, create_by, version, offline, " +
             " (select `status` from upgrade_history where mac=d.mac ORDER BY update_time desc limit 1) as state, " +
             " (select update_time from upgrade_history where mac=d.mac ORDER BY update_time desc limit 1) as updateTime " +
             " from doorplate d" +

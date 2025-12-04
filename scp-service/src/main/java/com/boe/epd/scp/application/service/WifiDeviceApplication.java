@@ -166,20 +166,17 @@ public class WifiDeviceApplication {
 				}
 			}
 		}
-		System.out.println(epdSizeList);
-		PageInfo<DoorplateBo> pageInfo;
+		List<DoorplateBo> entities;
 		if (criteria.getMac() != null && criteria.getMac().length() == 17 && roleId == SysRoleEnum.PLATFORM_ADMIN) {
 			qo.setUserIds(Collections.emptyList());
-			pageInfo = PageHelper.startPage(criteria.getPageNum(), criteria.getPageSize(), true).
-					doSelectPageInfo(() -> doorplateMapper.selectListPlatform(qo));
+			entities = doorplateMapper.selectListPlatform(qo);
 		} else {
-			pageInfo = PageHelper.startPage(criteria.getPageNum(), criteria.getPageSize(), true).
-					doSelectPageInfo(() -> doorplateMapper.selectListNew(qo));
+			entities = doorplateMapper.selectListNew(qo);
 		}
 
-		List<DoorplateBo> entities = pageInfo.getList();
+
 		List<WifiDeviceDto> dtos = new ArrayList<>();
-		if (pageInfo.getTotal() > 0 && CollectionUtils.isNotEmpty(entities)) {
+		if (CollectionUtils.isNotEmpty(entities)) {
 			dtos = WifiDeviceAssembler.INSTANCE.convertBo2Dtos(entities);
 		}
 		for (int i = 0; i < entities.size(); i++) {
@@ -206,11 +203,9 @@ public class WifiDeviceApplication {
 		// 主逻辑
 		for (WifiDeviceDto wifiDeviceDto : dtos) {
 			LocalDateTime reportTime = wifiDeviceDto.getReportTime();
-			LocalDateTime now = LocalDateTime.now();
 			String epdSize = wifiDeviceDto.getEpdSize();
 			String fwType = extractFwType(epdSize);
-			long timeoutSeconds = "CG".equals(fwType) ? CG_TIMEOUT_SECONDS : OTHER_TIMEOUT_SECONDS;
-			boolean isOnline = reportTime != null && !reportTime.isBefore(now.minusSeconds(timeoutSeconds));
+			boolean isOnline = isDeviceOnline(fwType, reportTime, wifiDeviceDto.getOffline());
 			wifiDeviceDto.setDevStatus(isOnline ? "1" : "0");
 		}
 		// 过滤
@@ -226,11 +221,41 @@ public class WifiDeviceApplication {
 			throw new IllegalArgumentException("deviceStatusCriteria must be 0, 1, or null");
 		}
 
-
+		int total = resDtos.size();
+		int pageNum = criteria.getPageNum(); // 1-based
+		int pageSize = criteria.getPageSize();
+		if (total == 0) {
+			return PageResponseDto.<WifiDeviceDto>builder()
+					.total(0L)
+					.list(Collections.emptyList())
+					.current(pageNum)
+					.build();
+		}
+		// 计算起止索引（0-based）
+		int fromIndex = (pageNum - 1) * pageSize;
+		int toIndex = Math.min(fromIndex + pageSize, total);
+		List<WifiDeviceDto> pageList = resDtos.subList(fromIndex, toIndex);
 		return PageResponseDto.<WifiDeviceDto>builder()
-				.total((long) resDtos.size()).list(resDtos).current(criteria.getPageNum()).build();
+				.total((long) total).list(pageList).current(pageNum).build();
 
 	}
+
+
+	private boolean isDeviceOnline(String fwType, LocalDateTime reportTime, Integer offline) {
+		LocalDateTime now = LocalDateTime.now();
+		if ("CG".equals(fwType)) {
+			// CG 设备：若明确 offline=1，则离线
+			if (offline != null && offline == 1) {
+				return false;
+			}
+			// 否则根据上报时间判断
+			return reportTime != null && !reportTime.isBefore(now.minusSeconds(CG_TIMEOUT_SECONDS));
+		} else {
+			// 其他设备：仅根据上报时间
+			return reportTime != null && !reportTime.isBefore(now.minusSeconds(OTHER_TIMEOUT_SECONDS));
+		}
+	}
+
 
 	// 工具方法：安全提取 fwType
 	private static String extractFwType(String epdSize) {

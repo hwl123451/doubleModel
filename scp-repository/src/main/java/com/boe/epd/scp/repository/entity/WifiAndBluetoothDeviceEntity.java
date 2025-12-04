@@ -25,5 +25,6 @@ public class WifiAndBluetoothDeviceEntity {
     private String ipAddress;
     private LocalDateTime createTime;
     private LocalDateTime reportTime;
+    private Integer offline;
 
 }

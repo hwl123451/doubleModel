@@ -6,6 +6,8 @@ import com.boe.epd.scp.application.criteria.CardPageCriteria;
 import com.boe.epd.scp.domain.authorization.AuthorizationDomainService;
 import com.boe.epd.scp.domain.card.converter.CardConverter;
 import com.boe.epd.scp.domain.card.service.CardService;
+import com.boe.epd.scp.domain.common.BusinessException;
+import com.boe.epd.scp.domain.wifi.device.hooks.DoorplateHookManager;
 import com.boe.epd.scp.infrastructure.interceptor.RequestHeaderContextHolder;
 import com.boe.epd.scp.infrastructure.util.Sequence;
 import com.boe.epd.scp.interfaces.rest.common.PageResponseDto;
@@ -41,7 +43,8 @@ import java.util.stream.Collectors;
 @Slf4j
 public class CardApplication {
 
-	private static final Long REPORT_GAP = 900L;
+	private static final Long BLE_REPORT_GAP = 900L;
+	private static final Long WIFI_REPORT_GAP = 180L;
 	private static final String SCREEN_PREFIX = "BLE_";
 	private final String originalSize74 = "074";
 	private final String originalSize42 = "042";
@@ -82,6 +85,15 @@ public class CardApplication {
 	@Autowired
 	private DoorplateMapper doorplateMapper;
 
+	@Autowired
+	private DoorplateHookManager doorplateHookManager;
+
+	@Autowired
+	private ConferenceRoomDoorplatesMapper conferenceRoomDoorplatesMapper;
+
+	@Autowired
+	private DoorplateflushDoorplatesMapper doorplateflushDoorplatesMapper;
+
 	@Transactional(rollbackFor = Exception.class)
 	public int add(CardCriteria criteria) {
 		return cardService.add(criteria);
@@ -95,11 +107,15 @@ public class CardApplication {
 	@Transactional(rollbackFor = Exception.class)
 	public Integer remove(String id) {
 		ResultCode result = ResultCode.OK;
+		String mac = cardMapper.selectMacById(id);
+		DoorplateEntity entity = doorplateMapper.selectByMac(mac);
+		if (entity != null) {
+			deleteDoorTemplate(entity.getId());
+		}
 		cardMapper.updateCardExtra(id);
 		meetingMapper.deleteMeetingCardsByCardId(id);
 		cardMapper.deleteById(id);
 		cardMapper.deleteCardLocationByCardId(id);
-		String mac = cardMapper.selectMacById(id);
 		doorplateMapper.deleteByMac(mac);
 		return result.getCode();
 	}
@@ -206,14 +222,14 @@ public class CardApplication {
 				if (cardWithDualModeBO.getBleReportTime() == null && cardWithDualModeBO.getWifiReportTime() != null) {
 					bleStatus = OFFLINE;
 					long wifiSeconds = ChronoUnit.SECONDS.between(cardWithDualModeBO.getWifiReportTime(), now);
-					wifiStatus = wifiSeconds > 300 ? OFFLINE : ONLINE;
+					wifiStatus = wifiSeconds > WIFI_REPORT_GAP ? OFFLINE : ONLINE;
 					battery = cardWithDualModeBO.getWifiBattery();
 					signal = cardWithDualModeBO.getWifiSignal();
 					reportTime = cardWithDualModeBO.getWifiReportTime();
 				} else if (cardWithDualModeBO.getWifiReportTime() == null && cardWithDualModeBO.getBleReportTime() != null) {
 					wifiStatus = OFFLINE;
 					long bleSeconds = ChronoUnit.SECONDS.between(cardWithDualModeBO.getBleReportTime(), now);
-					bleStatus = bleSeconds > 900 ? OFFLINE : ONLINE;
+					bleStatus = bleSeconds > BLE_REPORT_GAP ? OFFLINE : ONLINE;
 					battery = cardWithDualModeBO.getBleBattery();
 					signal = cardWithDualModeBO.getBleSignal();
 					reportTime = cardWithDualModeBO.getBleReportTime();
@@ -223,14 +239,14 @@ public class CardApplication {
 					if (wifiSeconds > bleSeconds) {
 						wifiStatus = OFFLINE;
 						long bleSecondsAll = ChronoUnit.SECONDS.between(cardWithDualModeBO.getBleReportTime(), now);
-						bleStatus = bleSecondsAll > 900 ? OFFLINE : ONLINE;
+						bleStatus = bleSecondsAll > BLE_REPORT_GAP ? OFFLINE : ONLINE;
 						battery = cardWithDualModeBO.getBleBattery();
 						signal = cardWithDualModeBO.getBleSignal();
 						reportTime = cardWithDualModeBO.getBleReportTime();
 					} else {
 						bleStatus = OFFLINE;
 						long wifiSecondsAll = ChronoUnit.SECONDS.between(cardWithDualModeBO.getWifiReportTime(), now);
-						wifiStatus = wifiSecondsAll > 300 ? OFFLINE : ONLINE;
+						wifiStatus = wifiSecondsAll > WIFI_REPORT_GAP ? OFFLINE : ONLINE;
 						battery = cardWithDualModeBO.getWifiBattery();
 						signal = cardWithDualModeBO.getWifiSignal();
 						reportTime = cardWithDualModeBO.getWifiReportTime();
@@ -265,7 +281,7 @@ public class CardApplication {
 				reportTime = cardWithDualModeBO.getBleReportTime();
 				if (reportTime != null) {
 					long bleSeconds = ChronoUnit.SECONDS.between(reportTime, now);
-					bleStatus = bleSeconds > 900 ? OFFLINE : ONLINE;
+					bleStatus = bleSeconds > BLE_REPORT_GAP ? OFFLINE : ONLINE;
 					cardWithDualModeDtoList.add(CardWithDualModeDto.builder()
 							.id(cardWithDualModeBO.getId())
 							.apMac(cardWithDualModeBO.getApMac())
@@ -301,34 +317,38 @@ public class CardApplication {
 			}
 		}
 
-		List<CardWithDualModeDto> resList = new ArrayList<>();
-		for (CardWithDualModeDto cardWithDualModeDto : cardWithDualModeDtoList) {
-			if (ONLINE.equals(criteria.getStatus())) {
-				if (ONLINE.equals(cardWithDualModeDto.getStatus()) || ONLINE.equals(cardWithDualModeDto.getWifiStatus())) {
-					resList.add(cardWithDualModeDto);
-				}
-			} else if (OFFLINE.equals(criteria.getStatus())) {
-				//双模
-				if ("CG".equals(cardWithDualModeDto.getFwType())) {
-					if (OFFLINE.equals(cardWithDualModeDto.getWifiStatus())
-							&& OFFLINE.equals(cardWithDualModeDto.getStatus())) {
-						resList.add(cardWithDualModeDto);
+		List<CardWithDualModeDto> resList = cardWithDualModeDtoList.stream()
+				.filter(dto -> {
+					String status = criteria.getStatus();
+					String wifiStatusCriteria = criteria.getWifiStatus();
+
+					// 1. 如果指定了 wifiStatusCriteria, 返回双模设备
+					if (wifiStatusCriteria != null) {
+						return dto.getWifiStatus() != null;
 					}
-				} else {
-					if (OFFLINE.equals(cardWithDualModeDto.getStatus())) {
-						resList.add(cardWithDualModeDto);
+
+					// 2. 否则按 status 过滤
+					if (ONLINE.equals(status)) {
+						// 只要任一状态在线即可
+						return ONLINE.equals(dto.getStatus()) || ONLINE.equals(dto.getWifiStatus());
+					} else if (OFFLINE.equals(status)) {
+						// 双模设备：必须两个都离线
+						if ("CG".equals(dto.getFwType())) {
+							return OFFLINE.equals(dto.getStatus()) && OFFLINE.equals(dto.getWifiStatus());
+						} else {
+							// 单模设备：只需 status 离线
+							return OFFLINE.equals(dto.getStatus());
+						}
+					} else {
+						// status 为 null：全部保留
+						return true;
 					}
-				}
-			} else {
-				resList.add(cardWithDualModeDto);
-			}
-		}
+				})
+				.collect(Collectors.toList());
+
 		return PageResponseDto.<CardWithDualModeDto>builder()
 				.total((long) resList.size()).list(resList).current(criteria.getPageNum()).build();
 	}
-
-
-
 
 
 	@Transactional(rollbackFor = Exception.class)
@@ -528,6 +548,29 @@ public class CardApplication {
 		total = ids.size();
 		success = (int) ids.stream().filter(o -> cardApplication.bindLabelToCard(Integer.valueOf(o)) > 0).count();
 		return CardBindAo.builder().total(total).success(success).build();
+	}
+
+	public void deleteDoorTemplate(int id) {
+
+		//如果门牌绑定了会议室，或者门牌有正在进行的任务。不能删。
+		Integer count = conferenceRoomDoorplatesMapper.countByDoorplateId(id);
+		if (count > 0) {
+			throw new BusinessException(ResultCode.DOORPLATE_DELETE_ERROR_ALREADY_BIND_ROOM);
+		}
+
+		count = doorplateflushDoorplatesMapper.countFlushingByDoorplateId(id);
+		if (count > 0) {
+			throw new BusinessException(ResultCode.DOORPLATE_DELETE_ERROR_ALREADY_IN_TASK);
+		}
+
+		//调用所有门牌删除前回调
+		doorplateHookManager.getHooks().forEach(hook -> hook.beforeDeleteDoorplateCallback(id));
+
+		//删除门牌
+		doorplateMapper.delete(id);
+
+		//调用所有门牌删除后回调
+		doorplateHookManager.getHooks().forEach(hook -> hook.afterDeleteDoorplateCallback(id));//调用所有门牌删除前回调
 	}
 
 }

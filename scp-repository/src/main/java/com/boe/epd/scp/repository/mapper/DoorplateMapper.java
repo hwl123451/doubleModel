@@ -99,7 +99,8 @@ public interface DoorplateMapper {
     })
     @Select("select * from doorplate where mac = #{mac}")
     DoorplateEntity selectByMac(String mac);
-    @Results(value = {
+    @Results(id = "DoorplateBoResultMap",
+            value = {
             @Result(property = "id", column = "id", id = true),
             @Result(property = "name", column = "name"),
             @Result(property = "mac", column = "mac"),
@@ -135,6 +136,31 @@ public interface DoorplateMapper {
             "</script>")
     List<DoorplateBo> selectList(WifiDeviceListQo qo);
 
+
+    @ResultMap("DoorplateBoResultMap")
+    @Select("<script>"+
+            "select id, `name`, mac, epdsize, rssi, battery, report_time, create_by, version, " +
+            " (select `status` from upgrade_history where mac=d.mac ORDER BY update_time desc limit 1) as state, " +
+            " (select update_time from upgrade_history where mac=d.mac ORDER BY update_time desc limit 1) as updateTime " +
+            " from doorplate d" +
+            " where 1 = 1 "+
+            " <if test='mac != null'> and mac like concat('%',#{mac},'%') </if>" +
+            " <if test='epdsize != null and epdsize.size > 0'> " +
+            "and epdsize in " +
+            "   <foreach item='item' index='index' collection='epdsize' open='(' separator=', ' close=')'> +\n" +
+            "           #{item} \n" +
+            "   </foreach> " +
+            "</if>" +
+            " <if test='name != null and name != \"\"'> and `name` like concat('%',#{name},'%') </if>" +
+            " <if test=\"userIds != null and userIds.size()>0\">" +
+            "   and user_id in " +
+            "   <foreach item='item' index='index' collection='userIds' open='(' separator=', ' close=')'>" +
+            "     #{item}" +
+            "   </foreach> " +
+            " </if>" +
+            "</script>")
+    List<DoorplateBo> selectListNew(WifiDeviceListQo qo);
+
     @Select("<script>"+
             "select id, `name`, mac, epdsize, rssi, battery, report_time, create_by, version, " +
             " (select `status` from upgrade_history where mac=d.mac ORDER BY update_time desc limit 1) as state, " +
@@ -149,8 +175,6 @@ public interface DoorplateMapper {
             "   </foreach> " +
             "</if>" +
             " <if test='name != null and name != \"\"'> and `name` like concat('%',#{name},'%') </if>" +
-            " <if test='devStatus != null and devStatus == 0'> and (report_time is null or report_time &lt; date_add(now(), interval -10 minute)) </if>" +
-            " <if test='devStatus != null and devStatus == 1'> and report_time >= date_add(now(), interval -10 minute) </if>" +
             " <if test=\"userIds != null and userIds.size()>0\">" +
             "   and user_id in " +
             "   <foreach item='item' index='index' collection='userIds' open='(' separator=', ' close=')'>" +

@@ -24,6 +24,9 @@ public class CardPageCriteria extends PageCriteria {
     @ApiModelProperty(value = "设备状态 online:在线 offline:离线", required = false, example = "online")
     private String status;
 
+    @ApiModelProperty(value = "双模设备wifi状态 online:在线 offline:离线", required = false, example = "online")
+    private String wifiStatus;
+
     @ApiModelProperty(value = "角色权限 - 前端不传", required = false)
     private List<String> userIds;
 

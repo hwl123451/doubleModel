@@ -334,4 +334,9 @@ public interface CardMapper {
 
     @Select("SELECT mac FROM card WHERE id = #{id}")
     String selectMacById(String id);
+
+    @Select("<script>" +
+            "select id from `card` where  mac=#{mac}" +
+            "</script>")
+    String selectIdByMac(String mac);
 }

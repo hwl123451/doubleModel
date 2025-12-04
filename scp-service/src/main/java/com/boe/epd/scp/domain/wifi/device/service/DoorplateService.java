@@ -67,6 +67,9 @@ public class DoorplateService implements DoorplateHook {
     private DoorplateflushDoorplatesMapper doorplateflushDoorplatesMapper;
 
     @Autowired
+    private CardMapper cardMapper;
+
+    @Autowired
     private PicturePathUtils picturePathUtils;
 
     @Value("${application.bin-path}")
@@ -138,10 +141,17 @@ public class DoorplateService implements DoorplateHook {
         String mac = criteria.getMac();
         String name = criteria.getName();
         DoorplateEntity old = doorplateMapper.selectById(id);
+        // 双模设备同步更新card表
+        CardEntity entity = cardMapper.getCardByMac(mac);
+        String userId = RequestHeaderContextHolder.getUserId();
+        if (entity != null) {
+            entity.setName(name);
+            cardMapper.update(entity);
+        }
 
         //编辑了非设备本身的属性
         if (!old.getName().equals(name)) {
-            doorplateMapper.update(id, name, RequestHeaderContextHolder.getUserId());
+            doorplateMapper.update(id, name, userId);
         }
 
         //mac编辑了

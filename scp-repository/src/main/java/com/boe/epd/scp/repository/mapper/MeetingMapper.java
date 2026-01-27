@@ -87,23 +87,58 @@ public interface MeetingMapper {
             @Result(property = "templateId", column = "template_id"),
             @Result(property = "reportId",column = "report_id")
     })
+//    @Select("<script>" +
+//            " select m.id, m.`name`, t.blocks preview_path, m.screen_type, flush_time, cards, ok_cards, template_id from meeting m " +
+//            " left join template t on m.template_id = t.id " +
+//            "<where>" +
+//            "<if test=\"name != null and name != ''\">" +
+//            " and m.`name` like concat('%', #{name}, '%') " +
+//            "</if>" +
+//            " <if test=\"userIds != null\">" +
+//            " and m.user_id in " +
+//            " <foreach collection=\"userIds\" item=\"item\" index=\"index\" open=\"(\" close=\")\" separator=\",\"> " +
+//            " #{item}" +
+//            " </foreach> " +
+//            " </if>" +
+//            "</where>" +
+//            " order by m.create_time desc" +
+//            "</script>"
+//    )
     @Select("<script>" +
-            " select m.id, m.`name`, t.blocks preview_path, m.screen_type, flush_time, cards, ok_cards, template_id from meeting m " +
-            " left join template t on m.template_id = t.id " +
+            " SELECT " +
+            "   m.id, " +
+            "   m.name, " +
+            "   t.blocks AS preview_path, " +
+            "   m.screen_type, " +
+            "   (" +   // ===== 最新 update_time 子查询 =====
+            "     SELECT mc.update_time " +
+            "     FROM meeting_cards mc " +
+            "     WHERE mc.meeting_id = m.id " +
+
+            "     ORDER BY mc.update_time DESC " +
+            "     LIMIT 1 " +
+            "   ) AS flush_time, " +
+            "   m.cards, " +
+            "   m.ok_cards, " +
+            "   m.template_id, " +
+            "   m.report_id " +
+            " FROM meeting m " +
+            " LEFT JOIN template t ON m.template_id = t.id " +
             "<where>" +
-            "<if test=\"name != null and name != ''\">" +
-            " and m.`name` like concat('%', #{name}, '%') " +
+            "<if test='name != null and name != \"\"'>" +
+            "   AND m.name LIKE CONCAT('%', #{name}, '%') " +
             "</if>" +
-            " <if test=\"userIds != null\">" +
-            " and m.user_id in " +
-            " <foreach collection=\"userIds\" item=\"item\" index=\"index\" open=\"(\" close=\")\" separator=\",\"> " +
-            " #{item}" +
-            " </foreach> " +
-            " </if>" +
+            "<if test='userIds != null and userIds.size() > 0'>" +
+            "   AND m.user_id IN " +
+            "   <foreach collection='userIds' item='item' open='(' close=')' separator=','>" +
+            "     #{item}" +
+            "   </foreach>" +
+            "</if>" +
             "</where>" +
-            " order by m.create_time desc" +
-            "</script>"
-    )
+            " ORDER BY m.create_time DESC " +
+            "</script>")
+
+
     List<MeetingEntity> list(MeetingQo qo);
 
     @Results(value = {
@@ -265,6 +300,19 @@ public interface MeetingMapper {
             "</where> " +
             "</script>")
     void updateMeetingCardsByMeetingIdCardMac(MeetingCardsEntity entity);
+
+
+    @Update("<script>" +
+            " update meeting_cards " +
+            "<set> " +
+            " update_time = #{updateTime}, " +
+            " status = #{status}, " +
+            "</set> " +
+            "<where> " +
+            " meeting_id = #{meetingId} and card_mac = #{cardMac}" +
+            "</where> " +
+            "</script>")
+    void updateMeetingCardsByMeetingIdCardMac1(MeetingCardsEntity entity);
 
     @ResultMap("MeetingBaseMap")
     @Select("select id, name, preview_path, screen_type, flush_time, cards, ok_cards, template_id ,report_id from meeting where id = #{id}")

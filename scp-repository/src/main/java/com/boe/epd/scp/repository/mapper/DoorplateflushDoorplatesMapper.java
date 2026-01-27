@@ -47,8 +47,8 @@ public interface DoorplateflushDoorplatesMapper {
     @Select("select * from doorplateflush_doorplates where doorplate_flush_id = #{doorplateFlushId} and doorplate_id=#{doorplate_id}")
     DoorplateFlushDoorplatesEntity selectByDoorplateFlushId1(Integer doorplateFlushId,Integer doorplate_id);
 
-    @Update("update doorplateflush_doorplates set status=#{status} where doorplate_flush_id =#{doorplate_flush_id} ")
-    int updateStatus(Integer doorplate_flush_id,Integer status);
+    @Update("update doorplateflush_doorplates set status=#{status} where doorplate_flush_id =#{doorplate_flush_id} and doorplate_id=#{doorplateId} ")
+    int updateStatus(Integer doorplate_flush_id,Integer status,Integer doorplateId );
 
 
     @Update("<script>"+

@@ -3,7 +3,10 @@ package com.boe.epd.scp.image.engine.util;
 import com.boe.epd.scp.repository.bo.template.TemplateTypeBo;
 import org.apache.commons.lang3.StringUtils;
 
+import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
 import java.util.Arrays;
 
 /**
@@ -106,6 +109,11 @@ public class ImageUtils {
     }
 
     public static byte[] getCompressImage(BufferedImage bufferedImage, TemplateTypeBo templateTypeBo) {
+        try {
+            ImageIO.write(bufferedImage, "png", new File("D:\\JaProject\\Smart-card-platform\\webApp\\file\\bin\\1.png"));
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
         Integer packLen = templateTypeBo.getPackLen();
         Integer mode = templateTypeBo.getMode();
         String colorName = templateTypeBo.getColorName();

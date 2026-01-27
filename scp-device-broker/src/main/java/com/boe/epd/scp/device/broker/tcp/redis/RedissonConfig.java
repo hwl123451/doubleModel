@@ -18,22 +18,25 @@ import org.springframework.context.annotation.Configuration;
 @Data
 public class RedissonConfig {
 
-    //@Value("${spring.redis.host}")
-    private String host="localhost";
-    //@Value("${spring.redis.port}")
-    private Integer port=6379;
-    //@Value("${spring.redis.database}")
-    private Integer database=1;
-//    @Value("${spring.redis.password}")
-//    private String password;
+    @Value("${spring.redis.host}")
+    private String host;
+    @Value("${spring.redis.port}")
+    private Integer port;
+    @Value("${spring.redis.database}")
+    private Integer database;
+    @Value("${spring.redis.password}")
+    private String password;
 
     @Bean
     public RedissonClient redissonClient() {
         Config config = new Config();
         config.useSingleServer()
                 .setAddress("redis://" + host + ":" + port)
-                //.setPassword(password)
                 .setDatabase(database);
+        if (password != null && !password.isEmpty()) {
+            config.useSingleServer().setPassword(password);
+
+        }
         return Redisson.create(config);
     }
 }

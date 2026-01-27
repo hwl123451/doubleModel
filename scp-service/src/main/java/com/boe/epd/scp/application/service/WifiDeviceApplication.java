@@ -46,7 +46,7 @@ import java.util.stream.Collectors;
 @Slf4j
 public class WifiDeviceApplication {
 
-	private static final long CG_TIMEOUT_SECONDS = 180L;
+	private static final long CG_TIMEOUT_SECONDS = 210L;
 	private static final long OTHER_TIMEOUT_SECONDS = 600L;
 
 	@Autowired
@@ -192,6 +192,7 @@ public class WifiDeviceApplication {
 					dtos.get(i).setEpdSizeName(WifiDeviceEpdSizeEnum.getNameByCode(Integer.valueOf("2")));
 					dtos.get(i).setScreenResolutions(WifiDeviceEpdSizeEnum.getScreenResolutionsByCode(Integer.valueOf("2")));
 				} else {
+					System.out.println(doorplateBo.getEpdsize());
 					TemplateTypeBo templateTypeBo = templateTypeMapper.selectByCardType(doorplateBo.getEpdsize());
 					dtos.get(i).setEpdSizeName(templateTypeBo.getSizeName());
 					dtos.get(i).setEpdSize(doorplateBo.getEpdsize());

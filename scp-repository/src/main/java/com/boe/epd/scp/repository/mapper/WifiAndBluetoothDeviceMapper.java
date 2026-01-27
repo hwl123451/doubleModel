@@ -73,13 +73,14 @@ public interface WifiAndBluetoothDeviceMapper {
     int updateByMac(WifiAndBluetoothDeviceEntity entity);
 
     @Update("<script>" +
-            "UPDATE `wifi_and_bluetooth_device` " +
-            "<set>" +
-            "offline=1" +
-            "</set>" +
-            "WHERE mac = #{mac} " +
+            "UPDATE wifi_and_bluetooth_device " +
+            "SET offline = 1 " +
+            "WHERE mac IN " +
+            "<foreach collection='mac' item='m' open='(' separator=',' close=')'>" +
+            "#{m}" +
+            "</foreach>" +
             "</script>")
-    int updateOfflineByMac(String mac);
+    int updateOfflineByMac(List<String> mac);
 
     @Insert("INSERT INTO `wifi_and_bluetooth_device` (mac, battery, fw_version, fw_type, epd_size, dip, rssi, wifi_name, ip_address,keep_alive,create_time, report_time,offline) VALUES " +
             "(#{mac},#{battery},#{fwVersion},#{fwType},#{epdSize},#{dip},#{rssi},#{wifiName},#{ipAddress},#{keepAlive},#{createTime},#{reportTime},0)")

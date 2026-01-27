@@ -26,6 +26,7 @@ import com.boe.epd.scp.repository.entity.TemplateEntity;
 import com.boe.epd.scp.repository.enums.CardRefreshStatusEnum;
 import com.boe.epd.scp.repository.enums.FlushStatusEnum;
 import com.boe.epd.scp.repository.enums.MeetingCardsStatusEnum;
+import com.boe.epd.scp.repository.enums.StatusMapping;
 import com.boe.epd.scp.repository.mapper.*;
 import com.boe.epd.scp.repository.qo.MeetingCardsQo;
 import com.boe.epd.scp.repository.qo.MeetingQo;
@@ -171,17 +172,20 @@ public class MeetingApplication {
         List<MeetingCardsDto> dtos = new ArrayList<>();
         if (CollectionUtils.isNotEmpty(meetingCards)) {
             meetingCards.forEach(m -> {
-                String status = StringUtils.trimToEmpty(m.getStatus());
-                if (status.equals(CardRefreshStatusEnum.START.getStatus())) {
-                    status = MeetingCardsStatusEnum.WAIT.getType().toString();
-                } else if (status.startsWith(CardRefreshStatusEnum.NG.getStatus())) {
-                    status = String.valueOf(MeetingCardsStatusEnum.FAIL.getType());
-                } else if (status.equals(CardRefreshStatusEnum.RETRY.getStatus())
-                        || status.equals(CardRefreshStatusEnum.REFRESHING.getStatus())) {
-                    status = MeetingCardsStatusEnum.FLUSHING.getType().toString();
-                } else if (status.startsWith(CardRefreshStatusEnum.OK.getStatus())) {
-                    status = MeetingCardsStatusEnum.SUCCESS.getType() + "-" + status.split("-")[1];
-                }
+
+                String status1 = StringUtils.trimToEmpty(m.getStatus());
+                String status = StatusMapping.convert(status1);
+
+//                if (status.equals(CardRefreshStatusEnum.START.getStatus())) {
+//                    status = MeetingCardsStatusEnum.WAIT.getType().toString();
+//                } else if (status.startsWith(CardRefreshStatusEnum.NG.getStatus())) {
+//                    status = String.valueOf(MeetingCardsStatusEnum.FAIL.getType());
+//                } else if (status.equals(CardRefreshStatusEnum.RETRY.getStatus())
+//                        || status.equals(CardRefreshStatusEnum.REFRESHING.getStatus())) {
+//                    status = MeetingCardsStatusEnum.FLUSHING.getType().toString();
+//                } else if (status.startsWith(CardRefreshStatusEnum.OK.getStatus())) {
+//                    status = MeetingCardsStatusEnum.SUCCESS.getType() + "-" + status.split("-")[1];
+//                }
                 m.setStatus(status);
             });
             dtos = MeetingCardsAssembler.INSTANCE.convert2Dtos(meetingCards);
@@ -251,7 +255,7 @@ public class MeetingApplication {
     WifiAndBluetoothDeviceMapper wifiAndBluetoothDeviceMapper;
     @Autowired
     DoorplateMapper doorplateMapper;
-    public void deviceOffline(String mac){
+    public void deviceOffline(List<String> mac){
         wifiAndBluetoothDeviceMapper.updateOfflineByMac(mac);
         doorplateMapper.updateOfflineByMac(mac);
     }

@@ -77,6 +77,9 @@ public class WifiDeviceFlushController {
     @PostMapping("flush")
     @ApiOperation("刷新")
     public ResultBody<Boolean> flush(@RequestBody WifiFlushCriteria criteria) {
+        //等待1s
+
+
         wifiDeviceFlushApplication.flush(criteria);
         return ResultBody.ok().data(true);
     }

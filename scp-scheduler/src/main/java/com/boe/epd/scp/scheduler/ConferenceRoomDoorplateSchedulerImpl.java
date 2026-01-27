@@ -38,7 +38,7 @@ public class ConferenceRoomDoorplateSchedulerImpl implements ConferenceRoomDoorp
     @Value("${application.job.daily-refresh-doorplate-cron}")
     private String dailyRefreshDoorplateCron;
 
-    @PostConstruct
+   // @PostConstruct
     public void dailyAutoRefreshDoorplatePicture() {
         try {
             quartzSchedulerAdapter.scheduleCronJob(Constants.DAILY_REFRESH_DOORPLATES_PICTURE_JOB,

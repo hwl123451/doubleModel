@@ -243,13 +243,15 @@ public class WifiDeviceApplication {
 
 	private boolean isDeviceOnline(String fwType, LocalDateTime reportTime, Integer offline) {
 		LocalDateTime now = LocalDateTime.now();
-		if ("CG".equals(fwType)) {
+		if ("CN".equals(fwType) || "CT".equals(fwType)) {
 			// CG 设备：若明确 offline=1，则离线
 			if (offline != null && offline == 1) {
 				return false;
 			}
 			// 否则根据上报时间判断
 			return reportTime != null && !reportTime.isBefore(now.minusSeconds(CG_TIMEOUT_SECONDS));
+		} else if (fwType == null) {
+			return false;
 		} else {
 			// 其他设备：仅根据上报时间
 			return reportTime != null && !reportTime.isBefore(now.minusSeconds(OTHER_TIMEOUT_SECONDS));

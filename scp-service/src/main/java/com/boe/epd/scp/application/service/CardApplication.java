@@ -217,7 +217,7 @@ public class CardApplication {
 		for (CardWithDualModeBO cardWithDualModeBO : cardWithDualModeBOList) {
 			Integer offline = cardWithDualModeBO.getOffline();
 			//双模
-			if ("CG".equals(cardWithDualModeBO.getFwType())) {
+			if ("CN".equals(cardWithDualModeBO.getFwType()) || "CT".equals(cardWithDualModeBO.getFwType())) {
 				if (cardWithDualModeBO.getBleReportTime() == null && cardWithDualModeBO.getWifiReportTime() != null) {
 					bleStatus = OFFLINE;
 					long wifiSeconds = ChronoUnit.SECONDS.between(cardWithDualModeBO.getWifiReportTime(), now);
@@ -333,7 +333,7 @@ public class CardApplication {
 						return ONLINE.equals(dto.getStatus()) || ONLINE.equals(dto.getWifiStatus());
 					} else if (OFFLINE.equals(status)) {
 						// 双模设备：必须两个都离线
-						if ("CG".equals(dto.getFwType())) {
+						if ("CT".equals(dto.getFwType()) || "CN".equals(dto.getFwType())) {
 							return OFFLINE.equals(dto.getStatus()) && OFFLINE.equals(dto.getWifiStatus());
 						} else {
 							// 单模设备：只需 status 离线
@@ -503,7 +503,7 @@ public class CardApplication {
 		LabelEntity label = labelMapper.selectById(id);
 		String screenType = label.getScreenType();
 		String fwType = screenType.split("_")[0];
-		if ("CG".equals(fwType)) {
+		if ("CN".equals(fwType) || "CT".equals(fwType)) {
 			insertIntoDoorplate(label);
 			insertIntoCard(label);
 			return 1;
@@ -549,7 +549,7 @@ public class CardApplication {
 		entity.setName(label.getImei());
 		String version = String.valueOf(Integer.parseInt(label.getVersion().replaceAll("[^0-9]", "")));
 		entity.setVersion(version);
-		entity.setEpdsize("CG_074");
+		entity.setEpdsize(label.getScreenType());
 
 
 		return doorplateMapper.insert(entity);

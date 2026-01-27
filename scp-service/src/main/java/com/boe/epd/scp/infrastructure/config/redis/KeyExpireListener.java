@@ -43,6 +43,15 @@ public class KeyExpireListener extends KeyExpirationEventMessageListener {
     @Resource
     NettyAppHandler nettyAppHandler;
 
+    @Autowired
+    private DoorplateFlushMapper doorplateFlushMapper;
+
+    @Autowired
+    private DoorplateMapper doorplateMapper;
+
+    @Autowired
+    private  UpgradeHistoryMapper upgradeHistoryMapper;
+
     @Override
     public void doHandleMessage(Message message) {
         byte[] body = message.getBody();
@@ -67,59 +76,74 @@ public class KeyExpireListener extends KeyExpirationEventMessageListener {
 
     }
 
+
+
+
     public String extractUUID(String input) {
-        // 定义正则表达式，匹配 "######TASK_TIME_OUT" 前面的内容
-        String regex = "(.*)######TASK_TIME_OUT";
-        Pattern pattern = Pattern.compile(regex);
-        Matcher matcher = pattern.matcher(input);
-        if (matcher.matches()) {
-            // 提取匹配到的 UUID
-            String cmdId = matcher.group(1);
-            if (cmdId != null) {
+        // 1. 提取 cmdId
+        String cmdId = parseCmdId(input);
+        if (cmdId == null) return null;
 
-                List<MeetingCardsEntity> meetingCardsEntities = meetingMapper.selectMeetingCardsByMeetingIds(cmdId);
-                if(meetingCardsEntities.isEmpty()){
-                    List<DoorplateFlushDoorplatesEntity> flushDevices = doorplateflushDoorplatesMapper.selectByDoorplateFlushId(Integer.valueOf(cmdId));
+        // 2. 先看会议侧
+        List<MeetingCardsEntity> meetingList = meetingMapper.selectMeetingCardsByMeetingIds(cmdId);
+        if (!meetingList.isEmpty()) {
+            handleMeetingCards(meetingList, cmdId);
+            return cmdId;
+        }
 
-                    if(flushDevices.isEmpty()){
-                        return matcher.group(1);
-                    }
-                    for(DoorplateFlushDoorplatesEntity doorplateFlushDoorplatesEntity:flushDevices){
-                        if(doorplateFlushDoorplatesEntity.getStatus().equals(WifiDeviceFlushStatusEnum.SUCCESS.getCode())){
-                            return null;
-                        }else {
-                            doorplateflushDoorplatesMapper.updateStatus(doorplateFlushDoorplatesEntity.getDoorplateFlushId(),WifiDeviceFlushStatusEnum.FAIL.getCode());
-                        }
-                    }
+        // 3. 再看门牌刷新侧（仅当 cmdId 是纯数字时才查表）
+        if (cmdId.matches("\\d+")) {
+            log.warn("不是当前项目的通知");
+            List<DoorplateFlushDoorplatesEntity> flushList =
+                    doorplateflushDoorplatesMapper.selectByDoorplateFlushId(Integer.valueOf(cmdId));
+            if (flushList.isEmpty()) return cmdId;               // 两边都没数据 → 原样返回
+            return handleFlushDevices(flushList) ? null : cmdId; // 存在成功则返回 null，否则返回 cmdId
+        }
 
-                    return null;
-                }
-                for(MeetingCardsEntity meetingCardsEntity: meetingCardsEntities){
-                    if(meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.NG.getStatus()) || meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.START.getStatus()) ||meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.RETRY.getStatus())){
-                        final MeetingCardsEntity cardEntity = MeetingCardsEntity.builder()
+        // cmdId 不是数字，直接返回 cmdId（相当于门牌侧找不到）
+        return cmdId;
+    }
+
+    /* ===================== 以下为 private 工具函数 ===================== */
+
+    private String parseCmdId(String input) {
+        Matcher m = Pattern.compile("(.*)######TASK_TIME_OUT").matcher(input);
+        return m.find() ? m.group(1) : null;
+    }
+
+    private void handleMeetingCards(List<MeetingCardsEntity> list, String cmdId) {
+        for (MeetingCardsEntity e : list) {
+            String s = e.getStatus();
+            if (CardRefreshStatusEnum.NG.getStatus().equals(s) ||
+                    CardRefreshStatusEnum.START.getStatus().equals(s) ||
+                    CardRefreshStatusEnum.RETRY.getStatus().equals(s) || CardRefreshStatusEnum.REFRESHING.getStatus().equals(s)) {
+
+                meetingMapper.updateMeetingCardsByMeetingIdCardMac1(
+                        MeetingCardsEntity.builder()
                                 .meetingId(cmdId)
+                                .cardMac(e.getCardMac())
+                                .status(CardRefreshStatusEnum.NG.getStatus())
                                 .updateTime(LocalDateTime.now())
-                                .build();
-                        cardEntity.setStatus(CardRefreshStatusEnum.NG.getStatus());
-                        meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
-                    }
-                }
+                                .build());
             }
-            return matcher.group(1);
-        } else {
-            // 如果不匹配，返回 null 或跳过
-            return null;
         }
     }
 
-    @Autowired
-    private DoorplateFlushMapper doorplateFlushMapper;
+    private boolean handleFlushDevices(List<DoorplateFlushDoorplatesEntity> list) {
+        boolean hasSuccess = false;
+        for (DoorplateFlushDoorplatesEntity e : list) {
+            if(e.getStatus().equals(WifiDeviceFlushStatusEnum.FAIL.getCode()) || e.getStatus().equals(WifiDeviceFlushStatusEnum.FLUSHING.getCode()) ||
+              e.getStatus().equals(WifiDeviceFlushStatusEnum.WAIT.getCode())
+            ){
+                // 其它状态统一置失败
+                doorplateflushDoorplatesMapper.updateStatus(e.getDoorplateFlushId(),
+                        WifiDeviceFlushStatusEnum.FAIL.getCode(),
+                        e.getDoorplateId());
+            }
+        }
+        return hasSuccess;                  // true → 外层返回 null
+    }
 
-    @Autowired
-    private DoorplateMapper doorplateMapper;
-
-    @Autowired
-    private  UpgradeHistoryMapper upgradeHistoryMapper;
 
     public static boolean isValidInteger(String input) {
         // 正则表达式，匹配非负整数
@@ -141,45 +165,72 @@ public class KeyExpireListener extends KeyExpirationEventMessageListener {
             if (cmdTimeOutBO.getMac() != null && !cmdTimeOutBO.getMac().equals("no_match") && cmdTimeOutBO.getUuid() != null) {
                 MeetingEntity meetingEntity = meetingMapper.selectMeetingByPrimaryKey(cmdTimeOutBO.getUuid());
 
+                if (meetingEntity == null) {
+                    /* ---------- 新增：仅当 uuid 是纯数字时才走 DoorplateFlush 逻辑 ---------- */
+                    if (cmdTimeOutBO.getUuid().matches("\\d+")) {
+                        Integer flushId = Integer.valueOf(cmdTimeOutBO.getUuid());
+                        DoorplateFlushBo doorplateFlushEntity = doorplateFlushMapper.selectById(flushId);
+                        if (doorplateFlushEntity != null) {
+                            DoorplateEntity doorplateEntity = doorplateMapper.selectByMac(mac);
+                            if (doorplateEntity == null) {
+                                return null;
+                            }
 
-                if (meetingEntity == null ) {
-                    DoorplateFlushBo doorplateFlushEntity = doorplateFlushMapper.selectById(Integer.valueOf(cmdTimeOutBO.getUuid()));
-                    if(doorplateFlushEntity!=null){
-                        DoorplateEntity doorplateEntity = doorplateMapper.selectByMac(mac);
-                        if(doorplateEntity==null){
-                            return null;
+                            DoorplateFlushDoorplatesEntity flushDevices = doorplateflushDoorplatesMapper.selectByDoorplateFlushId1(flushId, doorplateEntity.getId());
+                            if (flushDevices == null) {          // 防止 NPE
+                                return cmdTimeOutBO;
+                            }
+
+                            if (flushDevices.getStatus().equals(WifiDeviceFlushStatusEnum.SUCCESS.getCode())) {
+                                return cmdTimeOutBO;
+                            }
+
+                            if (flushDevices.getStatus().equals(WifiDeviceFlushStatusEnum.FLUSHING.getCode())
+                                    || flushDevices.getStatus().equals(WifiDeviceFlushStatusEnum.FAIL.getCode())
+                                    || flushDevices.getStatus().equals(WifiDeviceFlushStatusEnum.WAIT.getCode())) {
+                                doorplateflushDoorplatesMapper.updateStatus(flushId, WifiDeviceFlushStatusEnum.CMD_NOT_RECEIVE.getCode(), flushDevices.getDoorplateId());
+                            }
                         }
-
-                      DoorplateFlushDoorplatesEntity flushDevices = doorplateflushDoorplatesMapper.selectByDoorplateFlushId1(Integer.valueOf(cmdTimeOutBO.getUuid()),doorplateEntity.getId());
-                      if(flushDevices.getStatus().equals(WifiDeviceFlushStatusEnum.FLUSHING.getCode()) || flushDevices.getStatus().equals(WifiDeviceFlushStatusEnum.FAIL.getCode()) || flushDevices.getStatus().equals(WifiDeviceFlushStatusEnum.WAIT.getCode())) {
-                          doorplateflushDoorplatesMapper.updateStatus(Integer.valueOf(cmdTimeOutBO.getUuid()),WifiDeviceFlushStatusEnum.FAIL.getCode());
-                      }
-
-                    }else {
-                        return cmdTimeOutBO;
                     }
+                    /* ---------- 非数字 uuid 直接落到此处 ---------- */
                     return cmdTimeOutBO;
-
                 }
+
+                /* 原 MeetingCards 分支保持不变 */
                 MeetingCardsEntity meetingCardsEntity = meetingMapper.selectMeetingCardsByMeetingIdsAndMac(cmdTimeOutBO.getUuid(), cmdTimeOutBO.getMac());
-                if (meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.NG.getStatus()) || meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.START.getStatus()) || meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.RETRY.getStatus())) {
+                if (meetingCardsEntity == null) {
+                    return cmdTimeOutBO;
+                }
+
+                if (meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.REFRESHING.getStatus())
+                        || meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.NG.getStatus())
+                        || meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.START.getStatus())
+                        || meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.RETRY.getStatus())) {
+
                     final MeetingCardsEntity cardEntity = MeetingCardsEntity.builder()
                             .meetingId(cmdTimeOutBO.getUuid())
+                            .cardMac(meetingCardsEntity.getCardMac())
                             .updateTime(LocalDateTime.now())
                             .build();
-                    cardEntity.setStatus(CardRefreshStatusEnum.NG.getStatus());
-                    meetingMapper.updateMeetingCardsByMeetingIdCardMac(cardEntity);
+                    cardEntity.setStatus(CardRefreshStatusEnum.CMD_NOT_RECEIVE.getStatus());
+                    meetingMapper.updateMeetingCardsByMeetingIdCardMac1(cardEntity);
                 }
-
                 return cmdTimeOutBO;
             } else {
                 cmdTimeOutBO.setMac("no_match");
                 return cmdTimeOutBO;
             }
-
         }
         return cmdTimeOutBO;
     }
+
+
+
+
+
+
+
+
 
     public void extractOTACmd(String input) {
         CmdTimeOutBO cmdTimeOutBO = new CmdTimeOutBO();
@@ -249,7 +300,12 @@ public class KeyExpireListener extends KeyExpirationEventMessageListener {
                     return;
                 }
                 DoorplateFlushDoorplatesEntity flushDevices = doorplateflushDoorplatesMapper.selectByDoorplateFlushId1(Integer.valueOf(uuid1Indb),doorplateEntity.getId());
-                if(flushDevices.getStatus().equals(WifiDeviceFlushStatusEnum.WAIT.getCode()) || flushDevices.getStatus().equals(WifiDeviceFlushStatusEnum.FAIL.getCode()) || flushDevices.getStatus().equals(WifiDeviceFlushStatusEnum.FLUSHING.getCode())) {
+                if(flushDevices.getStatus().equals(WifiDeviceFlushStatusEnum.WAIT.getCode())
+                        || flushDevices.getStatus().equals(WifiDeviceFlushStatusEnum.FAIL.getCode())
+                        || flushDevices.getStatus().equals(WifiDeviceFlushStatusEnum.FLUSHING.getCode())
+                        || flushDevices.getStatus().equals(WifiDeviceFlushStatusEnum.CMD_NOT_RECEIVE.getCode())
+
+                ) {
                     nettyAppHandler.createDynamicTask(taskSendMessageResend.getKeyT(), cron, taskSendMessageResend.getMessage(), taskSendMessageResend.getMac(), taskSendMessageResend.getUuid());
                 }
 
@@ -257,7 +313,13 @@ public class KeyExpireListener extends KeyExpirationEventMessageListener {
             }
             MeetingCardsEntity meetingCardsEntity = meetingMapper.selectMeetingCardsByMeetingIdsAndMac(taskSendMessageResend.getUuid(), taskSendMessageResend.getMac());
             if(meetingCardsEntity!=null&&meetingCardsEntity.getStatus()!=null){
-                if(meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.START.getStatus())||meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.NG.getStatus())||meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.RETRY)){
+                if(meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.START.getStatus())
+                        ||meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.NG.getStatus())
+                        ||meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.REFRESHING.getStatus())
+                        ||meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.RETRY.getStatus())
+                        ||meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.DEVICE_OUTLINE.getStatus())
+                        ||meetingCardsEntity.getStatus().equals(CardRefreshStatusEnum.CMD_NOT_RECEIVE)
+                ){
 
                     nettyAppHandler.createDynamicTask(taskSendMessageResend.getKeyT(), cron, taskSendMessageResend.getMessage(), taskSendMessageResend.getMac(), taskSendMessageResend.getUuid());
                 }

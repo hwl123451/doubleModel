@@ -25,13 +25,14 @@ public interface DoorplateMapper {
 
 
     @Update("<script>" +
-            "UPDATE `doorplate` " +
-            "<set>" +
-            "offline=1" +
-            "</set>" +
-            "WHERE mac = #{mac} " +
+            "UPDATE doorplate " +
+            "SET offline = 1 " +
+            "WHERE mac IN " +
+            "<foreach collection='mac' item='m' open='(' separator=',' close=')'>" +
+            "#{m}" +
+            "</foreach>" +
             "</script>")
-    int updateOfflineByMac(String mac);
+    int updateOfflineByMac(List<String> mac);
 
     /**
      * 更新与设备本身无关的属性

@@ -44,7 +44,7 @@ import java.util.stream.Collectors;
 public class CardApplication {
 
 	private static final Long BLE_REPORT_GAP = 900L;
-	private static final Long WIFI_REPORT_GAP = 180L;
+	private static final Long WIFI_REPORT_GAP = 210L;
 	private static final String SCREEN_PREFIX = "BLE_";
 	private final String originalSize74 = "074";
 	private final String originalSize42 = "042";

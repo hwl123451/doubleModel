@@ -30,6 +30,7 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
+import java.util.List;
 
 /**
  * @author panhong
@@ -141,7 +142,7 @@ public class MeetingController {
 
     @ApiOperation("device下线")
     @PostMapping("/device/off")
-    public ResultBody deviceOffline(String mac, HttpServletRequest request) throws Exception {
+    public ResultBody deviceOffline(@RequestBody List<String> mac, HttpServletRequest request) throws Exception {
 
         String remoteAddr = request.getRemoteAddr();
         String[] localAddrMask = localAddr.split("/");

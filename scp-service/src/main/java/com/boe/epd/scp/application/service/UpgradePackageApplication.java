@@ -148,7 +148,7 @@ public class UpgradePackageApplication {
         List<String> userIds = authorizationDomainService.getAuthorization();
         criteria.setUserIds(userIds);
         UpgradePackageQo qo = UpgradePackageQo.builder()
-                .userIds(userIds)
+                //.userIds(userIds)
                 .type(criteria.getType())
                 .version(criteria.getVersion())
                 .isValid(criteria.getIsValid())

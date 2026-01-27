@@ -84,7 +84,7 @@ public class MeetingService {
     @Autowired
     private WifiAndBluetoothDeviceMapper wifiAndBluetoothDeviceMapper;
 
-    @PostConstruct
+  //  @PostConstruct
     public void cardsStatusCheck() {
         try {
             quartzSchedulerAdapter.scheduleCronJob(Constants.CARDS_RFRESH_TIMEOUT_CHECK_JOB,
@@ -409,7 +409,7 @@ public class MeetingService {
                         .orElse(null);
 
                 cardBo.setPackLen(templateTypeBo == null ? 0 : templateTypeBo.getPackLen());
-                templateTypeBo.setCompressVer(0);
+                //templateTypeBo.setCompressVer();
 
                 String screenType = cardSync.getScreenType();
                 Integer templateSize = screenType.contains("_") ?
@@ -439,24 +439,6 @@ public class MeetingService {
                     distributionTask.sendMessage2Device(orderEntity,cardBo,uuid);
                 }
             });
-
-//            // TCP批量下发（不再按AP分组）
-//            if (CollectionUtils.isEmpty(finalCardBoList)) {
-//                StringBuilder builder = new StringBuilder();
-//                cardBos.forEach(cardBo -> builder.append(cardBo.getMac()).append(" "));
-//                log.warn("所有设备图片生成失败: {}", builder);
-//            } else {
-//                // TODO: TCP下发逻辑
-//                // 假设你有类似这样的TCP发送器
-//                // tcpNettyHandler.sendBatchRefresh(finalCardBoList, serId);
-//           //     log.info("TCP批量下发成功，设备数量: {}, serId: {},{}", finalCardBoList.size(), serId,finalCardBoList.get(0));
-//
-//                // 或者逐个下发
-//                finalCardBoList.forEach(cardBo -> {
-//
-//                });
-//            }
-
 
         });
     }

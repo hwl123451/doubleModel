@@ -20,6 +20,8 @@ public class MiniLzoUtils {
         int mLen = 0;
         int dindex = 0;
 
+
+
         label177:
         while (true) {
             label175:
@@ -189,6 +191,8 @@ public class MiniLzoUtils {
         int outBase = 0;
         int op = 0;
         int t;
+
+
         if (inLen <= 13) {
             t = inLen;
         } else {

@@ -213,9 +213,9 @@ public class NettyAppHandler {
             return;
         }
 
-        log.info("netty发送消息：{}", message);
-        channel.writeAndFlush(message);
 
+        channel.writeAndFlush(message);
+        log.info("netty发送消息：{}", message);
         if (callback != null) {
             callback.finish(true);
         }
@@ -308,7 +308,7 @@ public class NettyAppHandler {
                 counter.incrementAndGet();
                 sendMessage(message, mac, uuid);
                 // 判断是否执行了 3 次
-                if (counter.get() >= 3) {
+                if (counter.get() >= 5) {
                     taskSchedulerData.cancelTask(taskId);
                 }
             };

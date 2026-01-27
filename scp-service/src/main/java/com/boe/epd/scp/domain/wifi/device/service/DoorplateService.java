@@ -25,6 +25,8 @@ import com.boe.epd.scp.repository.enums.WifiDeviceFlushStatusEnum;
 import com.boe.epd.scp.repository.enums.WifiDeviceStatusEnum;
 import com.boe.epd.scp.repository.mapper.*;
 import com.google.common.collect.Lists;
+import lombok.Builder;
+import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,6 +50,7 @@ import java.util.stream.Collectors;
 @Service
 @Slf4j
 public class DoorplateService implements DoorplateHook {
+
 
     public static final List<String> EPD_SIZE = Arrays.asList("0", "1", "2");
 
@@ -277,7 +280,6 @@ public class DoorplateService implements DoorplateHook {
      */
 
 
-
     private static final Map<Integer, String> INPUT_SIDE_MAP = Map.of(
             0, "a",
             1, "b",
@@ -286,18 +288,89 @@ public class DoorplateService implements DoorplateHook {
     );
 
     public static boolean within30Seconds(LocalDateTime a, LocalDateTime b) {
-        if(a==null ||b==null){
+        if (a == null || b == null) {
             return false;
         }
         long delta = ChronoUnit.SECONDS.between(a, b); // 负值表示 b 早于 a
-        return Math.abs(delta) <= 10;
+        return Math.abs(delta) <= 15;
     }
+
+
     @Autowired
     DoorplateService doorplateService;
+
+    public void handDOUBLEMODEL(DoorplateFlushEntity doorplateFlushEntity,DoorplateEntity doorplateEntity, Integer doorplateId, Integer doorplateFlushId,
+                                String templateBlocks, String mac, String templateBgPath, String templateUserId, String stringBlocks,String uuid,String side) {
+
+        log.error("进入双模设备");
+        RefreshCardBo cardBo = RefreshCardBo.builder()
+                .mac(mac)
+                .cardType(doorplateEntity.getEpdsize())
+                //.cardType(String.valueOf(doorplateEntity.getEpdsize()))
+                .build();
+        int picValue = 0;
+        //更新下发状态
+        doorplateflushDoorplatesMapper.updateFlushStatus(doorplateFlushId, doorplateId,
+                WifiDeviceFlushStatusEnum.FLUSHING.getCode());
+
+        //下发刷新任务
+        // String doorplatePath = picturePathUtils.getDoorplatePathManual(mac, doorplateFlushId);
+        List<TemplateTypeBo> templateTypeBoList = templateTypeMapper.list();
+
+
+        TemplateTypeBo templateTypeBo = templateTypeBoList.stream()
+                //  .filter(o -> o.getCardType().equals(doorplateEntity.getEpdsize()))
+                .filter(o -> o.getCardType().equals(doorplateEntity.getEpdsize()))
+                .findFirst()
+                .orElse(null);
+
+       // templateTypeBo.setCompressVer(0);
+        String binName = "WIFI_" + MacUtils.format(mac, true, "") + ".bin";
+        standardImageGenerator.generateFromTemplate(picValue, templateBlocks, templateUserId,
+                stringBlocks, templateBgPath,
+                binPath + File.separator + "WIFI_" + MacUtils.format(mac, true, "") + ".bin", EpdCategory.BLUETOOTH, templateTypeBo);
+
+
+        //发送
+
+        String rid = "1";
+
+
+        //OrderEntity orderEntity = new OrderEntity(String.valueOf(doorplateFlushEntity.getId()),criteria.getSide(),rid,binName);
+        OrderEntity orderEntity = new OrderEntity(String.valueOf(doorplateFlushEntity.getId()), side, rid, binName);
+       // doorplateFlushMapper.updateReportId(uuid,orderEntity.getCmdId());
+        distributionTask.sendMessage2DeviceWIFIWeb(orderEntity, cardBo, uuid);
+
+
+    }
+
+    public void handWIFI(DoorplateEntity doorplateEntity, Integer doorplateId, Integer doorplateFlushId,
+                         String templateBlocks, String mac, String templateBgPath, String templateUserId, String stringBlocks) {
+        int picValue = WifiDeviceEpdSizeEnum.getPicValueByCode(Integer.valueOf(doorplateEntity.getEpdsize()));
+        log.error("进入wifi门派");
+        try {
+
+            //更新下发状态
+            doorplateflushDoorplatesMapper.updateFlushStatus(doorplateFlushId, doorplateId,
+                    WifiDeviceFlushStatusEnum.FLUSHING.getCode());
+
+            //下发刷新任务
+            String doorplatePath = picturePathUtils.getDoorplatePathManual(mac, doorplateFlushId);
+            TemplateTypeBo templateTypeBo = TemplateTypeBo.builder()
+                    .compressVer(1)
+                    .colorValue("[{\"name\":\"白色;White\",\"value\":-1},{\"name\":\"黑色;Black\",\"value\":-16777216},{\"name\":\"红色;Red\",\"value\":-65536}]")
+                    .build();
+            standardImageGenerator.generateFromTemplate(picValue, templateBlocks, templateUserId,
+                    stringBlocks, templateBgPath, doorplatePath, EpdCategory.WIFI, templateTypeBo);
+        } catch (Exception e) {
+            log.error("门牌刷新失败mac:{}, 异常:{}", mac, e);
+        }
+    }
+
     public void flush(WifiFlushCriteria criteria) {
 
         Integer doorplateFlushId = criteria.getId();
-        DoorplateFlushEntity doorplateFlushEntity= doorplateFlushMapper.selectTemplateById(doorplateFlushId);
+        DoorplateFlushEntity doorplateFlushEntity = doorplateFlushMapper.selectTemplateById(doorplateFlushId);
         if (doorplateFlushEntity == null) {
             throw new BusinessException(ResultCodeUtils.appendMessage(ResultCode.DOORPLATE_TASK_NOT_EXIST, String.valueOf(doorplateFlushId)));
 
@@ -311,10 +384,6 @@ public class DoorplateService implements DoorplateHook {
 // 3. 刷新锁时间并提交
         doorplateFlushEntity.setUpdateTime(LocalDateTime.now());
         doorplateFlushMapper.update1(doorplateFlushEntity);   // 需事务提交
-
-
-
-
         //取模板内容
         String doorplateTemplateId = doorplateFlushEntity.getDoorplateTemplateId();
         TemplateEntity templateEntity = templateMapper.selectById(doorplateTemplateId);
@@ -324,12 +393,12 @@ public class DoorplateService implements DoorplateHook {
 
         //取要刷新的设备内容
         List<DoorplateFlushDoorplatesEntity> flushDevices = doorplateflushDoorplatesMapper.selectByDoorplateFlushId(doorplateFlushId);
-        log.error("asdas"+criteria.getSide());
+        log.error("asdas" + criteria.getSide());
         String side = INPUT_SIDE_MAP.get(criteria.getSide());
-
-
         List<Integer> wifiIds = criteria.getWifiIds();
         String uuid = String.valueOf(UUID.randomUUID());
+
+
         flushDevices.forEach(flushDevice -> {
             //只处理本次要刷新的wifi设备
             Integer doorplateId = flushDevice.getDoorplateId();
@@ -347,73 +416,16 @@ public class DoorplateService implements DoorplateHook {
             String mac = doorplateEntity.getMac();
             //wifi 处理
             String epdsize = doorplateEntity.getEpdsize();
-            if(!EPD_SIZE.contains(epdsize)){
-                log.error("进入双模设备");
-                RefreshCardBo cardBo =RefreshCardBo.builder()
-                        .mac(mac)
-                        .cardType(doorplateEntity.getEpdsize())
-                        //.cardType(String.valueOf(doorplateEntity.getEpdsize()))
-                        .build();
-                int picValue = 0;
-                //更新下发状态
-                doorplateflushDoorplatesMapper.updateFlushStatus(doorplateFlushId, doorplateId,
-                        WifiDeviceFlushStatusEnum.FLUSHING.getCode());
-
-                //下发刷新任务
-               // String doorplatePath = picturePathUtils.getDoorplatePathManual(mac, doorplateFlushId);
-                List<TemplateTypeBo> templateTypeBoList = templateTypeMapper.list();
 
 
-                TemplateTypeBo templateTypeBo = templateTypeBoList.stream()
-                        //  .filter(o -> o.getCardType().equals(doorplateEntity.getEpdsize()))
-                        .filter(o -> o.getCardType().equals(doorplateEntity.getEpdsize()))
-                        .findFirst()
-                        .orElse(null);
+            if (!EPD_SIZE.contains(epdsize)) {
+               handDOUBLEMODEL(doorplateFlushEntity,doorplateEntity, doorplateId, doorplateFlushId, templateBlocks, mac, templateBgPath, templateUserId, stringBlocks,uuid,side);
 
-                templateTypeBo.setCompressVer(0);
-                String binName ="WIFI_"+MacUtils.format(mac, true, "") + ".bin";
-                standardImageGenerator.generateFromTemplate(picValue, templateBlocks, templateUserId,
-                        stringBlocks, templateBgPath,
-                        binPath + File.separator +"WIFI_"+ MacUtils.format(mac, true, "") + ".bin", EpdCategory.BLUETOOTH, templateTypeBo);
-
-
-                //发送
-
-                String rid="1";
-
-
-
-                //OrderEntity orderEntity = new OrderEntity(String.valueOf(doorplateFlushEntity.getId()),criteria.getSide(),rid,binName);
-                OrderEntity orderEntity = new OrderEntity(String.valueOf(doorplateFlushEntity.getId()),side,rid,binName);
-                distributionTask.sendMessage2DeviceWIFIWeb(orderEntity,cardBo,uuid);
-
-
-                return;
+            }else {
+                handWIFI(doorplateEntity, doorplateId, doorplateFlushId, templateBlocks, mac, templateBgPath, templateUserId, stringBlocks);
             }
 
-            int picValue = WifiDeviceEpdSizeEnum.getPicValueByCode(Integer.valueOf(doorplateEntity.getEpdsize()));
-            log.error("进入wifi门派");
-            try {
 
-                //更新下发状态
-                doorplateflushDoorplatesMapper.updateFlushStatus(doorplateFlushId, doorplateId,
-                        WifiDeviceFlushStatusEnum.FLUSHING.getCode());
-
-                //下发刷新任务
-                String doorplatePath = picturePathUtils.getDoorplatePathManual(mac, doorplateFlushId);
-                TemplateTypeBo templateTypeBo = TemplateTypeBo.builder()
-                        .compressVer(1)
-                        .colorValue("[{\"name\":\"白色;White\",\"value\":-1},{\"name\":\"黑色;Black\",\"value\":-16777216},{\"name\":\"红色;Red\",\"value\":-65536}]")
-                        .build();
-                standardImageGenerator.generateFromTemplate(picValue, templateBlocks, templateUserId,
-                        stringBlocks, templateBgPath, doorplatePath, EpdCategory.WIFI, templateTypeBo);
-
-
-
-
-            } catch (Exception e) {
-                log.error("门牌刷新失败mac:{}, 异常:{}", mac, e);
-            }
         });
     }
 

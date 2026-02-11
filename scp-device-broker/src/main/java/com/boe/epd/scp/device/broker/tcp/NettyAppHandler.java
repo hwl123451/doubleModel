@@ -19,8 +19,12 @@ import com.boe.epd.scp.device.broker.tcp.redis.RedissonUtil;
 import com.boe.epd.scp.repository.mapper.*;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.group.ChannelGroup;
+import io.netty.channel.group.DefaultChannelGroup;
 import io.netty.util.AttributeKey;
 import io.netty.util.ReferenceCountUtil;
+import io.netty.util.concurrent.GlobalEventExecutor;
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.executor.CronExpression;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -78,47 +82,115 @@ public class NettyAppHandler {
 
     private DoorplateFlushMapper doorplateFlushMapper;
 
-    // ✅ 显式构造函数（确保依赖注入）
+    public final ChannelGroup channelGroup = new DefaultChannelGroup("channelGroups", GlobalEventExecutor.INSTANCE);
+
+
+
     @Autowired
     public NettyAppHandler(NettyChannel nettyChannel,
                            RedissonUtil redissonUtil,
                            NettySendCallback nettySendCallback,
-                           TaskSchedulerData taskSchedulerData, WifiAndBluetoothDeviceMapper wifiAndBluetoothDeviceMapper,
-                           TaskScheduler taskScheduler, MeetingMapper meetingMapper, DoorplateMapper doorplateMapper,
-                           DoorplateflushDoorplatesMapper doorplateflushDoorplatesMapper, DoorplateFlushMapper doorplateFlushMapper,
-                           UpgragePackageMapper upgragePackageMapper,UpgradeHistoryMapper upgradeHistoryMapper,NettyHandlerProperties nettyHandlerProperties) {
-        log.info("🔧 NettyAppHandler 构造函数开始注入依赖...");
+                           TaskSchedulerData taskSchedulerData,
+                           WifiAndBluetoothDeviceMapper wifiAndBluetoothDeviceMapper,
+                           TaskScheduler taskScheduler,
+                           MeetingMapper meetingMapper,
+                           DoorplateMapper doorplateMapper,
+                           DoorplateflushDoorplatesMapper doorplateflushDoorplatesMapper,
+                           DoorplateFlushMapper doorplateFlushMapper,
+                           UpgragePackageMapper upgragePackageMapper,
+                           UpgradeHistoryMapper upgradeHistoryMapper,
+                           NettyHandlerProperties nettyHandlerProperties) {
 
-        // ✅ 防御性检查
-        if (nettyChannel == null) {
-            throw new IllegalStateException("NettyChannel注入失败！");
-        }
-        this.doorplateflushDoorplatesMapper = doorplateflushDoorplatesMapper;
-        this.nettyHandlerProperties=nettyHandlerProperties;
-        this.doorplateMapper = doorplateMapper;
         this.nettyChannel = nettyChannel;
         this.redissonUtil = redissonUtil;
         this.nettySendCallback = nettySendCallback;
         this.taskSchedulerData = taskSchedulerData;
         this.taskScheduler = taskScheduler;
-        this.cron=nettyHandlerProperties.getCron();
-        this.host= nettyHandlerProperties.getHost();
-        this.nginxPort=nettyHandlerProperties.getNginxPort();
-        this.pictureMaxNum= nettyHandlerProperties.getPictureMaxNum();
-        this.ssl=nettyHandlerProperties.getSsl();
         this.meetingMapper = meetingMapper;
-        this.wifiAndBluetoothDeviceMapper =wifiAndBluetoothDeviceMapper;
-        this.upgradeHistoryMapper=upgradeHistoryMapper;
-        this.upgragePackageMapper=upgragePackageMapper;
-        nettyChannel.handlerMap.put("DEVICE_ONLINE", new DeviceOnlineHandler(this, nettySendCallback, wifiAndBluetoothDeviceMapper, doorplateMapper));
-        nettyChannel.handlerMap.put("HEART_BEAT", new DeviceHeartBeatHandler(this, nettySendCallback, wifiAndBluetoothDeviceMapper, doorplateMapper));
-        nettyChannel.handlerMap.put("IMAGE_DISTRIBUTION", new ImageUpdateReplyHandler(this, redissonUtil, taskSchedulerData, host, nginxPort, sslMessage,
-                cron, nettySendCallback, wifiAndBluetoothDeviceMapper, meetingMapper, doorplateFlushMapper, doorplateflushDoorplatesMapper));
-        nettyChannel.handlerMap.put("OTA_DISTRIBUTION", new OTADistributionReplyHandler(nettySendCallback, this, redissonUtil, wifiAndBluetoothDeviceMapper,
-                upgradeHistoryMapper,upgragePackageMapper ,taskSchedulerData,host, nginxPort, sslMessage));
+        this.wifiAndBluetoothDeviceMapper = wifiAndBluetoothDeviceMapper;
+        this.doorplateMapper = doorplateMapper;
+        this.doorplateflushDoorplatesMapper = doorplateflushDoorplatesMapper;
+        this.doorplateFlushMapper = doorplateFlushMapper;
+        this.upgragePackageMapper = upgragePackageMapper;
+        this.upgradeHistoryMapper = upgradeHistoryMapper;
+        this.nettyHandlerProperties = nettyHandlerProperties;
 
-        log.info("✅ NettyAppHandler 构造函数完成，nettyChannel: {}", nettyChannel.hashCode());
+        log.info("NettyAppHandler 构造完成，仅完成依赖注入");
     }
+
+    @PostConstruct
+    public void init() {
+        log.info("🔧 NettyAppHandler 初始化开始");
+
+        // ====== 读取配置 ======
+        this.cron = nettyHandlerProperties.getCron();
+        this.host = nettyHandlerProperties.getHost();
+        this.nginxPort = nettyHandlerProperties.getNginxPort();
+        this.pictureMaxNum = nettyHandlerProperties.getPictureMaxNum();
+        this.ssl = nettyHandlerProperties.getSsl();
+        this.sslMessage = ssl == 1 ? "https://" : "http://";
+
+        // ====== 注册 Handler ======
+        nettyChannel.handlerMap.put(
+                "DEVICE_ONLINE",
+                new DeviceOnlineHandler(
+                        this,
+                        nettySendCallback,
+                        wifiAndBluetoothDeviceMapper,
+                        doorplateMapper
+                )
+        );
+
+        nettyChannel.handlerMap.put(
+                "HEART_BEAT",
+                new DeviceHeartBeatHandler(
+                        this,
+                        nettySendCallback,
+                        wifiAndBluetoothDeviceMapper,
+                        doorplateMapper
+                )
+        );
+
+        nettyChannel.handlerMap.put(
+                "IMAGE_DISTRIBUTION",
+                new ImageUpdateReplyHandler(
+                        this,
+                        redissonUtil,
+                        taskSchedulerData,
+                        host,
+                        nginxPort,
+                        sslMessage,
+                        cron,
+                        nettySendCallback,
+                        wifiAndBluetoothDeviceMapper,
+                        meetingMapper,
+                        doorplateFlushMapper,
+                        doorplateflushDoorplatesMapper
+                )
+        );
+
+        nettyChannel.handlerMap.put(
+                "OTA_DISTRIBUTION",
+                new OTADistributionReplyHandler(
+                        nettySendCallback,
+                        this,
+                        redissonUtil,
+                        wifiAndBluetoothDeviceMapper,
+                        upgradeHistoryMapper,
+                        upgragePackageMapper,
+                        taskSchedulerData,
+                        host,
+                        nginxPort,
+                        sslMessage
+                )
+        );
+
+        log.info("✅ NettyAppHandler 初始化完成，handlerMap size={}",
+                nettyChannel.handlerMap.size());
+    }
+
+
+
 
 
     @Async("nettyChannelReadClientThreadPool")
@@ -144,7 +216,7 @@ public class NettyAppHandler {
         }
 
         // 从channelGroup移除
-        nettyChannel.channelGroup.remove(channel);
+        this.channelGroup.remove(channel);
 
         // 从channelMap中移除对应的mac
         if (channel.isOpen()) {
@@ -173,7 +245,7 @@ public class NettyAppHandler {
             return;
         }
         // 注册当前Channel
-        nettyChannel.channelGroup.add(channel);
+        this.channelGroup.add(channel);
         AttributeKey<String> key = AttributeKey.valueOf("mac");
         channel.attr(key).set(mac);
         nettyChannel.channelMap.put(mac, channel);
@@ -194,7 +266,7 @@ public class NettyAppHandler {
         // 如果在map中没找到，遍历channelGroup查找
         if (channel == null) {
             AttributeKey<String> macKey = AttributeKey.valueOf("mac");
-            channel = nettyChannel.channelGroup.stream()
+            channel = this.channelGroup.stream()
                     .filter(ch -> mac.equals(ch.attr(macKey).get()))
                     .findFirst()
                     .orElse(null);

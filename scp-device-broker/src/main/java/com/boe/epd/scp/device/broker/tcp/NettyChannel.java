@@ -17,7 +17,7 @@ public class NettyChannel {
     // key: mac, value: Channel（直接存储Channel，避免ChannelId查找）
     public final Map<String, Channel> channelMap = new ConcurrentHashMap<>();
     public Map<String, SignageNettyHandler> handlerMap = new ConcurrentHashMap<>();
-    public final ChannelGroup channelGroup = new DefaultChannelGroup("channelGroups", GlobalEventExecutor.INSTANCE);
+
 
     /**
      * 线程安全地获取并移除Channel

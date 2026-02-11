@@ -62,7 +62,7 @@ application:
   local-addr: ${LOCAL_ADDR:10.16.26.116}/${LOCAL_ADDR_MASK:255.255.255.0}
   upgrade-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/upgrade
   document-path: ${WEB_APP_PATH:D:\JaProject\Smart-card-platform\webApp}/file/document
-  document-url: http://${PICTURE_HOST:1localhost}:${PICTURE_PORT:80}/file/document/
+  document-url: http://${PICTURE_HOST:localhost}:${PICTURE_PORT:80}/file/document/
 
   job:
     daily-refresh-doorplate-cron: 0 0 5  * * ?
@@ -71,6 +71,9 @@ application:
 
 cron:
   taskReSend:  0 0/2 * * * ?
+
+log:
+  path: ${APP_LOGS_PATH:/app/logs}
 
 logging:
   level:
